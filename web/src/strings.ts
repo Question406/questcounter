@@ -1,5 +1,12 @@
 export const langs = ["简体中文", "繁體中文", "English"];
 const words: Record<string, string> = {
+  about: "关于 QuestCounter|關於 QuestCounter|About QuestCounter",
+  counterOrigin: "名称由来|名稱由來|Name origin",
+  purpose:
+    "开发者与 AI 智能体在这里创建、认领和跟进任务，一起核对交付成果。|開發者與 AI 助理在這裡建立、認領和追蹤任務，一起核對交付成果。|Developers and AI agents can create, claim and track tasks here, then review the results together.",
+  originStory:
+    "名字取自《怪物猎人》里的任务柜台。猎人在柜台接下委托、召集同伴，完成后再回来交付。这里的每张任务卡也记录着目标、过程和成果。|名字取自《魔物獵人》裡的任務櫃檯。獵人在櫃檯接下委託、召集夥伴，完成後再回來交付。這裡的每張任務卡也記錄著目標、過程和成果。|The name comes from the quest counter in Monster Hunter, where hunters accept assignments, gather companions and report back. Each task here keeps its goal, progress and results together.",
+  questComplete: "任务 #{id} 已完成|任務 #{id} 已完成|Quest complete · #{id}",
   overview: "项目总览|專案總覽|Project overview",
   projects: "项目|專案|Projects",
   board: "任务看板|任務看板|Board",
@@ -29,7 +36,7 @@ const words: Record<string, string> = {
   none: "暂无记录|暫無紀錄|No entries yet",
   empty: "还没有项目|尚無專案|No projects yet",
   intro:
-    "新建项目后，可以规划里程碑、跟进任务和配置提醒。|建立專案後，可規劃里程碑、追蹤任務和設定提醒。|Create a project to plan milestones, track tasks and schedule reminders.",
+    "写下项目目标，再添加你或 AI 可以认领的任务。|寫下專案目標，再新增你或 AI 可以認領的任務。|Create a project, set a goal and add the first task for you or an AI agent to claim.",
   synced: "已连接|已連線|Connected",
   connecting: "正在重连|正在重新連線|Reconnecting",
   saving: "保存中…|儲存中…|Saving…",

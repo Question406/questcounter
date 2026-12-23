@@ -46,6 +46,7 @@ test.beforeEach(async ({ page }) => {
 const shot = async (page: Page, name: string) => {
   if (process.env.TRACKER_SHOTS)
     await page.screenshot({
+      animations: "disabled",
       path: join(process.env.TRACKER_SHOTS, name + ".png"),
     });
 };
@@ -102,7 +103,16 @@ test("web creation, editing, drag, keyboard, filters, validation and evidence", 
 }) => {
   await page.goto(url);
   await expect(page.getByText("还没有项目")).toBeVisible();
+  await expect(page).toHaveTitle("项目总览 · QuestCounter");
+  await expect(page.locator("link[rel=icon]")).toHaveAttribute(
+    "href",
+    "/questcounter.svg",
+  );
   await shot(page, "empty");
+  await button(page, "关于 QuestCounter").click();
+  await expect(page.getByRole("dialog")).toContainText("任务柜台");
+  await shot(page, "about");
+  await page.keyboard.press("Escape");
   await button(page, "新建项目").click();
   await page.getByLabel("项目名称").fill("实验管理");
   await page
@@ -184,6 +194,8 @@ test("web creation, editing, drag, keyboard, filters, validation and evidence", 
   await page.getByLabel("已通过的核验与结果").fill("smoke test");
   await button(page, "完成任务").click();
   await order(page, [1], "DONE");
+  await expect(page.getByText("任务 #1 已完成")).toBeVisible();
+  await shot(page, "complete");
   await page.reload();
   await order(page, [1], "DONE");
   await card(page, 1).click();

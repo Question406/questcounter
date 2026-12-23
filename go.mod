@@ -1,4 +1,4 @@
-module github.com/Question406/ProjTracker
+module github.com/Question406/questcounter
 
 go 1.26.12
 

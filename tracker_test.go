@@ -8,6 +8,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -320,4 +321,32 @@ func TestTokenCookie(t *testing.T) {
 	w = httptest.NewRecorder()
 	h.ServeHTTP(w, r)
 	want(t, w.Code, 200)
+}
+func TestBrandUpgradeKeepsExistingDataAndPort(t *testing.T) {
+	home := t.TempDir()
+	old := filepath.Join(home, ".projtracker")
+	current := filepath.Join(home, ".questcounter")
+	want(t, dataHome(home), current)
+	must(t, os.Mkdir(old, 0700))
+	database(t, filepath.Join(old, "tracker.sqlite"))
+	want(t, dataHome(home), old)
+	t.Setenv("TRACKER_ADDR", "")
+	addr, err := localAddress(old)
+	must(t, err)
+	want(t, addr, "127.0.0.1:18728")
+	must(t, os.WriteFile(filepath.Join(old, "port"), []byte("18729\n"), 0600))
+	addr, err = localAddress(old)
+	must(t, err)
+	want(t, addr, "127.0.0.1:18729")
+	must(t, os.WriteFile(filepath.Join(old, "port"), []byte("0.0.0.0:90"), 0600))
+	if _, err = localAddress(old); err == nil {
+		t.Error("unexpected host from port file")
+	}
+	t.Setenv("TRACKER_ADDR", "127.0.0.1:9876")
+	addr, err = localAddress(old)
+	must(t, err)
+	want(t, addr, "127.0.0.1:9876")
+	must(t, os.Mkdir(current, 0700))
+	database(t, filepath.Join(current, "tracker.sqlite"))
+	want(t, dataHome(home), current)
 }

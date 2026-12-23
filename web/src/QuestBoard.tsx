@@ -208,7 +208,7 @@ function Face({ task }: { task: Task }) {
     </>
   );
 }
-function Card({ task }: { task: Task }) {
+function QuestCard({ task }: { task: Task }) {
   return (
     <KanbanItem
       value={task.id}
@@ -266,7 +266,7 @@ function Lane({
       </div>
       <div className="pile">
         {items.map((task) => (
-          <Card key={task.id} task={task} />
+          <QuestCard key={task.id} task={task} />
         ))}
         {!items.length && (
           <div className="emptyLane">{t(hover ? "drop" : "emptyLane")}</div>
@@ -296,7 +296,7 @@ function destination(over: string | number, columns: Columns) {
     (s) => s === over || columns[s].some((i) => i.id === over),
   );
 }
-export function BoardView({
+export function QuestBoard({
   board,
   create,
   request,

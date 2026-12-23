@@ -1,4 +1,6 @@
-# 第三方组件和署名
+# QuestCounter 第三方组件和署名
+
+QuestCounter 的品牌标识与委托单插图为本项目原创。项目名称的灵感来自《怪物猎人》中的任务柜台。项目未使用该系列的标志、角色、美术资源或界面素材。
 
 - 项目工作流和 H2 字段参考 [AI Project Board 的 Question406 fork](https://github.com/Question406/AIProjectDashboard/tree/bee17b3)，Daniel Huang，2026。[MIT 许可](licenses/LICENSE-AIProjectDashboard)。没有随程序分发旧 JAR、数据库或管理凭据。
 - [Dice UI Kanban](https://www.diceui.com/r/kanban.json) 的注册表源码位于 `web/src/ui/kanban.tsx`，Sadman Sakib，2024。[MIT 许可](licenses/LICENSE-dice)。本项目适配了工具函数导入、纵向排序、键盘邻居定位与放弃列外拖放。

@@ -1,8 +1,24 @@
-# ProjTracker 个人项目追踪器
+<img src="web/public/questcounter.svg" width="54" height="54" alt="" />
+
+# QuestCounter
+
+QuestCounter — A quest-driven project tracking framework for humans and AI agents.
+
+QuestCounter 让开发者与 AI 智能体共用一套任务记录。你可以在浏览器里为论文或工程规划里程碑，让 Codex 认领已经具备前置条件的任务，再回到任务详情中核对证据和验收结果。
 
 用一个 Go 进程维护论文、实验和工程项目。程序内嵌 React 页面、JSON API、SSE 和提醒调度器。项目、依赖、知识、证据、提醒规则及投递记录共用一个 SQLite 数据库。每台客户端访问常在线的同一个实例。关闭网页不会停止后端调度。
 
 [Codex 操作说明](AGENTS.md) · [验收记录与资源测量](VALIDATION.md) · [第三方署名](NOTICE.md)
+
+![QuestCounter 任务看板，示例数据展示人工与 Codex 协作、前置依赖和等待原因](docs/questboard.png)
+
+## 命名与界面
+
+名字的灵感来自《怪物猎人》里的任务柜台。Quest 代表一次有目标、过程和交付成果的委托。Counter 取“受理柜台”之意，涵盖任务的登记、认领、协作和交付。点击侧栏的 QuestCounter 标识可以读到这段来历。
+
+- `QuestBoard` 是任务看板组件，`QuestDetail` 负责详情侧栏，`QuestLog` 展示历史。开发者可以独立维护这些组件。
+- 界面继续使用“任务”“负责人”“前置任务”等常用术语。代码中的 `Task`、任务 ID、数据库表、HTTP API 和 `./board` 命令保持兼容。
+- 松绿色 Q 标识、金色四角星和空状态委托单均为原创。项目与游戏发行方无隶属关系。
 
 ## 启动与数据目录
 
@@ -10,8 +26,6 @@
 
 ```sh
 chmod +x ./board
-export TRACKER_DATA="$HOME/.projtracker"
-export TRACKER_ADDR="127.0.0.1:18728"
 ./board start
 ./board status
 ./board overview
@@ -21,13 +35,19 @@ export TRACKER_ADDR="127.0.0.1:18728"
 
 | 配置 | 默认值与用途 |
 | --- | --- |
-| `TRACKER_DATA` 或 `-data` | 默认 `~/.projtracker`。需要本机可写磁盘和文件锁，目录应仅本人可读写。 |
+| `TRACKER_DATA` 或 `-data` | 新安装默认 `~/.questcounter`。需要本机可写磁盘和文件锁，目录应仅本人可读写。 |
 | `TRACKER_ADDR` 或 `-addr` | 默认 `127.0.0.1:18728`，地址和端口一起配置。命令行 flags 放在子命令后、文件参数前。 |
 | `TRACKER_URL` | CLI 的 HTTP(S) 服务根地址，默认由 `TRACKER_ADDR` 推导。只对客户端请求生效。 |
 | `TRACKER_TOKEN` | 私人访问令牌。在非回环地址监听时必填，配置后至少 24 个字符。服务和 CLI 从各自环境读取。 |
 | `TRACKER_WEBHOOK_HOSTS` | 允许的 HTTPS 目标主机，英文逗号分隔、无空格，显式端口也须匹配。默认不开放外部投递。 |
 | `-paused` | 暂停整个调度器，适合恢复核验。网页和 CLI 仍可写入。 |
 | `-local-hooks` | 测试时允许向回环 IP 的 HTTP 接收端发送，用完重启移除此参数。 |
+
+### 已有实例升级
+
+如默认新目录内没有数据库，程序会继续使用已有的 `~/.projtracker/tracker.sqlite`。已有实例无需改名、复制或重新导入数据。自定义目录仍由 `TRACKER_DATA` 或 `-data` 选择。升级前先做一致性备份，停止原 Go 实例后替换程序，使用原来的地址重启。
+
+如果默认端口已占用，可在数据目录内建立名为 `port` 的纯文本文件，写入一个端口号，例如 `18729`。本机服务和 CLI 将共同使用 `127.0.0.1:18729`，网页入口为 [本地看板](http://127.0.0.1:18729/)。显式 `-addr`、`TRACKER_ADDR` 优先于该文件，客户端的 `TRACKER_URL` 仍可单独指定远端。
 
 服务持久文件是 `tracker.sqlite` 及运行时可能产生的 WAL、SHM 文件。目录还会包含本地控制套接字、锁、PID、后台日志和 CLI 认领凭据。建议用 `umask 077` 和仅属主可访问的目录。不要将数据库放在多机同步盘，不要将数据目录、Webhook URL、令牌、备份或导出放进 Git。数据库中包含实际 Webhook 地址，备份须同样保护。
 
@@ -155,9 +175,9 @@ API 对照辅助脚本覆盖当前活跃项目和每个项目最多 30 条已发
 # 原主机，可在线执行。使用新的目标文件名，父目录须存在。
 umask 077
 mkdir -p "$HOME/tracker-backups"
-./board backup -data "$HOME/.projtracker" "$HOME/tracker-backups/checkpoint.sqlite"
+./board backup "$HOME/tracker-backups/checkpoint.sqlite"
 # 通过受保护的通道将备份复制到新主机后，在新主机执行
-export TRACKER_DATA="$HOME/projtracker-restored"
+export TRACKER_DATA="$HOME/questcounter-restored"
 ./board restore "$HOME/tracker-backups/checkpoint.sqlite"
 ./board check
 ./board start -paused

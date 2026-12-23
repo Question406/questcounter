@@ -35,8 +35,8 @@ import {
 } from "./ui/dropdown-menu";
 import { Input } from "./ui/input";
 import { Sheet, SheetContent, SheetTitle } from "./ui/sheet";
-const BoardView = lazy(() =>
-  import("./board").then((m) => ({ default: m.BoardView })),
+const QuestBoard = lazy(() =>
+  import("./QuestBoard").then((m) => ({ default: m.QuestBoard })),
 );
 const icons = {
   TODO: Circle,
@@ -46,7 +46,7 @@ const icons = {
 };
 import { Notes, Reminders } from "./records";
 import {
-  Details,
+  QuestDetail,
   TaskForm,
   ProjectForm,
   MoveForm,
@@ -69,16 +69,9 @@ import {
   stamp,
   statuses,
 } from "./store";
+import { AboutQuestCounter, Wordmark, QuestSlips } from "./brand";
 import "./style.css";
 
-function Logo() {
-  return (
-    <span className="logo">
-      <img src="/logo.svg" alt="" />
-      ProjTracker
-    </span>
-  );
-}
 function Mark({ id }: { id: number }) {
   const Icon = [Folder, FileText, FlaskConical, Braces][id % 4];
   return (
@@ -101,7 +94,7 @@ function Navigation({
   }
   return (
     <nav>
-      <Logo />
+      <AboutQuestCounter />
       <button
         className={"navlink " + (!pid ? "selected" : "")}
         onClick={() => open()}
@@ -304,16 +297,7 @@ function Overview({
       </div>
       {!projects.length ? (
         <div className="welcome">
-          <div className="sample" aria-hidden>
-            {[0, 1, 2].map((n) => (
-              <div key={n}>
-                <span className={statuses[n]} />
-                <i />
-                <i />
-                {n === 1 && <i />}
-              </div>
-            ))}
-          </div>
+          <QuestSlips />
           <h2>{t("empty")}</h2>
           <p className="muted">{t("intro")}</p>
           <Button onClick={create}>
@@ -477,7 +461,7 @@ function Workspace({ board }: { board: Board }) {
       </section>
       {view === "board" ? (
         <Suspense fallback={<div className="welcome">…</div>}>
-          <BoardView
+          <QuestBoard
             board={board}
             create={() => show("task")}
             request={request}
@@ -493,7 +477,12 @@ function Workspace({ board }: { board: Board }) {
       )}
       {dialog === "task" && <TaskForm board={board} close={() => show("")} />}
       {task && data?.detail?.id === task.id && (
-        <Details key={task.id} board={board} task={task} request={request} />
+        <QuestDetail
+          key={task.id}
+          board={board}
+          task={task}
+          request={request}
+        />
       )}
       {move && <MoveForm move={move} close={() => ask(undefined)} />}
     </>
@@ -514,7 +503,7 @@ function Login() {
         else toast.error(t("auth"));
       }}
     >
-      <Logo />
+      <Wordmark />
       <Input type="password" name="token" required placeholder={t("auth")} />
       <Button>{t("login")}</Button>
     </form>
@@ -528,7 +517,7 @@ function App() {
   useEffect(() => {
     document.documentElement.classList.toggle("dark", prefs.dark);
     document.documentElement.lang = ["zh-CN", "zh-TW", "en"][lang];
-    document.title = (data?.board?.name || t("overview")) + " · ProjTracker";
+    document.title = (data?.board?.name || t("overview")) + " · QuestCounter";
   }, [prefs.dark, lang, data?.board?.name]);
   const nav = (
     <Navigation create={() => create(true)} hide={() => open(false)} />

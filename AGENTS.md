@@ -1,10 +1,10 @@
-# ProjTracker 日常操作
+# QuestCounter 日常操作
 
-本目录是个人项目追踪程序的源码。真实工作记录由运行实例管理，数据库、令牌、日志、导出和备份都放在仓库外。开发测试只使用合成数据和独立数据目录。访问已有服务器请先核对 `TRACKER_URL`，避免额外启动另一套调度器。
+本目录是 QuestCounter 的源码。任务、认领、验证和知识记录使用现有接口。真实工作记录由运行实例管理，数据库、令牌、日志、导出和备份都放在仓库外。开发测试只使用合成数据和独立数据目录。访问已有服务器请先核对 `TRACKER_URL`，避免额外启动另一套调度器。
 
 ## 读取和核对
 
-- 用 `./board status` 和 `./board overview` 读项目目标、最新已发布进展、完成数和受阻数。本地没有实例并且确实需要本地服务时用 `./board start`。生产默认端口为 18728。
+- 用 `./board status` 和 `./board overview` 读项目目标、最新已发布进展、完成数和受阻数。本地没有实例并且确实需要本地服务时用 `./board start`。默认端口为 18728。数据目录内的 `port` 文件或环境变量可覆盖本机端口。升级时自动识别旧数据目录。
 - 名称和说明可以在网页修改。先用 `./board get /api/projects` 取最新项目 ID，再读取 `/api/projects/<id>/board`、`/dependencies`、`/knowledge`、`/reminders`。同名或近似项目先核对上下文。
 - 取任务当前版本、前置、阻塞、验收证据和变更记录用 `/api/projects/<id>/tasks/<taskId>`。只需历史时加 `/history`。知识条目用 `/api/projects/<id>/knowledge/<knowledgeId>`，草稿列表用 `?status=DRAFT`。
 - `./board tools` 列出写入操作，`./board tools <name>` 查参数。使用 `./board call <name> '<JSON>'`，多行内容可从标准输入传入。认领凭据由客户端保存，不打印或转发令牌。

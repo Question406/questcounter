@@ -21,6 +21,7 @@ import { Label } from "./ui/label";
 import { Badge } from "./ui/badge";
 import {
   type Board,
+  type Log,
   type Project,
   type Task,
   type Move,
@@ -384,6 +385,14 @@ export function MoveForm({ move, close }: { move: Move; close: () => void }) {
       verificationResults: [{ name: result, result: "PASSED" }],
       commitRef: link,
     });
+    if (status === "DONE") {
+      toast(t("questComplete").replace("{id}", String(task.id)), {
+        description: task.title,
+        icon: <img width="24" height="24" alt="" src="/questcounter.svg" />,
+        className: "quest-complete",
+        duration: 2600,
+      });
+    }
     close();
   }
   return (
@@ -469,7 +478,7 @@ export function MoveForm({ move, close }: { move: Move; close: () => void }) {
     </Modal>
   );
 }
-export function Details({
+export function QuestDetail({
   board,
   task,
   request,
@@ -646,30 +655,38 @@ export function Details({
         {detail?.acceptance.map((e) => (
           <pre key={e.id}>{e.payload}</pre>
         ))}
-        <h3>
-          <History />
-          {t("history")}
-        </h3>
-        <div>
-          {detail?.history
-            .slice()
-            .reverse()
-            .map((h) => (
-              <div className="history" key={h.id}>
-                <div className="row wrap">
-                  <b>
-                    {h.fromStatus && h.fromStatus !== h.toStatus
-                      ? t(h.fromStatus) + " → "
-                      : ""}
-                    {t(h.toStatus)}
-                  </b>
-                  <small>{stamp(h.createdAt)}</small>
-                </div>
-                <pre>{h.note}</pre>
-              </div>
-            ))}
-        </div>
+        <QuestLog entries={detail?.history ?? []} />
       </SheetContent>
     </Sheet>
+  );
+}
+
+function QuestLog({ entries }: { entries: Log[] }) {
+  return (
+    <>
+      <h3>
+        <History />
+        {t("history")}
+      </h3>
+      <div>
+        {entries
+          .slice()
+          .reverse()
+          .map((h) => (
+            <div className="history" key={h.id}>
+              <div className="row wrap">
+                <b>
+                  {h.fromStatus && h.fromStatus !== h.toStatus
+                    ? t(h.fromStatus) + " → "
+                    : ""}
+                  {t(h.toStatus)}
+                </b>
+                <small>{stamp(h.createdAt)}</small>
+              </div>
+              <pre>{h.note}</pre>
+            </div>
+          ))}
+      </div>
+    </>
   );
 }

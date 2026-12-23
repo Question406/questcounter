@@ -165,7 +165,7 @@ func (s *server) read(q query, r *http.Request) any {
 	path := strings.TrimSuffix(r.URL.Path, "/")
 	switch path {
 	case "/api/health", "/api/health/ready":
-		return row{"version": "1.0.0", "paused": s.paused}
+		return row{"name": product, "version": release, "paused": s.paused}
 	case "/api/projects":
 		return q.projects()
 	case "/api/snapshot":

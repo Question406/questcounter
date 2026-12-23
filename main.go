@@ -33,8 +33,42 @@ func env(key, def string) string {
 	return def
 }
 
-var addr = env("TRACKER_ADDR", "127.0.0.1:18728")
-var dir = env("TRACKER_DATA", filepath.Join(os.Getenv("HOME"), ".projtracker"))
+const product = "QuestCounter"
+const release = "1.1.0"
+
+// A rename must not silently open an empty database after upgrading.
+func dataHome(home string) string {
+	current := filepath.Join(home, ".questcounter")
+	legacy := filepath.Join(home, ".projtracker")
+	if _, err := os.Stat(filepath.Join(current, "tracker.sqlite")); os.IsNotExist(err) {
+		if _, oldErr := os.Stat(filepath.Join(legacy, "tracker.sqlite")); oldErr == nil {
+			return legacy
+		}
+	}
+	return current
+}
+
+// A local profile can reserve a different loopback port for both serve and CLI.
+func localAddress(data string) (string, error) {
+	if value := os.Getenv("TRACKER_ADDR"); value != "" {
+		return value, nil
+	}
+	raw, err := os.ReadFile(filepath.Join(data, "port"))
+	if os.IsNotExist(err) {
+		return "127.0.0.1:18728", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	port, err := strconv.ParseUint(strings.TrimSpace(string(raw)), 10, 16)
+	if err != nil || port == 0 {
+		return "", errors.New("invalid local port in data directory")
+	}
+	return fmt.Sprintf("127.0.0.1:%d", port), nil
+}
+
+var addr string
+var dir = env("TRACKER_DATA", dataHome(os.Getenv("HOME")))
 var token = os.Getenv("TRACKER_TOKEN")
 
 func base() string { return strings.TrimRight(env("TRACKER_URL", "http://"+addr), "/") }
@@ -78,6 +112,13 @@ func run(a []string) error {
 		}
 		return errors.New("unknown tool")
 	case "get", "overview", "call", "status":
+		if os.Getenv("TRACKER_URL") == "" {
+			var err error
+			addr, err = localAddress(dir)
+			if err != nil {
+				return err
+			}
+		}
 		return client(a)
 	case "start", "serve", "stop", "backup", "restore", "import", "check":
 	default:
@@ -85,6 +126,13 @@ func run(a []string) error {
 	}
 	if err := flags.Parse(a[1:]); err != nil {
 		return err
+	}
+	if addr == "" && (cmd == "serve" || cmd == "start") {
+		var err error
+		addr, err = localAddress(dir)
+		if err != nil {
+			return err
+		}
 	}
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		return err
@@ -245,7 +293,7 @@ func run(a []string) error {
 		srv.Shutdown(timeout)
 		close(shutdown)
 	}()
-	log.Printf("ProjTracker %s, reminders paused=%v", ln.Addr(), *paused)
+	log.Printf("%s %s · %s, reminders paused=%v", product, release, ln.Addr(), *paused)
 	err = srv.Serve(ln)
 	cancel()
 	<-shutdown
@@ -340,7 +388,7 @@ func client(a []string) error {
 		if err = json.Unmarshal(data, &list); err != nil {
 			return err
 		}
-		fmt.Println("# 项目总览")
+		fmt.Println("# QuestCounter 项目总览")
 		for _, p := range list {
 			fmt.Printf("\n## [%s](%s/?project=%d)\n%s\n", p.Name, base(), p.ID, p.Description)
 			if p.Latest != nil {
