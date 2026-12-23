@@ -1,0 +1,584 @@
+import { lazy, Suspense, useEffect, useState } from "react";
+import { createRoot } from "react-dom/client";
+import { toast, Toaster } from "sonner";
+import {
+  ArrowRight,
+  Bell,
+  BookOpen,
+  Check,
+  ChevronRight,
+  Columns3,
+  Folder,
+  Globe2,
+  LayoutGrid,
+  Menu,
+  Moon,
+  Pencil,
+  Plus,
+  Search,
+  Sun,
+  Circle,
+  CircleDotDashed,
+  CircleCheck,
+  Ban,
+  PanelLeft,
+  FlaskConical,
+  Braces,
+  FileText,
+} from "lucide-react";
+import { Button } from "./ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from "./ui/dropdown-menu";
+import { Input } from "./ui/input";
+import { Sheet, SheetContent, SheetTitle } from "./ui/sheet";
+const BoardView = lazy(() =>
+  import("./board").then((m) => ({ default: m.BoardView })),
+);
+const icons = {
+  TODO: Circle,
+  IN_PROGRESS: CircleDotDashed,
+  BLOCKED: Ban,
+  DONE: CircleCheck,
+};
+import { Notes, Reminders } from "./records";
+import {
+  Details,
+  TaskForm,
+  ProjectForm,
+  MoveForm,
+  ignore,
+  transitions,
+  moveTask,
+} from "./forms";
+import { t, langs } from "./strings";
+import {
+  type Board,
+  type Move,
+  type Project,
+  allTasks,
+  go,
+  useApp,
+  prefer,
+  language,
+  connect,
+  call,
+  stamp,
+  statuses,
+} from "./store";
+import "./style.css";
+
+function Logo() {
+  return (
+    <span className="logo">
+      <img src="/logo.svg" alt="" />
+      ProjTracker
+    </span>
+  );
+}
+function Mark({ id }: { id: number }) {
+  const Icon = [Folder, FileText, FlaskConical, Braces][id % 4];
+  return (
+    <span className={"mark c" + (id % 6)}>
+      <Icon />
+    </span>
+  );
+}
+function Navigation({
+  create,
+  hide,
+}: {
+  create: () => void;
+  hide: () => void;
+}) {
+  const { data, pid, pending, online } = useApp();
+  function open(id = 0) {
+    go(id);
+    hide();
+  }
+  return (
+    <nav>
+      <Logo />
+      <button
+        className={"navlink " + (!pid ? "selected" : "")}
+        onClick={() => open()}
+      >
+        <LayoutGrid />
+        {t("overview")}
+      </button>
+      <div className="navTitle row">
+        {t("projects")}
+        <span className="grow" />
+        <Button
+          variant="ghost"
+          size="icon-xs"
+          aria-label={t("newProject")}
+          onClick={() => {
+            hide();
+            create();
+          }}
+        >
+          <Plus />
+        </Button>
+      </div>
+      <div className="navList">
+        {data?.projects.map((p) => (
+          <button
+            className={"navlink " + (pid === p.id ? "selected" : "")}
+            key={p.id}
+            onClick={() => open(p.id)}
+          >
+            <Mark id={p.id} />
+            <span className="truncate">{p.name}</span>
+          </button>
+        ))}
+      </div>
+      <div className="connection row">
+        <span className={online ? "on" : ""} />
+        {t(pending ? "saving" : online ? "synced" : "connecting")}
+      </div>
+    </nav>
+  );
+}
+function Header({
+  open,
+  collapse,
+}: {
+  open: () => void;
+  collapse: () => void;
+}) {
+  const { data, prefs, lang, pid } = useApp();
+  const [inbox, setInbox] = useState(false);
+  const p = data?.projects.find((p) => p.id === pid);
+  return (
+    <header className="row">
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        className="mobile"
+        aria-label={t("menu")}
+        onClick={open}
+      >
+        <Menu />
+      </Button>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        className="desktop"
+        aria-label={t("menu")}
+        onClick={collapse}
+      >
+        <PanelLeft />
+      </Button>
+      <button className="crumb" onClick={() => go()}>
+        {t("overview")}
+      </button>
+      {p && (
+        <>
+          <ChevronRight className="muted" />
+          <span className="truncate">{p.name}</span>
+        </>
+      )}
+      <span className="grow" />
+      {data?.paused && <small>{t("paused")}</small>}
+      <div className="row controls">
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className="relative"
+          aria-label={t("inbox")}
+          onClick={() => setInbox(true)}
+        >
+          <Bell />
+          {!!data?.inbox.length && <span className="dot" />}
+        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon-sm" aria-label={t("language")}>
+              <Globe2 />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            {langs.map((l, i) => (
+              <DropdownMenuItem key={l} onSelect={() => language(i)}>
+                {l}
+                <span className="grow" />
+                {i === lang && <Check />}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={t("theme")}
+          onClick={() => prefer({ dark: !prefs.dark })}
+        >
+          {prefs.dark ? <Sun /> : <Moon />}
+        </Button>
+      </div>
+      <Sheet open={inbox} onOpenChange={setInbox}>
+        <SheetContent aria-describedby={undefined} className="details">
+          <SheetTitle>{t("inbox")}</SheetTitle>
+          {!data?.inbox.length && <p className="muted">{t("none")}</p>}
+          {data?.inbox.map((d) => (
+            <div className="record" key={d.id}>
+              <small>
+                {stamp(d.due)} ·{" "}
+                {data.projects.find((p) => p.id === d.projectId)?.name}
+              </small>
+              <h3>{d.title}</h3>
+              <div className="row">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setInbox(false);
+                    go(d.projectId, 0, "reminders");
+                  }}
+                >
+                  {t("reminders")}
+                  <ArrowRight />
+                </Button>
+                <Button
+                  size="sm"
+                  onClick={() =>
+                    void call("read_delivery", {
+                      projectId: d.projectId,
+                      deliveryId: d.id,
+                    }).catch(ignore)
+                  }
+                >
+                  {t("read")}
+                </Button>
+              </div>
+            </div>
+          ))}
+        </SheetContent>
+      </Sheet>
+    </header>
+  );
+}
+function Progress({ p }: { p: Project }) {
+  return (
+    <div>
+      <div className="bar">
+        {(["DONE", "IN_PROGRESS", "BLOCKED"] as const).map((s) => (
+          <span
+            key={s}
+            className={s}
+            style={{ width: ((p.counts[s] || 0) * 100) / (p.total || 1) + "%" }}
+          />
+        ))}
+      </div>
+      <small>
+        {p.counts.DONE || 0} / {p.total}
+      </small>
+    </div>
+  );
+}
+function Overview({
+  projects,
+  create,
+}: {
+  projects: Project[];
+  create: () => void;
+}) {
+  const [search, setSearch] = useState("");
+  const active = projects.filter((p) => p.status === "ACTIVE");
+  const filtered = projects.filter((p) =>
+    p.name.toLowerCase().includes(search.toLowerCase()),
+  );
+  return (
+    <div className="overview">
+      <div className="row">
+        <h1>{t("overview")}</h1>
+        <span className="grow" />
+        <Button size="sm" onClick={create}>
+          <Plus />
+          {t("newProject")}
+        </Button>
+      </div>
+      {!projects.length ? (
+        <div className="welcome">
+          <div className="sample" aria-hidden>
+            {[0, 1, 2].map((n) => (
+              <div key={n}>
+                <span className={statuses[n]} />
+                <i />
+                <i />
+                {n === 1 && <i />}
+              </div>
+            ))}
+          </div>
+          <h2>{t("empty")}</h2>
+          <p className="muted">{t("intro")}</p>
+          <Button onClick={create}>
+            <Plus />
+            {t("newProject")}
+          </Button>
+        </div>
+      ) : (
+        <>
+          <div className="metrics">
+            {["active", ...statuses].map((s) => {
+              const Icon =
+                s === "active" ? Folder : icons[s as keyof typeof icons];
+              return (
+                <div key={s}>
+                  <div className="row">
+                    <Icon className={s} />
+                    {t(s)}
+                  </div>
+                  <b>
+                    {s === "active"
+                      ? active.length
+                      : active.reduce(
+                          (n, p) =>
+                            n + (p.counts[s as keyof typeof p.counts] || 0),
+                          0,
+                        )}
+                  </b>
+                </div>
+              );
+            })}
+          </div>
+          <div className="row">
+            <h2>{t("overviewAll")}</h2>
+            <span className="count">{filtered.length}</span>
+            <span className="grow" />
+            <div className="search">
+              <Search />
+              <Input
+                placeholder={t("name")}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+          </div>
+          <div className="projectTable">
+            <div className="tableHead">
+              <span>{t("name")}</span>
+              <span>{t("latest")}</span>
+              <span>{t("progress")}</span>
+              <span />
+            </div>
+            {filtered.map((p) => (
+              <button
+                key={p.id}
+                className="projectRow"
+                onClick={() => go(p.id)}
+              >
+                <div className="row">
+                  <Mark id={p.id} />
+                  <div className="min-w-0">
+                    <b>{p.name}</b>
+                    <small>
+                      {p.status === "ARCHIVED"
+                        ? t("ARCHIVED")
+                        : p.description || "#" + p.id}
+                    </small>
+                  </div>
+                </div>
+                <div className="excerpt">
+                  {p.latest ? (
+                    <>
+                      <small>{p.latest.title}</small>
+                      <span>{p.latest.content}</span>
+                    </>
+                  ) : (
+                    "—"
+                  )}
+                </div>
+                <Progress p={p} />
+                <ChevronRight className="muted" />
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+function Workspace({ board }: { board: Board }) {
+  const { tid, view, data } = useApp();
+  const [dialog, show] = useState(""),
+    [expanded, expand] = useState(false),
+    [move, ask] = useState<Move>();
+  const task = allTasks(board).find((task) => task.id === tid);
+  function request(m: Move) {
+    if (m.status === m.task.status) {
+      void moveTask(m).catch(ignore);
+      return;
+    }
+    if (!transitions[m.task.status][m.status]) {
+      toast.error(t("transition"));
+      return;
+    }
+    if (
+      (m.status === "IN_PROGRESS" || m.status === "DONE") &&
+      m.task.waitingFor.length
+    ) {
+      toast.error(t("dependency"));
+      return;
+    }
+    ask(m);
+  }
+  return (
+    <>
+      <section className="projectHeader">
+        <div className="row">
+          <Mark id={board.id} />
+          <h1>{board.name}</h1>
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            aria-label={t("editProject")}
+            onClick={() => show("edit")}
+          >
+            <Pencil />
+          </Button>
+        </div>
+        {board.description && (
+          <div className="desc row">
+            <pre className={expanded ? "" : "truncate"}>
+              {board.description}
+            </pre>
+            {(board.description.length > 48 ||
+              board.description.includes("\n")) && (
+              <button className="link" onClick={() => expand(!expanded)}>
+                {t(expanded ? "hide" : "more")}
+              </button>
+            )}
+          </div>
+        )}
+        <div className="tabs row">
+          {Object.entries({
+            board: Columns3,
+            notes: BookOpen,
+            reminders: Bell,
+          }).map(([key, Icon]) => (
+            <button
+              key={key}
+              className={key === view ? "activeTab" : ""}
+              onClick={() => go(board.id, 0, key)}
+            >
+              <Icon />
+              {t(key)}
+              {key === "board" && (
+                <span className="count">{allTasks(board).length}</span>
+              )}
+            </button>
+          ))}
+        </div>
+      </section>
+      {view === "board" ? (
+        <Suspense fallback={<div className="welcome">…</div>}>
+          <BoardView
+            board={board}
+            create={() => show("task")}
+            request={request}
+          />
+        </Suspense>
+      ) : view === "notes" ? (
+        <Notes board={board} />
+      ) : (
+        <Reminders />
+      )}
+      {dialog === "edit" && (
+        <ProjectForm project={board} close={() => show("")} />
+      )}
+      {dialog === "task" && <TaskForm board={board} close={() => show("")} />}
+      {task && data?.detail?.id === task.id && (
+        <Details key={task.id} board={board} task={task} request={request} />
+      )}
+      {move && <MoveForm move={move} close={() => ask(undefined)} />}
+    </>
+  );
+}
+function Login() {
+  return (
+    <form
+      className="login"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        const token = new FormData(e.currentTarget).get("token");
+        const res = await fetch("/api/session", {
+          method: "POST",
+          headers: { Authorization: "Bearer " + token, "X-Tracker": "1" },
+        });
+        if (res.ok) connect();
+        else toast.error(t("auth"));
+      }}
+    >
+      <Logo />
+      <Input type="password" name="token" required placeholder={t("auth")} />
+      <Button>{t("login")}</Button>
+    </form>
+  );
+}
+function App() {
+  const { data, pid, prefs, lang, auth, error } = useApp();
+  const [show, create] = useState(false),
+    [mobile, open] = useState(false),
+    [hide, collapse] = useState(false);
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", prefs.dark);
+    document.documentElement.lang = ["zh-CN", "zh-TW", "en"][lang];
+    document.title = (data?.board?.name || t("overview")) + " · ProjTracker";
+  }, [prefs.dark, lang, data?.board?.name]);
+  const nav = (
+    <Navigation create={() => create(true)} hide={() => open(false)} />
+  );
+  return (
+    <>
+      <Toaster
+        theme={prefs.dark ? "dark" : "light"}
+        position="bottom-center"
+        richColors
+      />
+      {auth ? (
+        <Login />
+      ) : (
+        <div className="app">
+          {!hide && <aside>{nav}</aside>}
+          <Sheet open={mobile} onOpenChange={open}>
+            <SheetContent
+              side="left"
+              className="phoneNav"
+              aria-describedby={undefined}
+            >
+              <SheetTitle className="sr-only">{t("menu")}</SheetTitle>
+              {nav}
+            </SheetContent>
+          </Sheet>
+          <main>
+            <Header open={() => open(true)} collapse={() => collapse(!hide)} />
+            {error ? (
+              <div className="welcome">
+                <p>{t(error)}</p>
+                <Button variant="outline" onClick={() => go()}>
+                  {t("overview")}
+                </Button>
+              </div>
+            ) : !data ? (
+              <div className="welcome">…</div>
+            ) : !pid ? (
+              <Overview projects={data.projects} create={() => create(true)} />
+            ) : (
+              data.board?.id === pid && (
+                <Workspace key={pid} board={data.board} />
+              )
+            )}
+          </main>
+          {show && <ProjectForm close={() => create(false)} />}
+        </div>
+      )}
+    </>
+  );
+}
+createRoot(document.getElementById("root")!).render(<App />);
+connect();

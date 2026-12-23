@@ -1,0 +1,229 @@
+package main
+
+import (
+	"crypto/rand"
+	"crypto/subtle"
+	"database/sql"
+	"embed"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"io/fs"
+	"log"
+	"net"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+)
+
+//go:embed web/dist
+var assets embed.FS
+
+type server struct {
+	db                 *sql.DB
+	token, session     string
+	localHooks, paused bool
+	mu                 sync.Mutex
+	clients            map[chan struct{}]bool
+}
+
+func (s *server) notify() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for ch := range s.clients {
+		select {
+		case ch <- struct{}{}:
+		default:
+		}
+	}
+}
+func (s *server) events(w http.ResponseWriter, r *http.Request) {
+	ch := make(chan struct{}, 1)
+	s.mu.Lock()
+	s.clients[ch] = true
+	s.mu.Unlock()
+	defer func() { s.mu.Lock(); delete(s.clients, ch); s.mu.Unlock() }()
+	w.Header().Set("Content-Type", "text/event-stream")
+	w.Header().Set("X-Accel-Buffering", "no")
+	ticker := time.NewTicker(15 * time.Second)
+	defer ticker.Stop()
+	msg := "data: sync\n\n"
+	for {
+		if _, e := io.WriteString(w, msg); e != nil {
+			return
+		}
+		w.(http.Flusher).Flush()
+		select {
+		case <-ch:
+			msg = "data: sync\n\n"
+		case <-ticker.C:
+			msg = ": ping\n\n"
+		case <-r.Context().Done():
+			return
+		}
+	}
+}
+func respond(w http.ResponseWriter, code int, out any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(code)
+	json.NewEncoder(w).Encode(out)
+}
+func failure(w http.ResponseWriter, err error) {
+	var f fault
+	if errors.As(err, &f) {
+		respond(w, f.code, row{"error": f.message})
+		return
+	}
+	log.Print(err)
+	respond(w, 500, row{"error": "server"})
+}
+func loopback(host string) bool { return host == "localhost" || net.ParseIP(host).IsLoopback() }
+func equal(a, b string) bool    { return subtle.ConstantTimeCompare([]byte(a), []byte(b)) == 1 }
+func (s *server) authorize(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
+		if s.token == "" {
+			host, _, _ := net.SplitHostPort(r.Host)
+			remote, _, _ := net.SplitHostPort(r.RemoteAddr)
+			if !loopback(host) || !loopback(remote) {
+				respond(w, 403, row{"error": "host"})
+				return
+			}
+		}
+		if origin := r.Header.Get("Origin"); origin != "" {
+			u, e := url.Parse(origin)
+			if e != nil || u.Host != r.Host || (u.Scheme != "https" && u.Scheme != "http") {
+				respond(w, 403, row{"error": "origin"})
+				return
+			}
+		}
+		if r.Method != "GET" && r.Method != "HEAD" && r.Header.Get("X-Tracker") != "1" {
+			respond(w, 403, row{"error": "origin"})
+			return
+		}
+		if strings.HasPrefix(r.URL.Path, "/api/") && s.token != "" {
+			cookie, e := r.Cookie("pt_session")
+			valid := equal(r.Header.Get("Authorization"), "Bearer "+s.token)
+			if !valid && (e != nil || !equal(cookie.Value, s.session)) {
+				respond(w, 401, row{"error": "auth"})
+				return
+			}
+			if valid && r.URL.Path == "/api/session" {
+				http.SetCookie(w, &http.Cookie{Name: "pt_session", Value: s.session, Path: "/api", HttpOnly: true, Secure: r.TLS != nil || strings.HasPrefix(r.Header.Get("Origin"), "https://"), SameSite: http.SameSiteStrictMode})
+			}
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+func (s *server) handler() http.Handler {
+	s.clients = map[chan struct{}]bool{}
+	s.session = rand.Text()
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /api/events", s.events)
+	mux.HandleFunc("POST /api/session", func(w http.ResponseWriter, r *http.Request) { respond(w, 200, row{"ok": true}) })
+	mux.HandleFunc("POST /api/call/{op}", func(w http.ResponseWriter, r *http.Request) {
+		dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 2<<20))
+		dec.DisallowUnknownFields()
+		var a args
+		if dec.Decode(&a) != nil || dec.Decode(new(any)) != io.EOF {
+			respond(w, 400, row{"error": "json"})
+			return
+		}
+		result, e := transaction(s.db, func(q query) any { return q.command(r.PathValue("op"), a, s.localHooks) })
+		if e != nil {
+			failure(w, e)
+			return
+		}
+		s.notify()
+		respond(w, 200, result)
+	})
+	mux.HandleFunc("GET /api/", func(w http.ResponseWriter, r *http.Request) {
+		result, e := transaction(s.db, func(q query) any { return s.read(q, r) })
+		if e != nil {
+			failure(w, e)
+			return
+		}
+		respond(w, 200, result)
+	})
+	ui, _ := fs.Sub(assets, "web/dist")
+	mux.Handle("GET /", http.FileServerFS(ui))
+	return s.authorize(mux)
+}
+func number(raw string) int64 {
+	v, e := strconv.ParseInt(raw, 10, 64)
+	require(e == nil && v > 0, 400, "id")
+	return v
+}
+func (s *server) read(q query, r *http.Request) any {
+	opts := r.URL.Query()
+	path := strings.TrimSuffix(r.URL.Path, "/")
+	switch path {
+	case "/api/health", "/api/health/ready":
+		return row{"version": "1.0.0", "paused": s.paused}
+	case "/api/projects":
+		return q.projects()
+	case "/api/snapshot":
+		out := row{"projects": q.projects(), "paused": s.paused,
+			"inbox": q.rows("SELECT d.id,d.title,d.due,r.project_id FROM delivery d JOIN rule r ON d.rule_id=r.id WHERE target='board' AND d.status='sent' AND seen=0 ORDER BY d.id DESC")}
+		if opts.Get("project") != "" {
+			pid := number(opts.Get("project"))
+			out["board"] = q.board(pid)
+			out["notes"] = q.rows("SELECT * FROM project_knowledge WHERE project_id=? ORDER BY id DESC", pid)
+			out["reminders"] = q.reminders(pid)
+			if raw := opts.Get("task"); raw != "" {
+				out["detail"] = q.detail(pid, number(raw))
+			}
+		}
+		return out
+	}
+	parts := strings.Split(strings.TrimPrefix(path, "/api/projects/"), "/")
+	require(len(parts) >= 2 && strings.HasPrefix(path, "/api/projects/"), 404, "not_found")
+	pid := number(parts[0])
+	q.project(pid)
+	switch parts[1] {
+	case "board":
+		return q.board(pid)
+	case "reminders":
+		return q.reminders(pid)
+	case "dependencies":
+		nodes := q.rows("SELECT id,title,status,category,assignee FROM task WHERE project_id=?", pid)
+		edges := q.deps(pid)
+		waiting := map[int64]bool{}
+		for _, d := range edges {
+			if d["prerequisiteStatus"] != "DONE" {
+				waiting[d.num("taskId")] = true
+			}
+		}
+		for _, n := range nodes {
+			n["claimable"] = n["status"] == "TODO" && !waiting[n.num("id")]
+		}
+		return row{"edges": edges, "nodes": nodes}
+	case "knowledge":
+		if len(parts) == 3 {
+			return q.one("SELECT * FROM project_knowledge WHERE project_id=? AND id=?", pid, number(parts[2]))
+		}
+		status := opts.Get("status")
+		if status == "" {
+			status = "ACTIVE"
+		}
+		limit := int64(100)
+		if opts.Get("limit") != "" {
+			limit = number(opts.Get("limit"))
+		}
+		return q.rows("SELECT *,substr(content,1,200) AS summary FROM project_knowledge WHERE project_id=? AND status=? AND instr(lower(title||content),lower(?))>0 ORDER BY id DESC LIMIT ?", pid, status, opts.Get("query"), limit)
+	case "tasks":
+		require(len(parts) >= 3, 404, "not_found")
+		t := q.detail(pid, number(parts[2]))
+		if len(parts) == 4 && parts[3] == "history" {
+			return t["history"]
+		}
+		return t
+	}
+	panic(fault{404, fmt.Sprintf("unknown path %s", path)})
+}

@@ -1,0 +1,10 @@
+project id,name,normalized_name,description,status,created_at,updated_at
+task id,project_id,title,description,status,category,sort_order,version,assignee,claimed_at,current_block_event_id,created_at,updated_at
+task_dependency id,task_id,depends_on_task_id,created_at
+task_log id,task_id,from_status,to_status,note,created_at
+task_block_event id,task_id,reason_type,detail,blocked_by,blocked_at,cleared_at
+task_block_dependency id,block_event_id,blocking_task_id
+task_completion_evidence id,task_id,summary,changed_files,commit_ref,completed_by,completed_at
+task_completion_verification id,evidence_id,name,result,detail
+acceptance_event id,event_id,project_id,task_id,actor,kind,payload,created_at
+project_knowledge id,project_id,kind,title,content,tags,source_task_id,source_commit,created_by,created_at,revision,status

@@ -1,0 +1,675 @@
+import { useState, type ReactNode } from "react";
+import {
+  Check,
+  Link2,
+  Pencil,
+  ArrowRight,
+  CalendarDays,
+  UserRound,
+  GitBranch,
+  History,
+  ShieldCheck,
+  TriangleAlert,
+} from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "./ui/button";
+import { Dialog, DialogContent, DialogTitle } from "./ui/dialog";
+import { Sheet, SheetContent, SheetTitle } from "./ui/sheet";
+import { Input } from "./ui/input";
+import { Textarea } from "./ui/textarea";
+import { Label } from "./ui/label";
+import { Badge } from "./ui/badge";
+import {
+  type Board,
+  type Project,
+  type Task,
+  type Move,
+  type Status,
+  call,
+  useApp,
+  go,
+  allTasks,
+  stamp,
+} from "./store";
+import { t } from "./strings";
+export const ignore = () => {};
+export function Modal({
+  title,
+  close,
+  children,
+}: {
+  title: string;
+  close: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) close();
+      }}
+    >
+      <DialogContent aria-describedby={undefined} className="modal">
+        <DialogTitle>{title}</DialogTitle>
+        {children}
+      </DialogContent>
+    </Dialog>
+  );
+}
+export function Field({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <Label className="field">
+      {t(label)}
+      {children}
+    </Label>
+  );
+}
+export function Actions({
+  close,
+  submit = "save",
+  disabled = false,
+}: {
+  close: () => void;
+  submit?: string;
+  disabled?: boolean;
+}) {
+  const busy = useApp((s) => s.pending);
+  return (
+    <div className="actions">
+      <Button type="button" variant="outline" onClick={close}>
+        {t("cancel")}
+      </Button>
+      <Button disabled={busy || disabled} type="submit">
+        {t(submit)}
+      </Button>
+    </div>
+  );
+}
+function Conflict({
+  latest,
+  rebase,
+  load,
+}: {
+  latest: string;
+  rebase: () => void;
+  load: () => void;
+}) {
+  return (
+    <div className="notice" role="alert">
+      <b>{t("conflict")}</b>
+      <p>{t("current")}</p>
+      <pre>{latest}</pre>
+      <div className="row wrap">
+        <Button type="button" variant="outline" size="sm" onClick={load}>
+          {t("reload")}
+        </Button>
+        <Button type="button" size="sm" onClick={rebase}>
+          {t("useDraft")}
+        </Button>
+      </div>
+    </div>
+  );
+}
+export function ProjectForm({
+  project,
+  close,
+}: {
+  project?: Project;
+  close: () => void;
+}) {
+  const [base, setBase] = useState(project?.version),
+    [name, setName] = useState(project?.name || ""),
+    [desc, setDesc] = useState(project?.description || "");
+  const stale = base !== project?.version;
+  async function save() {
+    const p = await call(project ? "update_project" : "create_project", {
+      projectId: project?.id,
+      version: base,
+      name,
+      description: desc,
+    });
+    close();
+    if (!project) go(p.id);
+    toast.success(t("saved"), { id: "saved", duration: 1400 });
+  }
+  return (
+    <Modal title={t(project ? "editProject" : "newProject")} close={close}>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void save().catch(ignore);
+        }}
+      >
+        <Field label="name">
+          <Input
+            required
+            maxLength={200}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+        </Field>
+        <Field label="goal">
+          <Textarea
+            rows={5}
+            value={desc}
+            onChange={(e) => setDesc(e.target.value)}
+          />
+        </Field>
+        {stale && project && (
+          <Conflict
+            latest={project.name + "\n" + (project.description || "")}
+            rebase={() => setBase(project.version)}
+            load={() => {
+              setName(project.name);
+              setDesc(project.description || "");
+              setBase(project.version);
+            }}
+          />
+        )}
+        <Actions
+          close={close}
+          disabled={stale || !name.trim()}
+          submit={project ? "save" : "create"}
+        />
+      </form>
+    </Modal>
+  );
+}
+function draft(task?: Task) {
+  return {
+    title: task?.title || "",
+    description: task?.description || "",
+    assignee: task?.assignee || "",
+    category: task?.category || "OTHER",
+    due: task?.due || "",
+    prerequisiteTaskIds: task?.prerequisites || [],
+  };
+}
+export function TaskForm({
+  board,
+  task,
+  close,
+}: {
+  board: Board;
+  task?: Task;
+  close: () => void;
+}) {
+  const [base, setBase] = useState(task?.version),
+    [values, change] = useState(draft(task));
+  const stale = task?.version !== base;
+  const field = (k: keyof Omit<typeof values, "prerequisiteTaskIds">) => ({
+    value: values[k],
+    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+      change({ ...values, [k]: e.target.value }),
+  });
+  const tasks = allTasks(board).filter((i) => i.id !== task?.id);
+  async function save() {
+    const { prerequisiteTaskIds, ...input } = values;
+    if (!task)
+      await call("create_tasks", {
+        projectId: board.id,
+        tasks: [{ ...input, dependsOnTaskIds: prerequisiteTaskIds }],
+      });
+    else
+      await call("update_task_details", {
+        projectId: board.id,
+        taskId: task.id,
+        expectedVersion: base,
+        ...values,
+      });
+    close();
+    toast.success(t("saved"), { id: "saved", duration: 1400 });
+  }
+  const form = (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        void save().catch(ignore);
+      }}
+    >
+      <Field label="title">
+        <Input required maxLength={300} {...field("title")} />
+      </Field>
+      <Field label="description">
+        <Textarea rows={4} {...field("description")} />
+      </Field>
+      <div className="pair">
+        <Field label="category">
+          <Input maxLength={30} list="categories" {...field("category")} />
+        </Field>
+        <datalist id="categories">
+          {Array.from(
+            new Set([
+              "OTHER",
+              "TEST",
+              "DOC",
+              "BACKEND",
+              "FRONTEND",
+              "INFRA",
+              ...tasks.map((i) => i.category),
+            ]),
+          ).map((c) => (
+            <option key={c}>{c}</option>
+          ))}
+        </datalist>
+        <Field label="owner">
+          <Input
+            disabled={task?.status === "BLOCKED"}
+            maxLength={60}
+            {...field("assignee")}
+          />
+        </Field>
+      </div>
+      <Field label="due">
+        <Input type="date" {...field("due")} />
+      </Field>
+      {tasks.length > 0 && (
+        <fieldset>
+          <legend>{t("deps")}</legend>
+          <div className="choices">
+            {tasks.map((i) => (
+              <label key={i.id}>
+                <input
+                  type="checkbox"
+                  checked={values.prerequisiteTaskIds.includes(i.id)}
+                  onChange={(e) =>
+                    change({
+                      ...values,
+                      prerequisiteTaskIds: e.target.checked
+                        ? [...values.prerequisiteTaskIds, i.id]
+                        : values.prerequisiteTaskIds.filter(
+                            (id) => id !== i.id,
+                          ),
+                    })
+                  }
+                />
+                <span>
+                  #{i.id} {i.title}
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
+      {stale && task && (
+        <Conflict
+          latest={[
+            task.title,
+            task.description,
+            task.category,
+            task.assignee,
+            task.due,
+            task.prerequisites.map((id) => "#" + id).join(" "),
+            t(task.status),
+          ]
+            .filter(Boolean)
+            .join("\n")}
+          rebase={() => setBase(task.version)}
+          load={() => {
+            setBase(task.version);
+            change(draft(task));
+          }}
+        />
+      )}
+      <Actions
+        close={close}
+        disabled={stale || !values.title.trim()}
+        submit={task ? "save" : "create"}
+      />
+    </form>
+  );
+  return task ? (
+    form
+  ) : (
+    <Modal title={t("newTask")} close={close}>
+      {form}
+    </Modal>
+  );
+}
+export const transitions: Record<Status, Partial<Record<Status, string>>> = {
+  TODO: { IN_PROGRESS: "claimAction" },
+  IN_PROGRESS: { DONE: "finish", BLOCKED: "block", TODO: "release" },
+  BLOCKED: { IN_PROGRESS: "resume", TODO: "release" },
+  DONE: { IN_PROGRESS: "reopen" },
+};
+export async function moveTask(
+  move: Move,
+  extra: Record<string, unknown> = {},
+) {
+  const { task, ...destination } = move;
+  await call(
+    "move_task",
+    {
+      taskId: task.id,
+      projectId: task.projectId,
+      version: task.version,
+      ...destination,
+      ...extra,
+    },
+    move,
+  );
+}
+export function MoveForm({ move, close }: { move: Move; close: () => void }) {
+  const { task, status } = move,
+    [reason, setReason] = useState(""),
+    [person, setPerson] = useState(task.assignee || ""),
+    [summary, setSummary] = useState(""),
+    [result, setResult] = useState(""),
+    [link, setLink] = useState("");
+  const current = useApp((s) => s.data?.board);
+  const [baseline, setBaseline] = useState(move);
+  const latest = current && allTasks(current).find((i) => i.id === task.id);
+  const stale =
+    baseline.task.version !== latest?.version ||
+    baseline.boardVersion !== current?.boardVersion;
+  const [error, setError] = useState("");
+  const action = transitions[task.status][status]!;
+  async function submit() {
+    if (status === "DONE" && (!summary.trim() || !result.trim()))
+      return setError("evidence");
+    if (status === "BLOCKED" && !reason.trim()) return setError("reason");
+    if (action === "claimAction" || action === "reopen") {
+      if (!person.trim()) return setError("invalid_text");
+    }
+    await moveTask(baseline, {
+      assignee: person,
+      detail: reason,
+      summary,
+      verificationResults: [{ name: result, result: "PASSED" }],
+      commitRef: link,
+    });
+    close();
+  }
+  return (
+    <Modal title={t(action)} close={close}>
+      <div className="muted">
+        #{task.id} · {task.title}
+      </div>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void submit().catch((e) => setError(e.message));
+        }}
+      >
+        {(action === "claimAction" || action === "reopen") && (
+          <Field label="owner">
+            <Input
+              value={person}
+              onChange={(e) => setPerson(e.target.value)}
+              maxLength={60}
+            />
+          </Field>
+        )}
+        {status === "BLOCKED" && (
+          <Field label="reasonLabel">
+            <Textarea
+              placeholder={t("reason")}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+            />
+          </Field>
+        )}
+        {status === "DONE" && (
+          <>
+            <Field label="summary">
+              <Textarea
+                value={summary}
+                onChange={(e) => setSummary(e.target.value)}
+              />
+            </Field>
+            <Field label="verification">
+              <Input
+                value={result}
+                onChange={(e) => setResult(e.target.value)}
+              />
+            </Field>
+            <Field label="link">
+              <Input value={link} onChange={(e) => setLink(e.target.value)} />
+            </Field>
+          </>
+        )}
+        {error && !stale && (
+          <div className="notice" role="alert">
+            {t(error)}
+          </div>
+        )}
+        {stale && latest && current && (
+          <div className="notice">
+            {t("conflict")}
+            <pre>
+              {latest.title} · {t(latest.status)}
+              {"\n"}
+              {latest.description}
+            </pre>
+            {task.status === latest.status && (
+              <Button
+                type="button"
+                onClick={() => {
+                  setBaseline({
+                    ...move,
+                    task: latest,
+                    boardVersion: current.boardVersion,
+                  });
+                  setError("");
+                }}
+              >
+                {t("useDraft")}
+              </Button>
+            )}
+          </div>
+        )}
+        <Actions close={close} submit={action} disabled={stale} />
+      </form>
+    </Modal>
+  );
+}
+export function Details({
+  board,
+  task,
+  request,
+}: {
+  board: Board;
+  task: Task;
+  request: (m: Move) => void;
+}) {
+  const [editing, edit] = useState(false);
+  const { data, view } = useApp();
+  const detail = data?.detail;
+  const tasks = allTasks(board);
+  const downstream = tasks.filter((i) => i.prerequisites.includes(task.id));
+  function close() {
+    go(board.id, 0, view, true);
+  }
+  return (
+    <Sheet
+      open
+      onOpenChange={(v) => {
+        if (!v) close();
+      }}
+    >
+      <SheetContent
+        aria-describedby={undefined}
+        className="details"
+        onCloseAutoFocus={(e) => {
+          e.preventDefault();
+          document
+            .querySelector<HTMLElement>('[data-task="' + task.id + '"]')
+            ?.focus({ preventScroll: true });
+        }}
+      >
+        <div className="row">
+          <SheetTitle>
+            {t("task")} <span className="mono">#{task.id}</span>
+          </SheetTitle>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={t("copy")}
+            onClick={() => {
+              void navigator.clipboard
+                .writeText(location.href)
+                .then(() => toast.success(t("copied")))
+                .catch(() => toast.error(t("server")));
+            }}
+          >
+            <Link2 />
+          </Button>
+        </div>
+        <div className="row wrap">
+          <Badge variant="secondary">{t(task.status)}</Badge>
+          <span className="mono">{task.category}</span>
+          <span className="muted">
+            {t("priority")} {task.sortOrder}
+          </span>
+        </div>
+        {editing ? (
+          <TaskForm task={task} board={board} close={() => edit(false)} />
+        ) : (
+          <>
+            <div className="row start">
+              <h2 className="grow">{task.title}</h2>
+              {(task.status === "TODO" || task.status === "BLOCKED") && (
+                <Button size="sm" variant="outline" onClick={() => edit(true)}>
+                  <Pencil />
+                  {t("editTask")}
+                </Button>
+              )}
+            </div>
+            <pre>{task.description}</pre>
+            <div className="row wrap muted">
+              <UserRound />
+              {task.assignee || t("unassigned")}
+              <CalendarDays />
+              {task.due || "—"}
+            </div>
+            <div className="row wrap">
+              {Object.entries(transitions[task.status]).map(
+                ([status, label], i) => (
+                  <Button
+                    key={status}
+                    size="sm"
+                    variant={i ? "outline" : "default"}
+                    onClick={() =>
+                      request({
+                        task,
+                        status: status as Status,
+                        boardVersion: board.boardVersion,
+                      })
+                    }
+                  >
+                    {t(label)}
+                    <ArrowRight />
+                  </Button>
+                ),
+              )}
+            </div>
+          </>
+        )}
+        <h3>
+          <GitBranch />
+          {t("deps")}
+        </h3>
+        {task.prerequisites.length ? (
+          task.prerequisites.map((id) => (
+            <button
+              className="row link"
+              key={id}
+              onClick={() => go(board.id, id, view)}
+            >
+              #{id} {tasks.find((i) => i.id === id)?.title}
+              {!task.waitingFor.includes(id) && <Check />}
+            </button>
+          ))
+        ) : (
+          <p className="muted">—</p>
+        )}
+        {downstream.length > 0 && (
+          <>
+            <h3>
+              <GitBranch />
+              {t("downstream")}
+            </h3>
+            {downstream.map((i) => (
+              <button
+                className="row link"
+                key={i.id}
+                onClick={() => go(board.id, i.id, view)}
+              >
+                #{i.id} {i.title} · {t(i.status)}
+              </button>
+            ))}
+          </>
+        )}
+        {!!detail?.blocks.length && (
+          <>
+            <h3>
+              <TriangleAlert />
+              {t("blockLog")}
+            </h3>
+            {detail.blocks.map((b) => (
+              <article key={b.id}>
+                <small>{stamp(b.blockedAt)}</small>
+                <pre>{b.detail}</pre>
+                {b.blocking.map((x) => " #" + x.blockingTaskId)}
+              </article>
+            ))}
+          </>
+        )}
+        <h3>
+          <ShieldCheck />
+          {t("proof")}
+        </h3>
+        {detail?.evidence.length ? (
+          detail.evidence.map((e) => (
+            <article key={e.id}>
+              <small>{stamp(e.completedAt)}</small>
+              <pre>{e.summary}</pre>
+              {e.verificationResults.map((v, i) => (
+                <p key={i}>
+                  {v.result} · {v.name} {v.detail}
+                </p>
+              ))}
+              <pre>
+                {e.changedFiles} {e.commitRef}
+              </pre>
+            </article>
+          ))
+        ) : (
+          <p className="muted">—</p>
+        )}
+        {detail?.acceptance.map((e) => (
+          <pre key={e.id}>{e.payload}</pre>
+        ))}
+        <h3>
+          <History />
+          {t("history")}
+        </h3>
+        <div>
+          {detail?.history
+            .slice()
+            .reverse()
+            .map((h) => (
+              <div className="history" key={h.id}>
+                <div className="row wrap">
+                  <b>
+                    {h.fromStatus && h.fromStatus !== h.toStatus
+                      ? t(h.fromStatus) + " → "
+                      : ""}
+                    {t(h.toStatus)}
+                  </b>
+                  <small>{stamp(h.createdAt)}</small>
+                </div>
+                <pre>{h.note}</pre>
+              </div>
+            ))}
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}

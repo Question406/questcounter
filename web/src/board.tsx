@@ -1,0 +1,411 @@
+import { useMemo, useRef, useState, type CSSProperties } from "react";
+import {
+  Circle,
+  CircleDotDashed,
+  CircleCheck,
+  Ban,
+  Search,
+  SlidersHorizontal,
+  ListFilter,
+  Plus,
+  X,
+  CalendarDays,
+  Link2,
+  GripVertical,
+  UserRound,
+  ChevronDown,
+} from "lucide-react";
+import type { DragEndEvent } from "@dnd-kit/core";
+import { toast } from "sonner";
+import {
+  Kanban,
+  KanbanBoard,
+  KanbanColumn,
+  KanbanItem,
+  KanbanOverlay,
+} from "./ui/kanban";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+} from "./ui/dropdown-menu";
+import { Input } from "./ui/input";
+import { Button } from "./ui/button";
+import { Badge } from "./ui/badge";
+import {
+  allTasks,
+  blank,
+  type Board,
+  type Columns,
+  go,
+  type Move,
+  prefer,
+  set,
+  type Status,
+  statuses,
+  type Task,
+  useApp,
+} from "./store";
+import { t } from "./strings";
+import { Field } from "./forms";
+export const icons = {
+  TODO: Circle,
+  IN_PROGRESS: CircleDotDashed,
+  BLOCKED: Ban,
+  DONE: CircleCheck,
+};
+function Filters({ board, create }: { board: Board; create: () => void }) {
+  const { filter, prefs } = useApp();
+  const tasks = allTasks(board);
+  const controls = {
+    status: statuses,
+    category: [...new Set(tasks.map((t) => t.category))],
+    owner: [...new Set(tasks.map((t) => t.assignee || "~"))],
+  };
+  const count = Object.values(filter).filter(Boolean).length;
+  return (
+    <div className="toolbar row wrap">
+      <div className="search">
+        <Search />
+        <Input
+          placeholder={t("search")}
+          value={filter.search}
+          onChange={(e) =>
+            set({ filter: { ...filter, search: e.target.value } })
+          }
+        />
+      </div>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button size="sm" variant="outline">
+            <ListFilter />
+            {t("filter")}
+            {count > 0 && <Badge>{count}</Badge>}
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" className="menuForm">
+          {Object.entries(controls).map(([key, values]) => (
+            <Field key={key} label={key}>
+              <select
+                value={filter[key as keyof typeof filter]}
+                onChange={(e) =>
+                  set({ filter: { ...filter, [key]: e.target.value } })
+                }
+              >
+                <option value="">{t("all")}</option>
+                {values.map((s) => (
+                  <option value={s} key={s}>
+                    {s === "~" ? t("unassigned") : key === "status" ? t(s) : s}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          ))}
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => set({ filter: blank })}
+          >
+            {t("reset")}
+          </Button>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button size="sm" variant="outline">
+            <SlidersHorizontal />
+            {t("layout")}
+            <ChevronDown />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="center" className="menuForm">
+          <Field label="width">
+            <span className="row">
+              <input
+                type="range"
+                min={220}
+                max={420}
+                step="5"
+                value={prefs.width}
+                onChange={(e) => prefer({ width: +e.target.value })}
+              />
+              {prefs.width}px
+            </span>
+          </Field>
+          {(["compact", "owner", "due", "reasonLabel"] as const).map((k) => (
+            <label className="row" key={k}>
+              <input
+                type="checkbox"
+                checked={prefs[k]}
+                onChange={(e) => prefer({ [k]: e.target.checked })}
+              />
+              {t(k)}
+            </label>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {count > 0 && (
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={t("reset")}
+          onClick={() => set({ filter: blank })}
+        >
+          <X />
+        </Button>
+      )}
+      <span className="grow" />
+      <Button size="sm" className="add" onClick={create}>
+        <Plus />
+        {t("newTask")}
+      </Button>
+    </div>
+  );
+}
+function Face({ task }: { task: Task }) {
+  const prefs = useApp((s) => s.prefs);
+  return (
+    <>
+      <div className="row">
+        <GripVertical className="grip" />
+        <span className="mono">#{task.id}</span>
+        <span className="grow" />
+        <span className="tag">{task.category}</span>
+      </div>
+      <div className="card-title">{task.title}</div>
+      {task.waitingFor.length > 0 && (
+        <div className="row wait">
+          <Link2 />
+          {t("wait")} {task.waitingFor.map((id) => "#" + id).join(", ")}
+        </div>
+      )}
+      {prefs.reasonLabel && task.blockedReason && (
+        <div className="blocked">{task.blockedReason}</div>
+      )}
+      {(prefs.owner || (prefs.due && task.due)) && (
+        <div className="meta row">
+          {prefs.owner && (
+            <>
+              {task.assignee ? (
+                <span className="avatar">{Array.from(task.assignee)[0]}</span>
+              ) : (
+                <UserRound />
+              )}
+              <span className="truncate">
+                {task.assignee || t("unassigned")}
+              </span>
+            </>
+          )}
+          <span className="grow" />
+          {prefs.due && task.due && (
+            <>
+              <CalendarDays />
+              {task.due}
+            </>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+function Card({ task }: { task: Task }) {
+  return (
+    <KanbanItem
+      value={task.id}
+      asHandle
+      data-task={task.id}
+      aria-label={t("drag") + " #" + task.id}
+      title={t("keys")}
+      className="ticket"
+      onClick={() => go(task.projectId, task.id)}
+    >
+      <Face task={task} />
+      <button
+        className="sr-only focus:not-sr-only"
+        onKeyDown={(e) => e.stopPropagation()}
+        aria-label={t("task") + " #" + task.id}
+      >
+        {t("task")}
+      </button>
+    </KanbanItem>
+  );
+}
+function Lane({
+  lane,
+  items,
+  hover,
+  create,
+}: {
+  lane: Status;
+  items: Task[];
+  hover: boolean;
+  create: () => void;
+}) {
+  const Icon = icons[lane];
+  return (
+    <KanbanColumn
+      data-lane={lane}
+      value={lane}
+      className={"lane " + (hover ? "hovering" : "")}
+    >
+      <div className="laneHeader row">
+        <Icon className={lane} />
+        <b>{t(lane)}</b>
+        <span className="count">{items.length}</span>
+        <span className="grow" />
+        {lane === "TODO" && (
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            aria-label={t("newTask")}
+            onClick={create}
+          >
+            <Plus />
+          </Button>
+        )}
+      </div>
+      <div className="pile">
+        {items.map((task) => (
+          <Card key={task.id} task={task} />
+        ))}
+        {!items.length && (
+          <div className="emptyLane">{t(hover ? "drop" : "emptyLane")}</div>
+        )}
+      </div>
+    </KanbanColumn>
+  );
+}
+function projectMove(b: Board, m?: Move) {
+  if (!m || m.task.projectId !== b.id || m.boardVersion !== b.boardVersion)
+    return b.columns;
+  const out = { ...b.columns },
+    from = m.task.status;
+  out[from] = out[from].filter((i) => i.id !== m.task.id);
+  const target = out[m.status].slice();
+  const i = target.findIndex((i) => i.id === (m.beforeId || m.afterId));
+  target.splice(i < 0 ? target.length : i + (m.afterId ? 1 : 0), 0, {
+    ...m.task,
+    status: m.status,
+  });
+  out[m.status] = target;
+  return out;
+}
+type Pickup = { task: Task; columns: Columns; version: number };
+function destination(over: string | number, columns: Columns) {
+  return statuses.find(
+    (s) => s === over || columns[s].some((i) => i.id === over),
+  );
+}
+export function BoardView({
+  board,
+  create,
+  request,
+}: {
+  board: Board;
+  create: () => void;
+  request: (move: Move) => void;
+}) {
+  const { prefs, filter: f, optimistic, pending } = useApp();
+  const [hover, setHover] = useState<Status>();
+  const origin = useRef<Pickup | null>(null);
+  const visible = useMemo(() => {
+    const all = projectMove(board, optimistic),
+      term = f.search.trim().toLowerCase();
+    const result = {} as Columns;
+    for (const lane of statuses)
+      result[lane] = all[lane].filter(
+        (i) =>
+          (!f.status || i.status === f.status) &&
+          (!f.category || i.category === f.category) &&
+          (!f.owner || (i.assignee || "~") === f.owner) &&
+          (!term ||
+            i.title.toLowerCase().includes(term) ||
+            ("#" + i.id).includes(term)),
+      );
+    return result;
+  }, [board, f, optimistic]);
+  function clear() {
+    origin.current = null;
+    setHover(undefined);
+  }
+  function drop({ over, active }: DragEndEvent) {
+    const initial = origin.current;
+    clear();
+    if (!initial || !over || over.id === active.id) return;
+    const { task, version, columns } = initial;
+    if (version !== board.boardVersion) {
+      toast.error(t("conflict"));
+      return;
+    }
+    const lane = destination(over.id, columns);
+    if (!lane) return;
+    const list = columns[lane];
+    const here = list.findIndex((i) => i.id === active.id),
+      there = list.findIndex((i) => i.id === over.id);
+    const rect = active.rect.current.translated;
+    const after =
+      here >= 0
+        ? here < there
+        : !!rect &&
+          rect.top + rect.height / 2 > over.rect.top + over.rect.height / 2;
+    const anchor =
+      there < 0
+        ? {}
+        : after
+          ? { afterId: list[there].id }
+          : { beforeId: list[there].id };
+    request({ task, status: lane, boardVersion: version, ...anchor });
+  }
+  return (
+    <>
+      <Filters board={board} create={create} />
+      <div
+        className={"lanes " + (prefs.compact ? "compact" : "")}
+        style={{ "--lane": prefs.width + "px" } as CSSProperties}
+      >
+        <Kanban<Task>
+          value={visible}
+          getItemValue={(i) => i.id}
+          getItemLabel={(i) => i.title}
+          getColumnLabel={(c) => t(String(c))}
+          onDragStart={({ active }) => {
+            const task = allTasks(board).find((i) => i.id === active.id);
+            if (task && !pending)
+              origin.current = {
+                task,
+                columns: visible,
+                version: board.boardVersion,
+              };
+          }}
+          onDragOver={({ over }) =>
+            setHover(over ? destination(over.id, visible) : undefined)
+          }
+          onDragCancel={clear}
+          onDragEnd={drop}
+        >
+          <KanbanBoard className="gridboard">
+            {statuses.map((s) => (
+              <Lane
+                key={s}
+                lane={s}
+                items={visible[s]}
+                hover={s === hover}
+                create={create}
+              />
+            ))}
+          </KanbanBoard>
+          <KanbanOverlay dropAnimation={null}>
+            {({ value }) => {
+              const task = allTasks(board).find((i) => i.id === value);
+              return task ? (
+                <div className="ticket lifted">
+                  <Face task={task} />
+                </div>
+              ) : null;
+            }}
+          </KanbanOverlay>
+        </Kanban>
+      </div>
+    </>
+  );
+}

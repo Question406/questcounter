@@ -1,0 +1,363 @@
+import { expect, test, type Page } from "@playwright/test";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { execFileSync } from "node:child_process";
+import { createServer } from "node:net";
+const dir = mkdtempSync(join(tmpdir(), "tracker-browser-"));
+let url = "",
+  addr = "";
+function cli(...args: string[]) {
+  return execFileSync("../board", args, {
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      TRACKER_TOKEN: "",
+      TRACKER_URL: url,
+      TRACKER_DATA: dir,
+      TRACKER_ADDR: addr,
+    },
+  });
+}
+function call(op: string, obj: object) {
+  return JSON.parse(cli("call", op, JSON.stringify(obj)));
+}
+async function port() {
+  const srv = createServer();
+  await new Promise<void>((resolve) => srv.listen(0, "127.0.0.1", resolve));
+  const info = srv.address() as { port: number };
+  await new Promise<void>((resolve) => srv.close(() => resolve()));
+  return info.port;
+}
+test.beforeAll(async () => {
+  addr = "127.0.0.1:" + (await port());
+  url = "http://" + addr;
+  cli("start", "-local-hooks");
+});
+test.afterAll(() => {
+  if (addr) cli("stop");
+});
+test.beforeEach(async ({ page }) => {
+  page.on("pageerror", (err) => console.error("pageerror", err));
+  page.on("console", (msg) => {
+    if (msg.type() === "error") console.log("browser", msg.text());
+  });
+});
+const shot = async (page: Page, name: string) => {
+  if (process.env.TRACKER_SHOTS)
+    await page.screenshot({
+      path: join(process.env.TRACKER_SHOTS, name + ".png"),
+    });
+};
+const button = (page: Page, name: string) =>
+  page.getByRole("button", { name, exact: true }).last();
+const card = (page: Page, id: number) =>
+  page.locator('[data-task="' + id + '"]');
+const lane = (page: Page, name: string) =>
+  page.locator('[data-lane="' + name + '"]');
+async function drag(
+  page: Page,
+  id: number,
+  to: number | string,
+  cancel = false,
+) {
+  await page.locator(".ticket").evaluateAll(async (els) => {
+    await Promise.allSettled(
+      els.flatMap((el) => el.getAnimations().map((a) => a.finished)),
+    );
+  });
+  const source = card(page, id);
+  await source.hover();
+  const dest = typeof to === "number" ? card(page, to) : lane(page, to);
+  const a = (await source.boundingBox())!,
+    b = (await dest.boundingBox())!;
+  await page.mouse.move(a.x + 35, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(a.x + 45, a.y + a.height / 2, { steps: 4 });
+  await page.mouse.move(
+    b.x + b.width / 2,
+    b.y + (typeof to === "number" ? b.height / 2 : 90),
+    { steps: 22 },
+  );
+  if (cancel) await page.keyboard.press("Escape");
+  await page.mouse.up();
+  await expect(page.locator(".lifted")).toHaveCount(0);
+  // dnd-kit suppresses the synthetic click immediately following mouseup.
+  await page.waitForTimeout(90);
+}
+async function order(page: Page, ids: number[], name = "TODO") {
+  await expect
+    .poll(() =>
+      lane(page, name)
+        .locator("[data-task]")
+        .evaluateAll((nodes) =>
+          nodes.map((n) => Number((n as HTMLElement).dataset.task)),
+        ),
+    )
+    .toEqual(ids);
+}
+const open = (page: Page, pid: number) => page.goto(url + "/?project=" + pid);
+test("web creation, editing, drag, keyboard, filters, validation and evidence", async ({
+  page,
+}) => {
+  await page.goto(url);
+  await expect(page.getByText("还没有项目")).toBeVisible();
+  await shot(page, "empty");
+  await button(page, "新建项目").click();
+  await page.getByLabel("项目名称").fill("实验管理");
+  await page
+    .getByLabel("目标、验收标准与链接")
+    .fill("复核实验设计和评估指标，完成技术报告。");
+  await button(page, "创建").click();
+  await button(page, "编辑项目").click();
+  await page.getByLabel("项目名称").fill("推理延迟评估");
+  await button(page, "保存").click();
+  await expect(
+    page.getByRole("heading", { name: "推理延迟评估" }),
+  ).toBeVisible();
+  await button(page, "新建任务").click();
+  await page.getByLabel("标题", { exact: true }).fill("M1 · 核对基线配置");
+  await page
+    .getByLabel("说明", { exact: true })
+    .fill("独立检查批大小和预热参数。");
+  await page.getByLabel("负责人", { exact: true }).fill("JY");
+  await button(page, "创建").click();
+  await order(page, [1]);
+  call("create_tasks", {
+    projectId: 1,
+    tasks: [
+      { title: "整理样本", category: "TEST" },
+      {
+        title: "M2 · 延迟分布对比",
+        category: "BACKEND",
+        assignee: "Lin",
+        due: "2027-01-03",
+      },
+      { title: "汇总日志", category: "DOC" },
+      { title: "M3 · 技术报告", category: "DOC", dependsOnTaskIds: [1] },
+    ],
+  });
+  await order(page, [1, 2, 3, 4, 5]);
+  await shot(page, "board");
+  await drag(page, 1, 3, true);
+  await order(page, [1, 2, 3, 4, 5]);
+  await drag(page, 1, 3);
+  await order(page, [2, 3, 1, 4, 5]);
+  await page.reload();
+  await order(page, [2, 3, 1, 4, 5]);
+  const search = page.getByPlaceholder("搜索标题或编号");
+  await search.fill("M");
+  await order(page, [3, 1, 5]);
+  await drag(page, 5, 3);
+  await order(page, [5, 3, 1]);
+  await search.fill("");
+  await order(page, [2, 5, 3, 1, 4]);
+  await page.waitForTimeout(400);
+  await card(page, 2).focus();
+  await page.keyboard.press("Space");
+  await page.waitForTimeout(100);
+  await page.keyboard.press("ArrowDown");
+  await page.waitForTimeout(200);
+  await page.keyboard.press("Space");
+  await order(page, [5, 2, 3, 1, 4]);
+  await drag(page, 5, "IN_PROGRESS");
+  await expect(page.getByText(/前置任务未完成/)).toBeVisible();
+  await drag(page, 3, "DONE");
+  await expect(page.getByText(/不允许这样变更/)).toBeVisible();
+  await order(page, [5, 2, 3, 1, 4]);
+  await drag(page, 1, "IN_PROGRESS");
+  await button(page, "认领任务").click();
+  await order(page, [1], "IN_PROGRESS");
+  await drag(page, 1, "BLOCKED");
+  await button(page, "记录阻塞").click();
+  await expect(page.getByRole("alert")).toContainText("卡点");
+  await page.getByLabel("阻塞原因").fill("待确认样本规模");
+  await button(page, "记录阻塞").click();
+  await order(page, [1], "BLOCKED");
+  await drag(page, 1, "IN_PROGRESS");
+  await button(page, "继续任务").click();
+  await order(page, [1], "IN_PROGRESS");
+  await drag(page, 1, "DONE");
+  await button(page, "完成任务").click();
+  await expect(page.getByRole("alert")).toContainText("交付摘要");
+  await page.getByLabel("交付摘要").fill("基线通过");
+  await page.getByLabel("已通过的核验与结果").fill("smoke test");
+  await button(page, "完成任务").click();
+  await order(page, [1], "DONE");
+  await page.reload();
+  await order(page, [1], "DONE");
+  await card(page, 1).click();
+  await expect(page.getByText(/smoke test/)).toBeVisible();
+  await shot(page, "detail");
+});
+test("two pages retain drafts, reconcile on reconnect, navigate deep links, mobile and theme", async ({
+  page,
+  context,
+}) => {
+  const pid = call("create_project", { name: "论文修订" }).id;
+  const [id] = call("create_tasks", {
+    projectId: pid,
+    tasks: [{ title: "待校对", description: "草案" }],
+  }).ids;
+  const other = await context.newPage();
+  await open(page, pid);
+  await open(other, pid);
+  await card(page, id).click();
+  await button(page, "编辑任务").click();
+  const input = page.getByLabel("标题", { exact: true });
+  await input.fill("保留这个草稿");
+  await card(other, id).click();
+  await button(other, "编辑任务").click();
+  await other.getByLabel("标题", { exact: true }).fill("第二页保存");
+  await button(other, "保存").click();
+  await expect(page.getByRole("alert")).toContainText("第二页保存");
+  await expect(input).toHaveValue("保留这个草稿");
+  await shot(page, "conflict");
+  await button(page, "按当前版本继续编辑").click();
+  await button(page, "保存").click();
+  await expect(card(other, id)).toContainText("保留这个草稿");
+  await page.reload();
+  await expect(page.getByRole("dialog")).toContainText("保留这个草稿");
+  await context.setOffline(true);
+  await page.waitForTimeout(250);
+  call("update_task_details", {
+    taskId: id,
+    expectedVersion: 3,
+    title: "离线时修改",
+  });
+  await context.setOffline(false);
+  await expect(card(page, id)).toContainText("离线时修改", { timeout: 10000 });
+  await page.keyboard.press("Escape");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByPlaceholder("搜索标题或编号").fill("#" + id);
+  await button(page, "切换主题").click();
+  await page.locator(".lanes").evaluate((el) => (el.scrollLeft = 65));
+  const rect = (await card(page, id).boundingBox())!;
+  await page.mouse.click(rect.x + rect.width / 2, rect.y + rect.height / 2);
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByPlaceholder("搜索标题或编号")).toHaveValue("#" + id);
+  expect(await page.locator(".lanes").evaluate((el) => el.scrollLeft)).toBe(65);
+  await page.locator(".lanes").evaluate((el) => (el.scrollLeft = 0));
+  await page.waitForTimeout(400);
+  await shot(page, "phone");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    390,
+  );
+  await page.reload();
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  await button(page, "语言").click();
+  await page.getByRole("menuitem", { name: "English" }).click();
+  await expect(page.getByPlaceholder("Search title or #ID")).toBeVisible();
+  await button(page, "Language").click();
+  await page.getByRole("menuitem", { name: "繁體中文" }).click();
+  await expect(page.getByPlaceholder("搜尋標題或編號")).toBeVisible();
+});
+test("publish a snapshot and deliver a reminder from the UI", async ({
+  page,
+}) => {
+  const pid = call("create_project", { name: "评测工具开发" }).id;
+  await open(page, pid);
+  await button(page, "进展与决定").click();
+  await button(page, "添加记录").click();
+  await page.getByRole("textbox", { name: "内容" }).fill("里程碑 M1 评估完成");
+  await button(page, "保存草稿").click();
+  await button(page, "发布").click();
+  await expect(page.getByText("已发布")).toBeVisible();
+  expect(cli("overview")).toContain("里程碑 M1 评估完成");
+  await button(page, "提醒").click();
+  await button(page, "添加提醒").click();
+  await page.getByLabel("标题", { exact: true }).fill("跟进评估");
+  await page.getByLabel("首次执行（所选时区）").fill("2025-01-01T09:00");
+  await button(page, "保存").click();
+  await expect(page.getByText(/已送达/)).toBeVisible();
+  await button(page, "站内提醒").click();
+  await button(page, "标为已读").click();
+  await expect(page.getByRole("dialog")).toContainText("暂无记录");
+  await page.keyboard.press("Escape");
+  await button(page, "项目总览").click();
+  await shot(page, "overview");
+});
+test("keyboard crosses empty lanes and Escape cancels; filters and layout persist", async ({
+  page,
+}) => {
+  const pid = call("create_project", { name: "Keyboard" }).id;
+  const [one, two, three] = call("create_tasks", {
+    projectId: pid,
+    tasks: [
+      { title: "read", assignee: "A", category: "DOC" },
+      { title: "build", assignee: "B", category: "TEST" },
+      { title: "review", assignee: "A", category: "DOC" },
+    ],
+  }).ids;
+  await open(page, pid);
+  await order(page, [one, two, three]);
+  await button(page, "筛选").click();
+  await page.locator(".menuForm select").nth(1).selectOption("DOC");
+  await page.locator(".menuForm select").nth(2).selectOption("A");
+  await page.keyboard.press("Escape");
+  await order(page, [one, three]);
+  await drag(page, one, three);
+  await order(page, [three, one]);
+  await button(page, "清除筛选").click();
+  await order(page, [two, three, one]);
+  await button(page, "显示").click();
+  await page.getByText("紧凑模式", { exact: true }).click();
+  await page.getByText("负责人", { exact: true }).click();
+  await page.getByRole("slider").press("ArrowRight");
+  await page.keyboard.press("Escape");
+  await page.reload();
+  await order(page, [two, three, one]);
+  await expect(page.locator(".lanes")).toHaveClass(/compact/);
+  await expect(card(page, one).locator(".avatar")).toHaveCount(0);
+  await expect(page.locator(".lanes")).toHaveCSS("--lane", "270px");
+  async function keyMove(end: string) {
+    await card(page, two).focus();
+    await page.keyboard.press("Space");
+    await expect(page.locator(".lifted")).toBeVisible();
+    await expect(lane(page, "TODO")).toHaveClass(/hovering/);
+    await page.waitForTimeout(100);
+    await page.keyboard.press("ArrowRight");
+    await expect(lane(page, "IN_PROGRESS")).toHaveClass(/hovering/);
+    await page.keyboard.press(end);
+    await expect(page.locator(".lifted")).toHaveCount(0);
+  }
+  await keyMove("Escape");
+  await order(page, [two, three, one]);
+  await keyMove("Space");
+  await button(page, "认领任务").click();
+  await order(page, [two], "IN_PROGRESS");
+  await drag(page, three, "IN_PROGRESS");
+  await button(page, "认领任务").click();
+  await expect(lane(page, "IN_PROGRESS").locator("[data-task]")).toHaveCount(2);
+  await page.reload();
+  await expect(lane(page, "IN_PROGRESS").locator("[data-task]")).toHaveCount(2);
+});
+test("stale drag is rolled back after a concurrent CLI edit", async ({
+  page,
+}) => {
+  const pid = call("create_project", { name: "Conflict" }).id;
+  const [one, two] = call("create_tasks", {
+    projectId: pid,
+    tasks: [{ title: "A" }, { title: "B" }],
+  }).ids;
+  await open(page, pid);
+  await order(page, [one, two]);
+  await page.route("**/api/call/move_task", async (route) => {
+    call("update_task_details", {
+      taskId: one,
+      expectedVersion: 1,
+      title: "new server title",
+    });
+    await route.continue();
+  });
+  const saved = page.waitForResponse((r) =>
+    r.url().endsWith("/api/call/move_task"),
+  );
+  await drag(page, one, two);
+  expect((await saved).status()).toBe(409);
+  await expect(page.getByText(/版本冲突/)).toBeVisible();
+  await expect(card(page, one)).toContainText("new server title");
+  await order(page, [one, two]);
+});
