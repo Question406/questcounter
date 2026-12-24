@@ -124,7 +124,7 @@ type Prefs = {
   owner: boolean;
   reasonLabel: boolean;
   due: boolean;
-  width: number;
+  width?: number;
   dark: boolean;
 };
 type Route = { pid: number; tid: number; view: string };
@@ -164,7 +164,6 @@ export const useApp = create<State>(() => ({
     owner: true,
     reasonLabel: true,
     due: true,
-    width: 265,
     dark: false,
     ...JSON.parse(localStorage.getItem("layout") || "{}"),
   },

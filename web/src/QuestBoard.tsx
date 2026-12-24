@@ -57,6 +57,7 @@ export const icons = {
 function Filters({ board, create }: { board: Board; create: () => void }) {
   const { filter, prefs } = useApp();
   const tasks = allTasks(board);
+  const widthLabel = prefs.width ? prefs.width + "px" : t("autoWidth");
   const controls = {
     status: statuses,
     category: [...new Set(tasks.map((t) => t.category))],
@@ -119,19 +120,34 @@ function Filters({ board, create }: { board: Board; create: () => void }) {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="center" className="menuForm">
-          <Field label="width">
-            <span className="row">
+          <div className="field">
+            <div className="row">
+              <label htmlFor="lane-width">{t("width")}</label>
+              <span className="grow" />
+              {prefs.width && (
+                <button
+                  type="button"
+                  className="link"
+                  onClick={() => prefer({ width: undefined })}
+                >
+                  {t("resetWidth")}
+                </button>
+              )}
+            </div>
+            <div className="row">
               <input
+                id="lane-width"
+                aria-valuetext={widthLabel}
                 type="range"
                 min={220}
                 max={420}
                 step="5"
-                value={prefs.width}
+                value={prefs.width ?? 265}
                 onChange={(e) => prefer({ width: +e.target.value })}
               />
-              {prefs.width}px
-            </span>
-          </Field>
+              {widthLabel}
+            </div>
+          </div>
           {(["compact", "owner", "due", "reasonLabel"] as const).map((k) => (
             <label className="row" key={k}>
               <input
@@ -361,7 +377,11 @@ export function QuestBoard({
       <Filters board={board} create={create} />
       <div
         className={"lanes " + (prefs.compact ? "compact" : "")}
-        style={{ "--lane": prefs.width + "px" } as CSSProperties}
+        style={
+          {
+            "--preferred-lane": prefs.width ? prefs.width + "px" : undefined,
+          } as CSSProperties
+        }
       >
         <Kanban<Task>
           value={visible}

@@ -1,4 +1,4 @@
-<img src="web/public/questcounter.svg" width="54" height="54" alt="" />
+<img src="docs/questcounter.png" width="54" height="54" alt="" />
 
 # QuestCounter
 
@@ -18,7 +18,7 @@ QuestCounter 让开发者与 AI 智能体共用一套任务记录。你可以在
 
 - `QuestBoard` 是任务看板组件，`QuestDetail` 负责详情侧栏，`QuestLog` 展示历史。开发者可以独立维护这些组件。
 - 界面继续使用“任务”“负责人”“前置任务”等常用术语。代码中的 `Task`、任务 ID、数据库表、HTTP API 和 `./board` 命令保持兼容。
-- 松绿色 Q 标识、金色四角星和空状态委托单均为原创。项目与游戏发行方无隶属关系。
+- 标识是一块苔绿色的委托板，浅金色双角下钉着两张纸。看板用紫色折角标出进行中的任务，侧栏下方是飞龙与营地插画。项目与游戏发行方无隶属关系。
 
 ## 启动与数据目录
 

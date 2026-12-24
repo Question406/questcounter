@@ -69,7 +69,7 @@ import {
   stamp,
   statuses,
 } from "./store";
-import { AboutQuestCounter, Wordmark, QuestSlips } from "./brand";
+import { AboutQuestCounter, Wordmark, QuestMark } from "./brand";
 import "./style.css";
 
 function Mark({ id }: { id: number }) {
@@ -93,10 +93,11 @@ function Navigation({
     hide();
   }
   return (
-    <nav>
+    <nav aria-label={t("menu")}>
       <AboutQuestCounter />
       <button
-        className={"navlink " + (!pid ? "selected" : "")}
+        className="navlink"
+        aria-current={!pid ? "page" : undefined}
         onClick={() => open()}
       >
         <LayoutGrid />
@@ -120,7 +121,8 @@ function Navigation({
       <div className="navList">
         {data?.projects.map((p) => (
           <button
-            className={"navlink " + (pid === p.id ? "selected" : "")}
+            className="navlink"
+            aria-current={pid === p.id ? "page" : undefined}
             key={p.id}
             onClick={() => open(p.id)}
           >
@@ -129,6 +131,7 @@ function Navigation({
           </button>
         ))}
       </div>
+      <div className="guild-scene" aria-hidden="true" />
       <div className="connection row">
         <span className={online ? "on" : ""} />
         {t(pending ? "saving" : online ? "synced" : "connecting")}
@@ -166,14 +169,23 @@ function Header({
       >
         <PanelLeft />
       </Button>
-      <button className="crumb" onClick={() => go()}>
-        {t("overview")}
+      <button
+        className="compact-brand"
+        aria-label={t("overview")}
+        onClick={() => go()}
+      >
+        <Wordmark />
       </button>
-      {p && (
+      {p ? (
         <>
+          <button className="crumb" onClick={() => go()}>
+            {t("overview")}
+          </button>
           <ChevronRight className="muted" />
           <span className="truncate">{p.name}</span>
         </>
+      ) : (
+        <span className="workspace-name">{t("unnamed")}</span>
       )}
       <span className="grow" />
       {data?.paused && <small>{t("paused")}</small>}
@@ -258,14 +270,19 @@ function Header({
 function Progress({ p }: { p: Project }) {
   return (
     <div>
-      <div className="bar">
-        {(["DONE", "IN_PROGRESS", "BLOCKED"] as const).map((s) => (
-          <span
-            key={s}
-            className={s}
-            style={{ width: ((p.counts[s] || 0) * 100) / (p.total || 1) + "%" }}
-          />
-        ))}
+      <div className="bar" aria-hidden="true">
+        {(["DONE", "IN_PROGRESS", "BLOCKED"] as const).map(
+          (s) =>
+            p.counts[s] > 0 && (
+              <span
+                key={s}
+                className={s}
+                style={{
+                  width: ((p.counts[s] || 0) * 100) / (p.total || 1) + "%",
+                }}
+              />
+            ),
+        )}
       </div>
       <small>
         {p.counts.DONE || 0} / {p.total}
@@ -290,14 +307,16 @@ function Overview({
       <div className="row">
         <h1>{t("overview")}</h1>
         <span className="grow" />
-        <Button size="sm" onClick={create}>
-          <Plus />
-          {t("newProject")}
-        </Button>
+        {projects.length > 0 && (
+          <Button size="sm" onClick={create}>
+            <Plus />
+            {t("newProject")}
+          </Button>
+        )}
       </div>
       {!projects.length ? (
         <div className="welcome">
-          <QuestSlips />
+          <QuestMark size={132} />
           <h2>{t("empty")}</h2>
           <p className="muted">{t("intro")}</p>
           <Button onClick={create}>
@@ -312,7 +331,7 @@ function Overview({
               const Icon =
                 s === "active" ? Folder : icons[s as keyof typeof icons];
               return (
-                <div key={s}>
+                <div key={s} className="metric">
                   <div className="row">
                     <Icon className={s} />
                     {t(s)}
@@ -337,7 +356,8 @@ function Overview({
             <div className="search">
               <Search />
               <Input
-                placeholder={t("name")}
+                aria-label={t("searchProject")}
+                placeholder={t("searchProject")}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
@@ -350,6 +370,9 @@ function Overview({
               <span>{t("progress")}</span>
               <span />
             </div>
+            {!filtered.length && (
+              <p className="empty-search">{t("noProjects")}</p>
+            )}
             {filtered.map((p) => (
               <button
                 key={p.id}

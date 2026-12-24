@@ -106,8 +106,19 @@ test("web creation, editing, drag, keyboard, filters, validation and evidence", 
   await expect(page).toHaveTitle("项目总览 · QuestCounter");
   await expect(page.locator("link[rel=icon]")).toHaveAttribute(
     "href",
-    "/questcounter.svg",
+    "/questcounter.png",
   );
+  await expect(page.locator("aside .logo img")).toHaveAttribute(
+    "src",
+    "/questcounter.png",
+  );
+  await expect
+    .poll(() =>
+      page
+        .locator(".welcome img")
+        .evaluate((img: HTMLImageElement) => img.naturalWidth),
+    )
+    .toBeGreaterThan(0);
   await shot(page, "empty");
   await button(page, "关于 QuestCounter").click();
   await expect(page.getByRole("dialog")).toContainText("任务柜台");
@@ -253,6 +264,7 @@ test("two pages retain drafts, reconcile on reconnect, navigate deep links, mobi
   expect(await page.locator(".lanes").evaluate((el) => el.scrollLeft)).toBe(65);
   await page.locator(".lanes").evaluate((el) => (el.scrollLeft = 0));
   await page.waitForTimeout(400);
+  await expect(page.locator("header .logo img")).toBeVisible();
   await shot(page, "phone");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     390,
@@ -372,4 +384,35 @@ test("stale drag is rolled back after a concurrent CLI edit", async ({
   await expect(page.getByText(/版本冲突/)).toBeVisible();
   await expect(card(page, one)).toContainText("new server title");
   await order(page, [one, two]);
+});
+
+test("sidebar artwork, project search and automatic column width", async ({
+  page,
+}) => {
+  const pid = call("create_project", { name: "界面核对" }).id;
+  await page.setViewportSize({ width: 1280, height: 768 });
+  await page.goto(url);
+  await expect(page.locator("aside .guild-scene")).toBeVisible();
+  const search = page.getByRole("textbox", { name: "搜索项目" });
+  await search.fill("missing");
+  await expect(page.getByText("没有匹配的项目")).toBeVisible();
+  await search.fill("界面核对");
+  await page.locator(".projectRow").click();
+  await expect(page).toHaveURL(url + "/?project=" + pid);
+  const overflow = () =>
+    page.locator(".lanes").evaluate((el) => el.scrollWidth - el.clientWidth);
+  await expect.poll(overflow).toBe(0);
+  await button(page, "显示").click();
+  await page.getByRole("slider").press("End");
+  await expect.poll(overflow).toBeGreaterThan(0);
+  await button(page, "恢复自动列宽").click();
+  await expect.poll(overflow).toBe(0);
+  await page.keyboard.press("Escape");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await button(page, "项目导航").click();
+  await expect(page.locator(".phoneNav .guild-scene")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.locator("header .compact-brand").click();
+  await expect(page.locator(".metric").first()).toContainText("活跃项目");
+  await expect(page.locator(".metric").first()).toBeVisible();
 });

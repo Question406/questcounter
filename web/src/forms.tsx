@@ -33,6 +33,7 @@ import {
   stamp,
 } from "./store";
 import { t } from "./strings";
+import { QuestMark } from "./brand";
 export const ignore = () => {};
 export function Modal({
   title,
@@ -388,7 +389,7 @@ export function MoveForm({ move, close }: { move: Move; close: () => void }) {
     if (status === "DONE") {
       toast(t("questComplete").replace("{id}", String(task.id)), {
         description: task.title,
-        icon: <img width="24" height="24" alt="" src="/questcounter.svg" />,
+        icon: <QuestMark size={32} />,
         className: "quest-complete",
         duration: 2600,
       });
