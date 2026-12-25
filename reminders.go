@@ -18,16 +18,17 @@ import (
 )
 
 type ruleSpec struct {
-	Align     bool     `json:"align,omitempty"`
-	Title     string   `json:"title"`
-	FirstAt   string   `json:"firstAt"` // local wall time, to the minute
-	Frequency string   `json:"frequency"`
-	Interval  int      `json:"interval"`
-	Weekdays  []int    `json:"weekdays"`
-	LocalTime string   `json:"localTime"`
-	Timezone  string   `json:"timezone"`
-	Board     bool     `json:"board"`
-	Webhooks  []string `json:"webhooks"`
+	ChannelIDs []int64  `json:"channelIds"`
+	Align      bool     `json:"align,omitempty"`
+	Title      string   `json:"title"`
+	FirstAt    string   `json:"firstAt"` // local wall time, to the minute
+	Frequency  string   `json:"frequency"`
+	Interval   int      `json:"interval"`
+	Weekdays   []int    `json:"weekdays"`
+	LocalTime  string   `json:"localTime"`
+	Timezone   string   `json:"timezone"`
+	Board      bool     `json:"board"`
+	Webhooks   []string `json:"webhooks,omitempty"`
 }
 
 const wall = "2006-01-02T15:04"
@@ -133,7 +134,7 @@ func (q query) saveRule(pid int64, a args, local bool) row {
 	s.Title = text(s.Title, 200)
 	s.validateTime()
 	first := s.first()
-	require((s.Board || len(s.Webhooks) > 0) && len(s.Webhooks) <= 10, 422, "target")
+
 	var old ruleSpec
 	var next any = first.Unix()
 	if s.Align && a.RuleID == 0 {
@@ -144,6 +145,7 @@ func (q query) saveRule(pid int64, a args, local bool) row {
 	if a.RuleID > 0 {
 		r := q.one("SELECT * FROM rule WHERE id=? AND project_id=?", a.RuleID, pid)
 		version(a.Version, r.num("version"))
+		require(r.num("archived") == 0, 422, "archived")
 		old = decodeRule(r.str("spec"))
 		// Editing a title, target or enabled flag never replays a finished occurrence.
 		changed = !s.sameSchedule(old)
@@ -153,23 +155,14 @@ func (q query) saveRule(pid int64, a args, local bool) row {
 			next = s.occurrence(time.Now().Unix(), true)
 		}
 	}
-	for i, u := range s.Webhooks {
-		for j, raw := range old.Webhooks {
-			if u == mask(j, raw) {
-				u = raw
-				break
-			}
-		}
-		require(validTarget(u, local) && !slices.Contains(s.Webhooks[:i], u), 422, "target")
-		s.Webhooks[i] = u
-	}
+	q.validateChannels(&s, old, local)
 	spec, e := json.Marshal(s)
 	check(e)
 	id := a.RuleID
 	if id == 0 {
 		id = q.exec("INSERT INTO rule(project_id,title,spec,enabled,next_at) VALUES(?,?,?,?,?)", pid, s.Title, string(spec), a.Enabled, next)
 	} else {
-		q.reconcile(id, s, changed)
+		q.reconcile(id, q.resolved(s), changed)
 		q.exec("UPDATE rule SET title=?,spec=?,enabled=?,next_at=?,version=version+1 WHERE id=?", s.Title, string(spec), a.Enabled, next, id)
 	}
 	return row{"id": id, "nextAt": next}
@@ -182,16 +175,17 @@ func (q query) reminders(pid int64) row {
 	list := q.rows("SELECT * FROM rule WHERE project_id=? ORDER BY id DESC", pid)
 	for _, r := range list {
 		s := decodeRule(r.str("spec"))
-		for i, u := range s.Webhooks {
-			s.Webhooks[i] = mask(i, u)
-		}
+		s.Webhooks = nil
 		r["spec"] = s
 	}
 	logs := q.rows("SELECT d.* FROM delivery d JOIN rule r ON d.rule_id=r.id WHERE project_id=? ORDER BY d.id DESC LIMIT 200", pid)
 	for _, d := range logs {
 		if d["target"] != "board" {
 			u, _ := url.Parse(d.str("target"))
-			d["target"] = "Webhook · " + u.Host + " · " + hash(d.str("target"))[:6]
+			d["target"] = d.str("channelName")
+			if d["target"] == "" {
+				d["target"] = "Webhook · " + u.Host
+			}
 		}
 	}
 	return row{"rules": list, "deliveries": logs}
@@ -209,12 +203,12 @@ func (q query) enqueue(ts int64) bool {
 		// A crash between enqueue and first attempt must not cause two catch-up sends.
 		q.exec("UPDATE delivery SET status='skipped',retry_at=NULL WHERE rule_id=? AND status='pending' AND attempts=0 AND due<?", r["id"], *occ)
 		event := fmt.Sprintf("pt-%d-%d", r.num("id"), *occ)
-		targets := s.Webhooks
+		targets := q.resolved(s).Webhooks
 		if s.Board {
 			targets = append([]string{"board"}, targets...)
 		}
 		for _, target := range targets {
-			q.exec("INSERT INTO delivery(rule_id,event_id,title,due,target,retry_at) VALUES(?,?,?,?,?,?) ON CONFLICT(event_id,target) DO NOTHING", r["id"], event, s.Title, *occ, target, ts)
+			q.exec("INSERT INTO delivery(rule_id,event_id,title,due,target,retry_at,channel_name) VALUES(?,?,?,?,?,?,(SELECT name FROM channel WHERE target=?)) ON CONFLICT(event_id,target) DO NOTHING", r["id"], event, s.Title, *occ, target, ts, target)
 		}
 		q.exec("UPDATE rule SET next_at=? WHERE id=?", s.occurrence(ts, true), r["id"])
 	}
@@ -301,6 +295,10 @@ func (s ruleSpec) preview(at int64) []int64 {
 func (s scheduler) prepare(ts int64) error {
 	changed, err := transaction(s.db, func(q query) any {
 		created := q.enqueue(ts)
+		if q.number("SELECT count(*) FROM delivery WHERE snooze_until<=?", ts) > 0 {
+			q.exec("UPDATE delivery SET snooze_until=NULL WHERE snooze_until<=?", ts)
+			created = true
+		}
 		res, e := q.Exec("UPDATE delivery SET status='sent',attempts=attempts+1,last_result='OK',sent_at=?,retry_at=NULL WHERE target='board' AND status='pending' AND retry_at<=? AND rule_id IN (SELECT id FROM rule WHERE enabled=1 AND json_extract(spec,'$.board')=1)", ts, ts)
 		check(e)
 		n, e := res.RowsAffected()
@@ -322,7 +320,7 @@ func (s scheduler) dispatch(ctx context.Context, ts int64) error {
 				return nil
 			}
 			d := rows[0]
-			if !decodeRule(d.str("spec")).includes(d.str("target")) {
+			if !q.resolved(decodeRule(d.str("spec"))).includes(d.str("target")) {
 				q.cancelDelivery(d.num("id"))
 				return false
 			}

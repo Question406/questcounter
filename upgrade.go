@@ -12,6 +12,7 @@ var upgrades = []func(query){
 	func(q query) {
 		q.exec("CREATE TABLE creation (request_id TEXT PRIMARY KEY, fingerprint TEXT NOT NULL, result TEXT NOT NULL)")
 	},
+	installChannels,
 }
 
 func upgrade(db *sql.DB, current int) error {

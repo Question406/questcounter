@@ -135,6 +135,21 @@ func (s *server) handler() http.Handler {
 			respond(w, 400, row{"error": "json"})
 			return
 		}
+		if r.PathValue("op") == "test_channel" {
+			c, e := transaction(s.db, func(q query) any {
+				channel := q.one("SELECT * FROM channel WHERE id=? AND enabled=1", a.ChannelID)
+				version(a.Version, channel.num("version"))
+				validateHook(channel.str("target"), s.localHooks)
+				return channel.str("target")
+			})
+			if e != nil {
+				failure(w, e)
+				return
+			}
+			ok, msg := (scheduler{db: s.db, local: s.localHooks}).send(r.Context(), row{"title": "QuestCounter test", "target": c, "eventId": "test-" + rand.Text(), "due": time.Now().Unix()})
+			respond(w, 200, row{"ok": ok, "result": msg})
+			return
+		}
 		if r.PathValue("op") == "preview_rule" && a.Rule != nil {
 			runs, err := transaction(s.db, func(q query) any { return a.Rule.preview(time.Now().Unix()) })
 			if err != nil {
@@ -175,16 +190,19 @@ func (s *server) read(q query, r *http.Request) any {
 	switch path {
 	case "/api/health", "/api/health/ready":
 		return row{"name": product, "version": release, "paused": s.paused}
+	case "/api/channels":
+		return q.channels(s.localHooks)
 	case "/api/projects":
 		return q.projects()
 	case "/api/snapshot":
 		out := row{"projects": q.projects(), "paused": s.paused,
-			"inbox": q.rows("SELECT d.id,d.title,d.due,r.project_id FROM delivery d JOIN rule r ON d.rule_id=r.id WHERE target='board' AND d.status='sent' AND seen=0 ORDER BY d.id DESC")}
+			"inbox": q.inbox(false), "seen": q.inbox(true)}
 		if opts.Get("project") != "" {
 			pid := number(opts.Get("project"))
 			out["board"] = q.board(pid)
 			out["notes"] = q.rows("SELECT * FROM project_knowledge WHERE project_id=? ORDER BY id DESC", pid)
 			out["reminders"] = q.reminders(pid)
+			out["notifications"] = q.channels(s.localHooks)
 			if raw := opts.Get("task"); raw != "" {
 				out["detail"] = q.detail(pid, number(raw))
 			}

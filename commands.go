@@ -16,6 +16,11 @@ type taskInput struct {
 }
 type verification struct{ Name, Result, Detail string }
 type args struct {
+	ChannelID, Attempts                                                            int64
+	URL                                                                            string
+	Archived                                                                       bool
+	Minutes                                                                        int
+	DeliveryIDs                                                                    []int64
 	RequestID                                                                      string
 	ProjectID, TaskID, KnowledgeID, ExpectedRevision, RuleID, DeliveryID           int64
 	ProjectName, Name, Title, Kind, Content, CreatedBy, SourceCommit               string
@@ -47,7 +52,15 @@ var operations = map[string]string{
 	"complete_task":          "taskId, summary, verificationResults: [{name,result,detail?}], changedFiles?, commitRef?, expectedVersion?",
 	"submit_knowledge_draft": "projectName or projectId, kind, title, content, tags?, sourceTaskId?, sourceCommit?, createdBy?",
 	"review_knowledge":       "projectName or projectId, knowledgeId, expectedRevision, status: ACTIVE or DEPRECATED",
-	"save_rule":              "projectId, ruleId? + version?, enabled, rule: {title,firstAt,frequency,interval,weekdays,localTime,timezone,board,webhooks}",
+	"save_rule":              "projectId, ruleId? + version?, enabled, rule: {title,firstAt,frequency,interval,weekdays,localTime,timezone,align,board,channelIds?,webhooks?}",
+	"save_channel":           "name, url?, enabled, channelId? + version?",
+	"test_channel":           "channelId, version",
+	"save_defaults":          "projectId, version, rule: {board,channelIds}",
+	"rule_state":             "projectId, ruleId, version, enabled, archived",
+	"delivery_action":        "projectId, deliveryId, attempts, status: retry or cancel",
+	"snooze":                 "deliveryId, minutes",
+	"read_all":               "deliveryIds",
+	"preview_rule":           "rule: {firstAt,frequency,localTime,interval,weekdays,timezone,align}",
 	"read_delivery":          "projectId, deliveryId",
 }
 
@@ -78,6 +91,22 @@ func (q query) audit(id int64, from, to, note string) {
 func (q query) execute(op string, a args, localHooks bool) row {
 	_, ok := operations[op]
 	require(ok, 404, "tool")
+	switch op {
+	case "save_channel":
+		return q.saveChannel(a, localHooks)
+	case "read_all":
+		for _, id := range a.DeliveryIDs {
+			q.exec("UPDATE delivery SET seen=1 WHERE id=? AND target='board' AND status='sent' AND snooze_until IS NULL", id)
+		}
+		return row{"ok": true}
+	case "snooze":
+		require(a.Minutes > 0 && a.Minutes <= 10080, 422, "date")
+		q.exec("UPDATE delivery SET snooze_until=unixepoch()+?,seen=0 WHERE id=? AND target='board' AND status='sent'", 60*a.Minutes, a.DeliveryID)
+		return row{"ok": true}
+	case "read_delivery":
+		q.exec("UPDATE delivery SET seen=1,snooze_until=NULL WHERE id=? AND target='board' AND status='sent' AND rule_id IN (SELECT id FROM rule WHERE project_id=?)", a.DeliveryID, a.ProjectID)
+		return row{"ok": true}
+	}
 	if op == "create_project" || op == "update_project" {
 		name := text(a.Name, 200)
 		norm := normalize(name)
@@ -151,9 +180,17 @@ func (q query) execute(op string, a args, localHooks bool) row {
 		return q.one("SELECT * FROM project_knowledge WHERE id=?", a.KnowledgeID)
 	case "save_rule":
 		return q.saveRule(pid, a, localHooks)
-	case "read_delivery":
-		q.exec("UPDATE delivery SET seen=1 WHERE id=? AND target='board' AND rule_id IN (SELECT id FROM rule WHERE project_id=?)", a.DeliveryID, pid)
+	case "save_defaults":
+		version(a.Version, p.num("defaultsVersion"))
+		require(a.Rule != nil, 422, "rule")
+		targets := ruleSpec{Board: a.Rule.Board, ChannelIDs: a.Rule.ChannelIDs}
+		q.validateChannels(&targets, ruleSpec{}, localHooks)
+		q.exec("UPDATE project SET defaults=?,defaults_version=defaults_version+1 WHERE id=?", encode(row{"board": targets.Board, "channelIds": targets.ChannelIDs}), pid)
 		return row{"ok": true}
+	case "rule_state":
+		return q.ruleState(pid, a)
+	case "delivery_action":
+		return q.deliveryAction(pid, a)
 	case "claim_next_task":
 		candidates := q.rows("SELECT id FROM task t WHERE project_id=? AND status='TODO' AND category=? AND NOT EXISTS(SELECT 1 FROM task_dependency d JOIN task p ON p.id=d.depends_on_task_id WHERE d.task_id=t.id AND p.status<>'DONE') ORDER BY sort_order,id LIMIT 1", pid, text(ptr(a.Category), 30))
 		require(len(candidates) > 0, 409, "no_candidate")
