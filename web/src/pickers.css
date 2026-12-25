@@ -1010,19 +1010,53 @@ input.toggleTrack:checked::before {
 .previewDates small b {
   font-weight: 550;
 }
-.previewDates > div {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: 13px;
-  padding-left: 21px;
-  line-height: 1.8;
+.runPreview details:not([open]) .expandedLabel,
+.runPreview details[open] summary :is(time, span:not(.expandedLabel)) {
+  display: none;
 }
-.previewDates small {
+.previewDates {
+  margin-top: 3px;
+  width: 100%;
+  text-align: left;
+  font-size: 12px;
+  table-layout: fixed;
+}
+.previewDates td,
+.previewDates th {
+  padding: 3px 7px 3px 21px;
+  vertical-align: top;
+}
+.previewDates th {
+  font-weight: 510;
+  border-bottom: 1px solid var(--ui-line);
+  overflow-wrap: anywhere;
+}
+.previewDates td + td,
+.previewDates th + th {
+  padding-left: 12px;
+}
+.previewDates tr:first-child td {
+  padding-top: 6px;
+}
+.previewDates td > :is(time, small) {
   color: var(--ui-muted);
+  display: flex;
+  justify-content: space-between;
   font-size: 12px;
 }
-.previewDates small b {
+.previewDates td b {
   color: var(--ui-ink);
+}
+@media (max-width: 500px) {
+  .previewDates td,
+  .previewDates th {
+    padding-inline: 0;
+  }
+  .previewDates td > :is(time, small) {
+    align-items: start;
+    flex-direction: column;
+    gap: 0;
+  }
 }
 :is(.ruleForm, .pickPanel) [role="alert"] {
   color: var(--blocked);
@@ -1179,8 +1213,10 @@ input.toggleTrack:checked::before {
   gap: 9px;
 }
 .modal .taskForm .taskDescription[data-slot="textarea"] {
-  min-height: 54px;
+  min-height: 49px;
   max-height: 220px;
+  resize: none;
+  field-sizing: content;
   padding: 0;
   color: var(--ui-muted);
   font-size: 14px;

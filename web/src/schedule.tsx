@@ -150,6 +150,11 @@ function Preview({
       </>
     );
   }
+  function city(tz: string) {
+    return cityNames[tz]
+      ? t(cityNames[tz])
+      : tz.split("/").at(-1)!.replaceAll("_", " ");
+  }
   const next = runs.length > 0 && (
     <>
       <CalendarClock />
@@ -175,24 +180,37 @@ function Preview({
         <details>
           <summary title={t("preview")}>
             {next}
+            <span className="expandedLabel">{t("preview")}</span>
             <ChevronRight className="disclose" />
           </summary>
-          <div className="previewDates">
-            {runs.map((at, i) => (
-              <div key={at}>
-                {i !== 0 && (
-                  <time dateTime={new Date(at * 1000).toISOString()}>
-                    {when(at, timezone)}
-                  </time>
-                )}
-                {timezone !== zone && (
-                  <small>
-                    {t("inBrowser")} · {when(at, zone)}
-                  </small>
-                )}
-              </div>
-            ))}
-          </div>
+          <table className="previewDates" aria-label={t("preview")}>
+            {timezone !== zone && (
+              <thead>
+                <tr>
+                  <th>{city(timezone)}</th>
+                  <th>
+                    {t("inBrowser")} · {city(zone)}
+                  </th>
+                </tr>
+              </thead>
+            )}
+            <tbody>
+              {runs.map((at) => (
+                <tr key={at}>
+                  <td>
+                    <time dateTime={new Date(at * 1000).toISOString()}>
+                      {when(at, timezone)}
+                    </time>
+                  </td>
+                  {timezone !== zone && (
+                    <td>
+                      <small>{when(at, zone)}</small>
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </details>
       )}
     </section>

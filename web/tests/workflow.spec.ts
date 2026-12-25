@@ -805,7 +805,8 @@ test.describe("Reminder editor access and cancellation", () => {
     await button(page, "Duplicate").click();
     await button(page, "Presets").click();
     await page.getByRole("button", { name: "Mon–Fri 09:00" }).click();
-    await expect(page.locator(".runPreview time")).toHaveCount(3);
+    await expect(page.locator(".runPreview time:visible")).toHaveCount(1);
+    await expect(page.locator(".previewDates time")).toHaveCount(3);
     await page
       .getByLabel("Title", { exact: true })
       .fill("Review new field notes");
@@ -935,6 +936,7 @@ test.describe("Selection controls", () => {
     await expect(button(page, "Prerequisites")).toContainText(
       "Check field notes",
     );
+    await expect(button(page, "Prerequisites")).toBeFocused();
     await button(page, "Prerequisites").blur();
     await page.mouse.move(1, 1);
     await capture(page, ".modal", "task-editor");
@@ -968,6 +970,58 @@ test.describe("Selection controls", () => {
         .locator(".modal")
         .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
     ).toBeTruthy();
+  });
+  test("switch pickers without losing the title or accepting partial dates and times", async ({
+    page,
+  }) => {
+    const projectId = call("create_project", { name: "Planning session" }).id;
+    await page.goto(url + "/?project=" + projectId + "&view=reminders");
+    await button(page, "New reminder").click();
+    const dialog = page.locator(".modal");
+    const title = page.getByLabel("Title", { exact: true });
+    await title.fill("Prepare for the field visit");
+    await expect(dialog.locator(".propertyRow")).toHaveCount(5);
+    await expect(page.locator(".pickPanel")).toHaveCount(0);
+    await enterValue(page, "Start date", "2099-04-07");
+    await button(page, "Start date").click();
+    const date = page.getByRole("textbox", { name: "Start date" });
+    await date.fill("2099-04-31");
+    await date.press("Enter");
+    await expect(button(page, "Set date")).toBeDisabled();
+    await button(page, "Time").click();
+    await expect(page.locator(".pickPanel")).toHaveCount(1);
+    await expect(page.locator(".clockPanel")).toBeVisible();
+    await expect(button(page, "Start date")).toContainText("Apr 7, 2099");
+    const time = page.getByRole("textbox", { name: "Time", exact: true });
+    await time.fill("25:55");
+    await expect(page.getByRole("button", { name: /Set time/ })).toBeDisabled();
+    await button(page, "12:00").click();
+    await expect(button(page, "Time")).toContainText("12:00");
+    await button(page, "Time").click();
+    await time.fill("1730");
+    await time.press("Escape");
+    await expect(button(page, "Time")).toContainText("12:00");
+    await expect(page.locator(".pickPanel")).toHaveCount(0);
+    await button(page, "Repeat").click();
+    await button(page, "Weekly").click();
+    await button(page, "Mon").click();
+    await expect(button(page, "Save")).toBeDisabled();
+    await expect(dialog.getByRole("alert")).toContainText("weekday");
+    await button(page, "Wed").click();
+    await button(page, "Notify via").click();
+    await expect(page.locator(".weekGrid")).toHaveCount(0);
+    await page.getByRole("checkbox", { name: "Inbox", exact: true }).uncheck();
+    await expect(button(page, "Save")).toBeDisabled();
+    await page.getByRole("checkbox", { name: "Inbox", exact: true }).check();
+    await page.keyboard.press("Escape");
+    await expect(title).toHaveValue("Prepare for the field visit");
+    await button(page, "Save").click();
+    await expect(dialog).toHaveCount(0);
+    const spec = JSON.parse(
+      cli("get", "/api/projects/" + projectId + "/reminders"),
+    ).rules[0].spec;
+    expect(spec.firstAt).toBe("2099-04-07T12:00");
+    expect(spec.weekdays).toEqual([3]);
   });
   test("time columns, zone search, exception, switches and live preview", async ({
     page,
@@ -1021,6 +1075,13 @@ test.describe("Selection controls", () => {
     await expect(button(page, "Time zone")).toContainText("Tokyo");
     await page.locator(".runPreview summary").click();
     await expect(page.locator(".previewDates small:visible")).toHaveCount(3);
+    await expect(page.locator(".previewDates th")).toHaveText([
+      "Tokyo",
+      "Local · Los Angeles",
+    ]);
+    await expect(page.locator(".previewDates tbody tr").first()).toContainText(
+      "Mar 5, 2028",
+    );
     const exception = page.getByRole("switch", { name: /different first run/ });
     await button(page, "Repeat").click();
     await exception.check();
@@ -1072,5 +1133,43 @@ test.describe("Selection controls", () => {
     await page.getByRole("option", { name: /New York/ }).click();
     await expect(button(page, "Time zone")).toContainText("New York");
     await expect(button(page, "Save")).toBeInViewport();
+  });
+});
+
+test.describe("Touch selection", () => {
+  test.use({
+    locale: "zh-TW",
+    colorScheme: "dark",
+    viewport: { width: 320, height: 568 },
+    hasTouch: true,
+  });
+  test("compact date and time pickers on a narrow touch screen", async ({
+    page,
+  }) => {
+    const projectId = call("create_project", { name: "Touch test" }).id;
+    await page.goto(url + "/?project=" + projectId + "&view=reminders");
+    await button(page, "新增提醒").tap();
+    await page.getByLabel("標題", { exact: true }).fill("確認本週的實驗記錄");
+    await button(page, "快速預設").tap();
+    await page.getByRole("button", { name: "週一至週五 09:00" }).tap();
+    await expect(button(page, "重複")).toContainText("週一至週五");
+    await expect(page.locator(".pickPanel")).toHaveCount(0);
+    for (const row of ["開始日期", "提醒時間", "重複", "時區", "通知管道"]) {
+      await button(page, row).tap();
+      const pane = page.locator(".pickPanel");
+      await expect(pane).toHaveCount(1);
+      await expect(pane).toBeInViewport({ ratio: 0.97 });
+      expect(
+        await pane.evaluate((n) => n.scrollWidth <= n.clientWidth + 1),
+      ).toBeTruthy();
+      if (row === "開始日期") await shot(page, "touch-date");
+      await page.keyboard.press("Escape");
+      await expect(pane).toHaveCount(0);
+    }
+    await expect(page.locator(".modal")).toHaveCount(1);
+    await expect(page.getByLabel("標題", { exact: true })).toHaveValue(
+      "確認本週的實驗記錄",
+    );
+    await shot(page, "touch-closed");
   });
 });
