@@ -651,7 +651,7 @@ test("cross-device handoff, checks, deadline updates and reversible cancellation
   await button(page, "记录进展").click();
   await page.getByLabel("交付摘要").fill("Investigating");
   await page.getByLabel("检查项目").fill("Baseline");
-  await page.getByLabel("结果", { exact: true }).selectOption("FAILED");
+  await button(page, "未通过").click();
   await button(page, "记录进展").click();
   await expect(page.getByText("Investigating")).toBeVisible();
   await button(page, "添加提醒").click();

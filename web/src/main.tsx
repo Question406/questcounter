@@ -47,7 +47,9 @@ const icons = {
   BLOCKED: Ban,
   DONE: CircleCheck,
 };
-import { Notes } from "./records";
+const Notes = lazy(() =>
+  import("./records").then((m) => ({ default: m.Notes })),
+);
 const Reminders = lazy(() =>
   import("./reminders").then((m) => ({ default: m.Reminders })),
 );
@@ -631,7 +633,9 @@ function Workspace({ board }: { board: Board }) {
           />
         </Suspense>
       ) : view === "notes" ? (
-        <Notes board={board} />
+        <Suspense fallback={<p className="welcome">…</p>}>
+          <Notes board={board} />
+        </Suspense>
       ) : (
         <Suspense fallback={<p className="welcome">…</p>}>
           <Reminders key={location.search} />

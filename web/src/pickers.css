@@ -1145,3 +1145,125 @@ input.toggleTrack:checked::before {
     padding-block: 12px;
   }
 }
+
+/* Task dependencies and verification */
+.stateDot {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.taskOptions {
+  min-width: 0;
+}
+.taskOptions legend {
+  font-size: 13px;
+  font-weight: 550;
+  margin-bottom: 8px;
+}
+.taskOptions legend span {
+  background: var(--ui-soft);
+  color: var(--ui-muted);
+  border-radius: 8px;
+  padding: 1px 6px;
+  display: inline-block;
+  margin-left: 4px;
+  font-size: 12px;
+}
+.taskSearch .search {
+  flex: 1;
+  max-width: none;
+  min-width: 0;
+}
+.taskSearch .search svg {
+  top: 50%;
+  transform: translateY(-50%);
+}
+.taskSearch .search [data-slot="input"] {
+  padding-left: 33px;
+}
+.taskSearch .choiceField {
+  max-width: 44%;
+}
+.taskSearch .controlFace {
+  height: 39px;
+}
+.taskOptions .choices {
+  border-radius: 11px;
+  max-height: 146px;
+  padding: 4px;
+  scrollbar-width: thin;
+  scroll-padding: 4px;
+  overscroll-behavior: contain;
+  margin-top: 9px;
+}
+.taskOptions .choices label {
+  min-height: 40px;
+  padding: 8px 9px;
+  border-radius: 8px;
+  font-size: 13px;
+  gap: 10px;
+}
+.taskOptions .choices label:has(:checked) {
+  background: var(--ui-tint);
+}
+.taskOptions .choices label:has(:disabled) {
+  cursor: default;
+  color: var(--ui-muted);
+}
+.choices label + label {
+  margin-top: 2px;
+}
+.taskSummary {
+  display: grid;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.taskSummary small {
+  margin-right: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.taskStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ui-muted);
+}
+.taskOptions .choices > small {
+  display: block;
+  text-align: center;
+  padding: 10px;
+}
+.taskSummary + small {
+  max-width: 42%;
+}
+.checkRow {
+  background: var(--ui-soft);
+  border-radius: 12px;
+}
+.resultsChoice {
+  background: color-mix(in srgb, var(--ui-line) 50%, var(--ui-soft));
+}
+.resultsChoice [data-result="FAILED"][aria-pressed="true"] {
+  color: var(--blocked);
+}
+.resultsChoice [data-result="NOT_RUN"][aria-pressed="true"] {
+  color: var(--ui-muted);
+}
+@media (max-width: 475px) {
+  .modal .pair:has(.personPicker),
+  .details .pair:has(.field) {
+    grid-template-columns: 1fr;
+  }
+  .taskSearch .choiceFace > svg:first-child,
+  .resultsChoice svg {
+    display: none;
+  }
+  .taskSearch .controlFace {
+    padding-inline: 8px;
+  }
+}

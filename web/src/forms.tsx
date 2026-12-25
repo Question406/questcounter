@@ -6,10 +6,15 @@ import {
   Checks,
   emptyCheck,
 } from "./taskTools";
+import { Choice, PersonInput } from "./ui/choices";
+import { DateField } from "./ui/calendar";
 import { Merge, same, canClose, useCreate, Links, Reference } from "./editor";
 import { useRef, useState, type ReactNode } from "react";
 import {
   Check,
+  Tag,
+  Plus,
+  ListPlus,
   Link2,
   Pencil,
   ArrowRight,
@@ -228,6 +233,16 @@ export function ProjectForm({
     </Modal>
   );
 }
+function owners(tasks: Task[]) {
+  return Array.from(
+    new Set(
+      [...tasks]
+        .sort((a, b) => b.id - a.id)
+        .flatMap((task) => [task.assignee, task.plannedOwner])
+        .filter(Boolean),
+    ),
+  );
+}
 function draft(task?: Task) {
   return {
     title: task?.title || "",
@@ -316,32 +331,36 @@ export function TaskForm({
       {!current && (
         <div className="pair">
           <div>
-            <Field label="category">
-              {custom ? (
-                <Input maxLength={30} required {...field("category")} />
-              ) : (
-                <select
-                  value={values.category}
-                  onChange={(e) => {
-                    if (!e.target.value) useCustom(true);
-                    change({ ...values, category: e.target.value });
-                  }}
-                >
-                  {Array.from(
+            {custom ? (
+              <Field label="category">
+                <Input
+                  autoFocus
+                  maxLength={30}
+                  required
+                  {...field("category")}
+                />
+              </Field>
+            ) : (
+              <Choice
+                name="category"
+                icon={<Tag />}
+                value={values.category}
+                options={[
+                  ...Array.from(
                     new Set([
                       ...categories,
                       values.category,
                       ...tasks.map((i) => i.category),
                     ]),
-                  ).map((c) => (
-                    <option value={c} key={c}>
-                      {categoryLabel(c)}
-                    </option>
-                  ))}
-                  <option value="">{t("otherCategory")}</option>
-                </select>
-              )}
-            </Field>
+                  ).map((c) => ({ value: c, label: categoryLabel(c) })),
+                  { value: "", label: t("otherCategory"), icon: <Plus /> },
+                ]}
+                onChange={(category) => {
+                  if (!category) useCustom(true);
+                  change({ ...values, category });
+                }}
+              />
+            )}
             {custom && (
               <button
                 type="button"
@@ -355,31 +374,19 @@ export function TaskForm({
               </button>
             )}
           </div>
-          <Field label="owner">
-            <Input
-              list="recentOwners"
-              disabled={task?.status === "BLOCKED"}
-              maxLength={60}
-              {...field("assignee")}
-            />
-          </Field>
-          <datalist id="recentOwners">
-            {Array.from(
-              new Set(
-                tasks
-                  .sort((a, b) => b.id - a.id)
-                  .flatMap((x) => [x.assignee, x.plannedOwner])
-                  .filter(Boolean),
-              ),
-            ).map((name) => (
-              <option key={name}>{name}</option>
-            ))}
-          </datalist>
+          <PersonInput
+            value={values.assignee}
+            onChange={(assignee) => change({ ...values, assignee })}
+            disabled={task?.status === "BLOCKED"}
+            people={owners(tasks)}
+          />
         </div>
       )}
-      <Field label="due">
-        <Input type="date" {...field("due")} />
-      </Field>
+      <DateField
+        name="due"
+        value={values.due}
+        onChange={(due) => change({ ...values, due })}
+      />
       {task && <DueChanges task={task} due={values.due} />}
       {!current && tasks.length > 0 && (
         <TaskPicker
@@ -413,7 +420,7 @@ export function TaskForm({
   return task ? (
     form
   ) : (
-    <Modal title={t("newTask")} close={close}>
+    <Modal icon={<ListPlus />} title={t("newTask")} close={close}>
       {form}
     </Modal>
   );
@@ -558,13 +565,11 @@ export function MoveForm({
         }}
       >
         {(action === "claimAction" || action === "reopen") && (
-          <Field label="owner">
-            <Input
-              value={person}
-              onChange={(e) => setPerson(e.target.value)}
-              maxLength={60}
-            />
-          </Field>
+          <PersonInput
+            value={person}
+            onChange={setPerson}
+            people={current ? owners(allTasks(current)) : []}
+          />
         )}
         {status === "TODO" && (
           <p className="notice">
@@ -574,23 +579,22 @@ export function MoveForm({
         {status === "BLOCKED" && (
           <>
             <div className="pair">
-              <Field label="blockType">
-                <select
-                  value={reasonType}
-                  onChange={(e) => setType(e.target.value)}
-                >
-                  <option value="OTHER">{t("OTHER")}</option>
-                  <option value="EXTERNAL">{t("externalBlock")}</option>
-                  <option value="DEPENDENCY">{t("taskBlock")}</option>
-                </select>
-              </Field>
-              <Field label="reviewDate">
-                <Input
-                  type="date"
-                  value={reviewDate}
-                  onChange={(e) => review(e.target.value)}
-                />
-              </Field>
+              <Choice
+                name="blockType"
+                value={reasonType}
+                onChange={setType}
+                icon={<GitBranch />}
+                options={[
+                  { value: "OTHER", label: t("OTHER") },
+                  { value: "EXTERNAL", label: t("externalBlock") },
+                  { value: "DEPENDENCY", label: t("taskBlock") },
+                ]}
+              />
+              <DateField
+                name="reviewDate"
+                value={reviewDate}
+                onChange={review}
+              />
             </div>
             {reasonType === "DEPENDENCY" && current && (
               <TaskPicker

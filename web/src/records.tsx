@@ -1,5 +1,14 @@
 import { useEffect, useState } from "react";
-import { Plus, BookOpen, GitPullRequest } from "lucide-react";
+import { Choice, Toggle } from "./ui/choices";
+import { DateField } from "./ui/calendar";
+import {
+  Plus,
+  BookOpen,
+  GitPullRequest,
+  Link2,
+  TriangleAlert,
+  Wrench,
+} from "lucide-react";
 import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
 import { Input } from "./ui/input";
@@ -47,14 +56,10 @@ export function Notes({ board }: { board: Board }) {
         <span className="count">{entries.length}</span>
         <span className="grow" />
         {archived.length > 0 && (
-          <label className="row">
-            <input
-              type="checkbox"
-              checked={history}
-              onChange={(e) => show(e.target.checked)}
-            />
-            {t("noteHistory")} · {archived.length}
-          </label>
+          <div className="row">
+            <Toggle label="noteHistory" checked={history} onChange={show} />
+            <span className="count">{archived.length}</span>
+          </div>
         )}
         {active && (
           <Button size="sm" onClick={() => edit({})}>
@@ -212,6 +217,7 @@ function NoteForm({
   }
   return (
     <Modal
+      icon={<BookOpen />}
       title={t(base ? "edit" : correction ? "correct" : "newNote")}
       close={close}
     >
@@ -222,75 +228,78 @@ function NoteForm({
           void save().catch(ignore);
         }}
       >
-        <Field label="category">
-          <select
-            value={v.kind}
-            onChange={(e) => {
-              const kind = e.target.value as Note["kind"];
-              const template = [
-                t("snapshot"),
-                t("decisionTemplate"),
-                "",
-              ].includes(v.content);
-              const auto = v.title === fields().title || !v.title;
-              set({
-                ...v,
-                kind,
-                title: auto
-                  ? kind === "CONVENTION"
-                    ? fields().title
+        <Choice
+          name="category"
+          value={v.kind}
+          options={(
+            [
+              ["CONVENTION", BookOpen],
+              ["DECISION", GitPullRequest],
+              ["PITFALL", TriangleAlert],
+              ["TROUBLESHOOTING", Wrench],
+            ] as const
+          ).map(([k, Icon]) => ({ value: k, label: t(k), icon: <Icon /> }))}
+          onChange={(next) => {
+            const kind = next as Note["kind"];
+            const template = [
+              t("snapshot"),
+              t("decisionTemplate"),
+              "",
+            ].includes(v.content);
+            const auto = v.title === fields().title || !v.title;
+            set({
+              ...v,
+              kind,
+              title: auto
+                ? kind === "CONVENTION"
+                  ? fields().title
+                  : ""
+                : v.title,
+              content: template
+                ? kind === "CONVENTION"
+                  ? t("snapshot")
+                  : kind === "DECISION"
+                    ? t("decisionTemplate")
                     : ""
-                  : v.title,
-                content: template
-                  ? kind === "CONVENTION"
-                    ? t("snapshot")
-                    : kind === "DECISION"
-                      ? t("decisionTemplate")
-                      : ""
-                  : v.content,
-              });
-            }}
-          >
-            {(
-              ["CONVENTION", "DECISION", "PITFALL", "TROUBLESHOOTING"] as const
-            ).map((k) => (
-              <option key={k} value={k}>
-                {t(k)}
-              </option>
-            ))}
-          </select>
-        </Field>
+                : v.content,
+            });
+          }}
+        />
         <Field label="title">
           <Input required maxLength={200} {...bind("title")} />
         </Field>
         <div className="pair">
           {v.kind === "CONVENTION" && (
-            <Field label="progressDate">
-              <Input type="date" required {...bind("progressDate")} />
-            </Field>
+            <DateField
+              name="progressDate"
+              required
+              value={v.progressDate}
+              onChange={(progressDate) => set({ ...v, progressDate })}
+            />
           )}
-          <Field label="reviewDate">
-            <Input type="date" {...bind("reviewDate")} />
-          </Field>
+          <DateField
+            name="reviewDate"
+            value={v.reviewDate}
+            onChange={(reviewDate) => set({ ...v, reviewDate })}
+          />
         </div>
         <Field label="content">
           <Textarea rows={8} required {...bind("content")} />
         </Field>
-        <Field label="source">
-          <select
-            value={v.sourceTaskId || ""}
-            onChange={(e) =>
-              set({ ...v, sourceTaskId: +e.target.value || null })
-            }
-          >
-            <option value="">—</option>
-            {allTasks(board).map((i) => (
-              <option key={i.id} value={i.id}>
-                #{i.id} {i.title}
-              </option>
-            ))}
-          </select>
-        </Field>
+        <Choice
+          name="source"
+          icon={<Link2 />}
+          value={String(v.sourceTaskId || "")}
+          search="taskLookup"
+          onChange={(id) => set({ ...v, sourceTaskId: +id || null })}
+          options={[
+            { value: "", label: t("noSource") },
+            ...allTasks(board).map((i) => ({
+              value: String(i.id),
+              label: "#" + i.id + " " + i.title,
+            })),
+          ]}
+        />
         {error && (
           <p role="alert" className="notice">
             {t("emptyTemplate")}

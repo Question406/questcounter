@@ -1,4 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from "react";
+import { Search, Check, X, Minus, CircleDashed } from "lucide-react";
+import { Choice } from "./ui/choices";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Textarea } from "./ui/textarea";
@@ -283,30 +285,36 @@ export function TaskPicker({
         .includes(search.toLowerCase()),
   );
   return (
-    <fieldset>
+    <fieldset className="taskOptions">
       <legend>
-        {t("deps")} · {ids.length}
+        {t("deps")} <span>{ids.length}</span>
       </legend>
-      <div className="row">
-        <Input
-          placeholder={t("taskLookup")}
-          aria-label={t("taskLookup")}
-          value={search}
-          onChange={(e) => find(e.target.value)}
-        />
-        <select
-          aria-label={t("status")}
-          className="compactSelect"
+      <div className="row taskSearch">
+        <div className="search">
+          <Search />
+          <Input
+            placeholder={t("taskLookup")}
+            aria-label={t("taskLookup")}
+            value={search}
+            onChange={(e) => find(e.target.value)}
+          />
+        </div>
+        <Choice
+          name="status"
+          compact
+          labeled={false}
           value={status}
-          onChange={(e) => filter(e.target.value)}
-        >
-          <option value="">{t("all")}</option>
-          {Array.from(new Set(tasks.map((i) => i.status))).map((s) => (
-            <option key={s} value={s}>
-              {t(s)}
-            </option>
-          ))}
-        </select>
+          onChange={filter}
+          icon={<CircleDashed />}
+          options={[
+            { value: "", label: t("all") },
+            ...Array.from(new Set(tasks.map((i) => i.status))).map((s) => ({
+              value: s,
+              label: t(s),
+              icon: <i className={"stateDot " + s} />,
+            })),
+          ]}
+        />
       </div>
       <div className="choices">
         {matches.map((i) => (
@@ -323,11 +331,24 @@ export function TaskPicker({
                 )
               }
             />
-            <span>
-              #{i.id} {i.title} · {loops.has(i.id) ? t("cycle") : t(i.status)}{" "}
-              {i.waitingFor.length > 0 &&
-                " · " + t("wait") + " #" + i.waitingFor.join(", #")}
+            <span className="taskSummary">
+              <span>
+                <small>#{i.id}</small> {i.title}
+              </span>
+              {i.waitingFor.length > 0 && (
+                <small>
+                  {t("wait")} #{i.waitingFor.join(", #")}
+                </small>
+              )}
             </span>
+            {loops.has(i.id) ? (
+              <small>{t("cycle")}</small>
+            ) : (
+              <small className={"taskStatus " + i.status}>
+                <i className={"stateDot " + i.status} />
+                {t(i.status)}
+              </small>
+            )}
           </label>
         ))}
         {!matches.length && <small>{t("noMatches")}</small>}
@@ -366,17 +387,33 @@ export function Checks({
                 onChange={(e) => update({ name: e.target.value })}
               />
             </Field>
+            <div
+              className="segments resultsChoice"
+              role="group"
+              aria-label={t("outcome")}
+            >
+              {(
+                [
+                  ["PASSED", Check],
+                  ["FAILED", X],
+                  ["NOT_RUN", Minus],
+                ] as const
+              )
+                .filter(([k]) => stage || k !== "FAILED")
+                .map(([k, Icon]) => (
+                  <button
+                    type="button"
+                    key={k}
+                    data-result={k}
+                    aria-pressed={v.result === k}
+                    onClick={() => update({ result: k })}
+                  >
+                    <Icon />
+                    {t(k)}
+                  </button>
+                ))}
+            </div>
             <div className="row">
-              <select
-                className="compactSelect"
-                aria-label={t("outcome")}
-                value={v.result}
-                onChange={(e) => update({ result: e.target.value })}
-              >
-                <option value="PASSED">{t("PASSED")}</option>
-                {stage && <option value="FAILED">{t("FAILED")}</option>}
-                <option value="NOT_RUN">{t("NOT_RUN")}</option>
-              </select>
               <Input
                 aria-label={t("verifyReason")}
                 placeholder={t("verifyReason")}
