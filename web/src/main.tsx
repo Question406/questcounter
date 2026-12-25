@@ -83,6 +83,7 @@ import {
 } from "./store";
 import { AboutQuestCounter, Wordmark, QuestMark } from "./brand";
 import "./style.css";
+import "./pickers.css";
 
 function Mark({ id }: { id: number }) {
   const Icon = [Folder, FileText, FlaskConical, Braces][id % 4];

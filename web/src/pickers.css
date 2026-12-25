@@ -1,0 +1,569 @@
+/* Interactive surfaces share the board's green accent in both color schemes. */
+:root {
+  --ui-ink: #202e29;
+  --ui-muted: #63726c;
+  --ui-sheet: #fff;
+  --ui-line: #dce4de;
+  --ui-soft: #f3f6f4;
+  --ui-hover: #eaf1ed;
+  --ui-on: #196b50;
+  --ui-tint: #e6f4ec;
+  --ui-solid: #18654c;
+  --ui-shadow:
+    0 16px 46px -10px #14342824, 0 3px 8px #182b2310, 0 0 0 1px #223d2e0d;
+}
+.dark {
+  --ui-ink: #eff6f1;
+  --ui-muted: #a7b7b1;
+  --ui-sheet: #1f2825;
+  --ui-line: #3b4a44;
+  --ui-soft: #28332f;
+  --ui-hover: #314139;
+  --ui-on: #8ce0b8;
+  --ui-tint: #233f33;
+  --ui-solid: #227454;
+  --ui-shadow: 0 18px 50px -8px #0007, 0 0 0 1px #ffffff0c;
+}
+:is(.modal, .menuForm, .pickPanel, .language-menu, .details) {
+  --bg: var(--ui-sheet);
+  --fg: var(--ui-ink);
+  --soft: var(--ui-muted);
+  --edge: var(--ui-line);
+  --wash: var(--ui-soft);
+  --hover: var(--ui-hover);
+  --accent: var(--ui-on);
+  --brand: var(--ui-solid);
+  --tint: var(--ui-tint);
+  background: var(--bg);
+  color: var(--fg);
+}
+[data-slot="dialog-overlay"] {
+  background: #0e201d61;
+  backdrop-filter: blur(3px);
+}
+.modal {
+  --inset: 24px;
+  width: 510px;
+  max-height: min(94dvh, calc(100dvh - 24px));
+  padding: var(--inset);
+  border: 1px solid var(--ui-line);
+  border-radius: 20px;
+  box-shadow:
+    0 26px 96px -14px #0c201d50,
+    0 8px 20px -8px #152c221a;
+  gap: 19px;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scroll-padding-block: 12px 76px;
+}
+.modal [data-slot="dialog-title"] {
+  font-size: 19px;
+  font-weight: 650;
+  line-height: 1.4;
+  letter-spacing: -0.025em;
+  padding-inline-end: 24px;
+}
+.modal > [data-slot="dialog-close"] {
+  top: calc(var(--inset) - 1px);
+  right: var(--inset);
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--ui-muted);
+  background: var(--ui-soft);
+  opacity: 1;
+}
+.modal > [data-slot="dialog-close"]:hover {
+  color: var(--ui-ink);
+  background: var(--ui-hover);
+}
+:is(.modal, .menuForm, .details) .field {
+  gap: 6px;
+  font-weight: 550;
+  font-size: 13px;
+}
+:is(.modal, .menuForm, .details)
+  :is([data-slot="input"], [data-slot="textarea"]),
+.controlFace {
+  color: var(--ui-ink);
+  background: var(--ui-sheet);
+  border-radius: 10px;
+  font-weight: 400;
+  font-size: 14px;
+  box-shadow: 0 1px 2px #172d2210;
+  border: 1px solid var(--ui-line);
+  transition:
+    background-color 0.14s,
+    border-color 0.14s,
+    box-shadow 0.14s;
+}
+:is(.modal, .menuForm, .details) [data-slot="input"] {
+  height: 39px;
+  padding-inline: 12px;
+}
+:is(.modal, .menuForm, .details) [data-slot="textarea"] {
+  padding: 10px 12px;
+}
+:is(.modal, .details, .menuForm)
+  :is([data-slot="input"], [data-slot="textarea"]):hover,
+.controlFace:hover {
+  border-color: color-mix(in srgb, var(--ui-muted) 42%, var(--ui-line));
+}
+:is(.modal, .details, .menuForm)
+  :is([data-slot="input"], [data-slot="textarea"]):focus,
+.controlFace:is(:focus-within, [data-state="open"], [data-open="true"]) {
+  border-color: var(--ui-on);
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-on) 12%, transparent);
+}
+:is(.modal, .details, .menuForm)
+  [data-slot="button"][data-variant="default"]:hover {
+  background: color-mix(in srgb, var(--ui-solid) 88%, black);
+}
+.modal .actions {
+  bottom: calc(-1 * var(--inset));
+  margin: 0 calc(-1 * var(--inset)) calc(-1 * var(--inset));
+  padding: 15px var(--inset) 17px;
+  border-top: 1px solid var(--ui-line);
+}
+.actions button {
+  font-size: 14px;
+  min-height: 37px;
+  border-radius: 10px;
+  padding-inline: 17px;
+}
+.controlFace {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  height: 39px;
+  padding: 0 11px;
+  text-align: left;
+  min-width: 0;
+  width: 100%;
+  line-height: 1.35;
+}
+.controlFace > svg,
+.controlFace button {
+  color: var(--ui-muted);
+}
+.controlFace button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: 7px;
+}
+.controlFace button:hover {
+  background: var(--ui-soft);
+  color: var(--ui-on);
+}
+.controlFace button:last-child {
+  margin-inline-end: -6px;
+}
+.controlFace .disclose {
+  width: 15px;
+  transition: transform 0.16s;
+}
+.controlFace[data-state="open"] .disclose {
+  transform: rotate(180deg);
+}
+.controlFace input {
+  min-width: 0;
+  width: 0;
+  flex: 1;
+  height: 100%;
+  background: none;
+  outline: none;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+}
+.controlFace:has(:disabled) {
+  background: var(--ui-soft);
+  opacity: 0.7;
+}
+.controlFace:has([aria-invalid="true"]) {
+  border-color: var(--blocked);
+}
+.choiceField {
+  min-width: 0;
+  max-width: 100%;
+}
+.choiceFace .truncate {
+  flex: 1;
+}
+.choiceFace small {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.compactChoice {
+  width: max-content;
+}
+.compactChoice .controlFace {
+  font-size: 13px;
+  height: 35px;
+}
+.pickPanel,
+.menuForm,
+.language-menu {
+  box-shadow: var(--ui-shadow);
+  border: 1px solid var(--ui-line);
+  border-radius: 15px;
+}
+.pickPanel {
+  z-index: 85;
+  width: min(304px, calc(100vw - 20px));
+  max-height: min(90dvh, var(--radix-popover-content-available-height));
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  transform-origin: var(--radix-popover-content-transform-origin);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pickPanel[data-state="open"] {
+    animation: pickIn 0.14s ease-out;
+  }
+  @keyframes pickIn {
+    from {
+      opacity: 0;
+      transform: translateY(-2px) scale(0.985);
+    }
+  }
+}
+.optionPanel {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  width: min(
+    max(205px, var(--radix-popover-trigger-width)),
+    calc(100vw - 20px)
+  );
+}
+.optionPanel.wideOptions {
+  width: min(
+    max(315px, var(--radix-popover-trigger-width)),
+    calc(100vw - 20px)
+  );
+}
+.searchOptions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border-bottom: 1px solid var(--ui-line);
+  padding: 12px;
+  color: var(--ui-muted);
+}
+.searchOptions input {
+  font-size: 14px;
+  flex: 1;
+  min-width: 0;
+  outline: none;
+  color: var(--ui-ink);
+}
+.pickList {
+  outline: none;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: 5px;
+  max-height: 288px;
+  scroll-padding: 5px;
+}
+.pickItem {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 36px;
+  padding: 8px 10px;
+  text-align: left;
+  border-radius: 9px;
+  line-height: 1.4;
+  font-size: 14px;
+}
+.pickItem > span:not(.personDot) {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.pickItem small {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+.pickItem[aria-selected="true"] {
+  color: var(--ui-on);
+  font-weight: 550;
+}
+.pickItem:is(:hover, [data-active="true"]) {
+  background: var(--ui-soft);
+}
+.pickItem[aria-selected="true"][data-active="true"] {
+  background: var(--ui-tint);
+}
+.pickCheck {
+  color: var(--ui-on);
+  stroke-width: 2.4;
+}
+.personDot {
+  background: var(--ui-tint);
+  color: var(--ui-on);
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 12px;
+}
+.pickEmpty {
+  padding: 15px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--ui-muted);
+}
+input[type="checkbox"] {
+  appearance: none;
+  border-radius: 5px;
+  width: 17px;
+  height: 17px;
+  border: 1.5px solid color-mix(in srgb, var(--ui-muted) 52%, var(--ui-line));
+  background: var(--ui-sheet);
+  display: grid;
+  place-items: center;
+  transition:
+    background-color 0.14s,
+    border-color 0.14s;
+}
+input[type="checkbox"]:checked {
+  background: var(--ui-solid);
+  border-color: var(--ui-solid);
+}
+input[type="checkbox"]:checked::before {
+  content: "";
+  width: 9px;
+  height: 5px;
+  border: solid white;
+  border-width: 0 0 2px 2px;
+  transform: translateY(-1px) rotate(-45deg);
+}
+input[type="checkbox"]:disabled {
+  opacity: 0.52;
+  cursor: default;
+}
+input:is([type="checkbox"], [type="range"]):focus-visible {
+  outline: 2px solid var(--ui-on);
+  outline-offset: 3px;
+}
+.toggleRow {
+  display: inline-flex;
+  gap: 9px;
+  min-height: 28px;
+  align-items: center;
+  width: fit-content;
+  color: var(--ui-ink);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.toggleRow > svg {
+  color: var(--ui-muted);
+}
+input[type="checkbox"].toggleTrack {
+  position: relative;
+  width: 34px;
+  height: 20px;
+  border: 0;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--ui-muted) 28%, var(--ui-line));
+}
+input[type="checkbox"].toggleTrack:checked {
+  background: var(--ui-solid);
+}
+input[type="checkbox"].toggleTrack::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  border: 0;
+  background: white;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px #13251f33;
+  transform: none;
+  transition: transform 0.18s;
+}
+input.toggleTrack:checked::before {
+  transform: translateX(14px);
+}
+.language-menu {
+  padding: 5px;
+}
+.language-menu [data-slot="dropdown-menu-item"] {
+  border-radius: 8px;
+  font-size: 14px;
+}
+.language-menu [data-slot="dropdown-menu-item"]:has(svg) {
+  color: var(--ui-on);
+  background: var(--ui-tint);
+}
+.language-menu [data-slot="dropdown-menu-item"] svg {
+  color: var(--ui-on);
+}
+/* Calendar dates and editable date fields */
+.calendar {
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+.monthTop,
+.calendarShortcuts {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.monthTop b {
+  font-size: 16px;
+  letter-spacing: -0.02em;
+  flex: 1;
+}
+.monthTop button,
+.calendarShortcuts button {
+  min-height: 31px;
+  min-width: 30px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 8px;
+}
+.monthTop .goToday,
+.calendarShortcuts button {
+  color: var(--ui-on);
+  font-weight: 550;
+  font-size: 13px;
+  padding: 0 9px;
+}
+:is(.monthTop, .calendarShortcuts) button:hover {
+  background: var(--ui-hover);
+}
+.dayGrid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin-top: 10px;
+  place-items: center;
+  gap: 3px 0;
+}
+.dayGrid small {
+  font-size: 11.5px;
+  font-weight: 550;
+  line-height: 24px;
+  color: var(--ui-muted);
+}
+.dayGrid button {
+  position: relative;
+  width: 100%;
+  max-width: 36px;
+  min-height: 34px;
+  border-radius: 11px;
+  font-size: 14px;
+  font-weight: 470;
+}
+.dayGrid .adjacent {
+  color: color-mix(in srgb, var(--ui-muted) 68%, transparent);
+}
+.dayGrid [aria-current] {
+  color: var(--ui-on);
+  box-shadow: inset 0 0 0 1px var(--ui-line);
+  font-weight: 650;
+}
+.dayGrid button:hover {
+  background: var(--ui-hover);
+}
+.dayGrid [data-mark="true"] {
+  color: var(--ui-on);
+  background: var(--ui-tint);
+}
+.dayGrid [data-mark="true"]::after {
+  position: absolute;
+  bottom: 3px;
+  left: calc(50% - 1.5px);
+  content: "";
+  width: 3px;
+  height: 3px;
+  border-radius: 100%;
+  background: currentColor;
+}
+.dayGrid button[aria-pressed="true"] {
+  color: white;
+  background: var(--ui-solid);
+  font-weight: 600;
+  box-shadow: 0 2px 4px #16352720;
+}
+.dateFace {
+  gap: 7px;
+}
+.dateFace input:not(:focus) {
+  cursor: pointer;
+}
+.dateFace .disclose {
+  transform: rotate(90deg);
+}
+.dateFace.unset input::placeholder {
+  color: var(--ui-muted);
+  opacity: 1;
+}
+.datePanel {
+  padding: 12px;
+}
+.calendarShortcuts {
+  padding-top: 8px;
+  border-top: 1px solid var(--ui-line);
+  margin-top: 10px;
+}
+.calendarShortcuts button {
+  flex: 1;
+  background: var(--ui-soft);
+}
+@media (max-width: 540px) {
+  .modal {
+    --inset: 16px;
+    gap: 15px;
+    border-radius: 17px;
+  }
+  .modal .pair:has(.dateField) {
+    grid-template-columns: 1fr;
+  }
+  .controlFace {
+    gap: 6px;
+  }
+  .modal .field input:not([type="checkbox"]),
+  .modal [data-slot="textarea"],
+  .controlFace input,
+  .searchOptions input {
+    font-size: 16px;
+  }
+}
+@media (pointer: coarse) {
+  .controlFace,
+  .pickItem,
+  .monthTop button,
+  .calendarShortcuts button {
+    min-height: 44px;
+  }
+  .dayGrid button {
+    min-height: 38px;
+  }
+}
+@media (forced-colors: active) {
+  input[type="checkbox"],
+  input[type="checkbox"].toggleTrack {
+    appearance: auto;
+  }
+  input[type="checkbox"]::before {
+    display: none;
+  }
+  button[aria-pressed="true"],
+  .pickItem[aria-selected="true"] {
+    outline: 2px solid Highlight;
+  }
+}
