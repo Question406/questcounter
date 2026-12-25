@@ -135,6 +135,17 @@ func (s *server) handler() http.Handler {
 			respond(w, 400, row{"error": "json"})
 			return
 		}
+		if r.PathValue("op") == "check_claim" {
+			v, err := transaction(s.db, func(q query) any {
+				return row{"valid": q.number("SELECT count(*) FROM task WHERE id=? AND claim_hash=?", a.TaskID, hash(a.ClaimToken)) == 1}
+			})
+			if err != nil {
+				failure(w, err)
+			} else {
+				respond(w, 200, v)
+			}
+			return
+		}
 		if r.PathValue("op") == "test_channel" {
 			c, e := transaction(s.db, func(q query) any {
 				channel := q.one("SELECT * FROM channel WHERE id=? AND enabled=1", a.ChannelID)
@@ -219,7 +230,7 @@ func (s *server) read(q query, r *http.Request) any {
 	case "reminders":
 		return q.reminders(pid)
 	case "dependencies":
-		nodes := q.rows("SELECT id,title,status,category,assignee FROM task WHERE project_id=?", pid)
+		nodes := q.rows("SELECT id,title,status,category,assignee FROM task WHERE project_id=? AND cancelled=0", pid)
 		edges := q.deps(pid)
 		waiting := map[int64]bool{}
 		for _, d := range edges {

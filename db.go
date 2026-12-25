@@ -154,7 +154,7 @@ func (q query) projects() []row {
 	for _, p := range list {
 		counts := map[string]int64{}
 		var total int64
-		for _, c := range q.rows("SELECT status,count(*) n FROM task WHERE project_id=? GROUP BY status", p["id"]) {
+		for _, c := range q.rows("SELECT status,count(*) n FROM task WHERE project_id=? AND cancelled=0 GROUP BY status", p["id"]) {
 			counts[c.str("status")] = c.num("n")
 			total += c.num("n")
 		}
@@ -189,7 +189,7 @@ func (q query) board(pid int64) row {
 			waiting[id] = append(waiting[id], pre)
 		}
 	}
-	for _, t := range q.rows("SELECT t.*,b.detail AS blocked_reason FROM task t LEFT JOIN task_block_event b ON t.current_block_event_id=b.id WHERE t.project_id=? ORDER BY t.position,t.id", pid) {
+	for _, t := range q.rows("SELECT t.*,b.detail AS blocked_reason FROM task t LEFT JOIN task_block_event b ON t.current_block_event_id=b.id WHERE t.project_id=? AND t.cancelled=0 ORDER BY t.position,t.id", pid) {
 		delete(t, "claimHash")
 		id := t.num("id")
 		t["prerequisites"] = append([]int64{}, deps[id]...)
@@ -197,6 +197,7 @@ func (q query) board(pid int64) row {
 		s := t.str("status")
 		cols[s] = append(cols[s], t)
 	}
+	p["cancelled"] = q.rows("SELECT id,title,version FROM task WHERE project_id=? AND cancelled=1", pid)
 	p["columns"] = cols
 	p["metadataEditing"] = p["status"] == "ACTIVE"
 	return p

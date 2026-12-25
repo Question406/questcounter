@@ -16,6 +16,9 @@ type taskInput struct {
 }
 type verification struct{ Name, Result, Detail string }
 type args struct {
+	RestoreRules                                                                   bool
+	TaskVersion                                                                    *int64
+	ReviewDate                                                                     string
 	ChannelID, Attempts                                                            int64
 	URL                                                                            string
 	Archived                                                                       bool
@@ -40,6 +43,11 @@ var operations = map[string]string{
 	"create_project":         "name, description?",
 	"update_project":         "projectId, version, name, description",
 	"create_tasks":           "projectId, tasks: [{title, description?, category?, due?, assignee?, dependsOnIndexes?: [1-based], dependsOnTaskIds?: [id]}]",
+	"prioritize_task":        "taskId, expectedVersion",
+	"check_claim":            "taskId (claim auto)",
+	"handoff_task":           "taskId, expectedVersion, assignee, note",
+	"cancel_task":            "taskId, expectedVersion",
+	"restore_task":           "taskId, expectedVersion, restoreRules?",
 	"claim_next_task":        "projectName or projectId, category, assignee",
 	"claim_task":             "taskId, assignee, expectedVersion",
 	"update_task_details":    "taskId, expectedVersion, title?, description?, category?, assignee?, due?, prerequisiteTaskIds?",
@@ -150,6 +158,7 @@ func (q query) execute(op string, a args, localHooks bool) row {
 		ids := make([]int64, len(a.Tasks))
 		for i, t := range a.Tasks {
 			ids[i] = q.exec("INSERT INTO task(project_id,title,description,status,category,sort_order,position,assignee,due,created_at,updated_at) VALUES(?,?,?,'TODO',?,?,?,?,?,?,?)", pid, text(t.Title, 300), t.Description, category(t.Category), maxOrder+int64(i)+1, pos+int64(i)+1, t.Assignee, date(t.Due), now(), now())
+			q.exec("UPDATE task SET planned_owner=? WHERE id=?", t.Assignee, ids[i])
 			q.audit(ids[i], "", "TODO", "create_tasks")
 		}
 		for i, t := range a.Tasks {
@@ -192,11 +201,16 @@ func (q query) execute(op string, a args, localHooks bool) row {
 	case "delivery_action":
 		return q.deliveryAction(pid, a)
 	case "claim_next_task":
-		candidates := q.rows("SELECT id FROM task t WHERE project_id=? AND status='TODO' AND category=? AND NOT EXISTS(SELECT 1 FROM task_dependency d JOIN task p ON p.id=d.depends_on_task_id WHERE d.task_id=t.id AND p.status<>'DONE') ORDER BY sort_order,id LIMIT 1", pid, text(ptr(a.Category), 30))
+		candidates := q.rows("SELECT id FROM task t WHERE project_id=? AND status='TODO' AND cancelled=0 AND category=? AND (planned_owner='' OR planned_owner=?) AND NOT EXISTS(SELECT 1 FROM task_dependency d JOIN task p ON p.id=d.depends_on_task_id WHERE d.task_id=t.id AND p.status<>'DONE') ORDER BY sort_order,id LIMIT 1", pid, text(ptr(a.Category), 30), text(ptr(a.Assignee), 60))
 		require(len(candidates) > 0, 409, "no_candidate")
 		a.TaskID = candidates[0].num("id")
 	}
 	t := q.one("SELECT * FROM task WHERE project_id=? AND id=?", pid, a.TaskID)
+	require(t.num("cancelled") == 0 || op == "restore_task", 409, "locked")
+	switch op {
+	case "handoff_task", "prioritize_task", "cancel_task", "restore_task":
+		return q.taskAction(pid, t, op, a)
+	}
 	if a.Version != nil || slices.Contains([]string{"move_task", "claim_task", "update_task_details", "set_task_dependencies"}, op) {
 		version(a.Version, t.num("version"))
 	}
@@ -204,7 +218,13 @@ func (q query) execute(op string, a args, localHooks bool) row {
 		version(a.BoardVersion, p.num("boardVersion"))
 	}
 	if op == "update_task_details" || op == "set_task_dependencies" {
-		require(t["status"] == "TODO" || t["status"] == "BLOCKED", 409, "locked")
+		oldDue := t.str("due")
+		if t["status"] == "IN_PROGRESS" {
+			require(op == "update_task_details" && a.Title == "" && a.Assignee == nil && a.Category == nil && a.PrerequisiteTaskIDs == nil, 409, "locked")
+			require(t.str("claimHash") == hash(a.ClaimToken), 403, "claim")
+		} else {
+			require(t["status"] == "TODO" || t["status"] == "BLOCKED", 409, "locked")
+		}
 		if op == "set_task_dependencies" {
 			require(a.PrerequisiteTaskIDs != nil, 422, "dependency")
 		}
@@ -226,8 +246,14 @@ func (q query) execute(op string, a args, localHooks bool) row {
 		if a.Assignee != nil {
 			require(t["status"] == "TODO" || t.str("assignee") == *a.Assignee, 409, "locked")
 			t["assignee"] = *a.Assignee
+			if t["status"] == "TODO" {
+				q.exec("UPDATE task SET planned_owner=? WHERE id=?", *a.Assignee, a.TaskID)
+			}
 		}
 		q.exec("UPDATE task SET title=?,description=?,category=?,due=?,assignee=?,version=version+1,updated_at=? WHERE id=?", t["title"], t["description"], t["category"], t["due"], t["assignee"], now(), a.TaskID)
+		if oldDue != t.str("due") {
+			q.syncDue(a.TaskID, false, a.RestoreRules)
+		}
 		q.audit(a.TaskID, t.str("status"), t.str("status"), op)
 		return q.detail(pid, a.TaskID)
 	}
@@ -239,7 +265,7 @@ func (q query) bump(pid int64) {
 func (q query) dependencies(pid, id int64, deps []int64) {
 	q.exec("DELETE FROM task_dependency WHERE task_id=?", id)
 	for _, pre := range deps {
-		require(pre != id && q.number("SELECT count(*) FROM task WHERE project_id=? AND id=?", pid, pre) == 1, 422, "dependency")
+		require(pre != id && q.number("SELECT count(*) FROM task WHERE project_id=? AND id=? AND cancelled=0", pid, pre) == 1, 422, "dependency")
 		q.exec("INSERT OR IGNORE INTO task_dependency(task_id,depends_on_task_id,created_at) VALUES(?,?,?)", id, pre, now())
 	}
 	require(q.number("WITH RECURSIVE parents(id) AS (SELECT depends_on_task_id FROM task_dependency WHERE task_id=? UNION SELECT depends_on_task_id FROM task_dependency d JOIN parents ON d.task_id=parents.id) SELECT COUNT(*) FROM parents WHERE id=?", id, id) == 0, 422, "cycle")
@@ -326,7 +352,7 @@ func (q query) move(pid int64, t row, op string, a args) row {
 		secret = ""
 		claimed = nil
 		if to == "TODO" {
-			owner = ""
+			owner = t.str("plannedOwner")
 		}
 	}
 	var block any
@@ -342,8 +368,9 @@ func (q query) move(pid int64, t row, op string, a args) row {
 			require(len(a.BlockingTaskIDs) > 0, 422, "dependency")
 		}
 		block = q.exec("INSERT INTO task_block_event(task_id,reason_type,detail,blocked_by,blocked_at) VALUES(?,?,?,?,?)", id, a.ReasonType, a.Detail, owner, now())
+		q.exec("UPDATE task_block_event SET review_date=? WHERE id=?", date(a.ReviewDate), block)
 		for _, other := range a.BlockingTaskIDs {
-			require(other != id && q.number("SELECT count(*) FROM task WHERE id=? AND project_id=?", other, pid) == 1, 422, "dependency")
+			require(other != id && q.number("SELECT count(*) FROM task WHERE id=? AND project_id=? AND cancelled=0", other, pid) == 1, 422, "dependency")
 			q.exec("INSERT INTO task_block_dependency(block_event_id,blocking_task_id) VALUES(?,?)", block, other)
 		}
 		note = a.Detail
@@ -365,6 +392,9 @@ func (q query) move(pid int64, t row, op string, a args) row {
 		q.place(pid, id, to, a)
 	}
 	q.exec("UPDATE task SET status=?,assignee=?,claim_hash=?,claimed_at=?,current_block_event_id=?,updated_at=?,version=version+1 WHERE id=?", to, owner, secret, claimed, block, now(), id)
+	if to == "DONE" || from == "DONE" {
+		q.syncDue(id, to == "DONE", a.RestoreRules)
+	}
 	q.audit(id, from, to, note)
 	return result
 }

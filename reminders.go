@@ -18,6 +18,8 @@ import (
 )
 
 type ruleSpec struct {
+	TaskID     int64    `json:"taskId,omitempty"`
+	BeforeDays int      `json:"beforeDays,omitempty"`
 	ChannelIDs []int64  `json:"channelIds"`
 	Align      bool     `json:"align,omitempty"`
 	Title      string   `json:"title"`
@@ -132,6 +134,11 @@ func (q query) saveRule(pid int64, a args, local bool) row {
 	require(a.Rule != nil, 422, "rule")
 	s := *a.Rule
 	s.Title = text(s.Title, 200)
+	if s.TaskID != 0 {
+		t := q.one("SELECT * FROM task WHERE id=? AND project_id=? AND status<>'DONE' AND cancelled=0", s.TaskID, pid)
+		version(a.TaskVersion, t.num("version"))
+		s.relative(t.str("due"))
+	}
 	s.validateTime()
 	first := s.first()
 
@@ -163,7 +170,7 @@ func (q query) saveRule(pid int64, a args, local bool) row {
 		id = q.exec("INSERT INTO rule(project_id,title,spec,enabled,next_at) VALUES(?,?,?,?,?)", pid, s.Title, string(spec), a.Enabled, next)
 	} else {
 		q.reconcile(id, q.resolved(s), changed)
-		q.exec("UPDATE rule SET title=?,spec=?,enabled=?,next_at=?,version=version+1 WHERE id=?", s.Title, string(spec), a.Enabled, next, id)
+		q.exec("UPDATE rule SET suspended=0,title=?,spec=?,enabled=?,next_at=?,version=version+1 WHERE id=?", s.Title, string(spec), a.Enabled, next, id)
 	}
 	return row{"id": id, "nextAt": next}
 }
@@ -261,7 +268,7 @@ func (s ruleSpec) includes(target string) bool {
 	return target == "board" && s.Board || slices.Contains(s.Webhooks, target)
 }
 func (s ruleSpec) sameSchedule(old ruleSpec) bool {
-	return old.Align == s.Align && old.FirstAt == s.FirstAt && old.Timezone == s.Timezone && old.Frequency == s.Frequency && old.Interval == s.Interval && old.LocalTime == s.LocalTime && slices.Equal(old.Weekdays, s.Weekdays)
+	return s.TaskID == old.TaskID && s.BeforeDays == old.BeforeDays && old.Align == s.Align && old.FirstAt == s.FirstAt && old.Timezone == s.Timezone && old.Frequency == s.Frequency && old.Interval == s.Interval && old.LocalTime == s.LocalTime && slices.Equal(old.Weekdays, s.Weekdays)
 }
 func (s *ruleSpec) validateTime() {
 	if s.Frequency == "once" && s.LocalTime == "" {

@@ -125,12 +125,15 @@ func (q query) ruleState(pid int64, a args) row {
 	if a.Enabled {
 		require(!a.Archived, 422, "archived")
 		s := decodeRule(r.str("spec"))
+		if s.TaskID != 0 {
+			q.one("SELECT id FROM task WHERE id=? AND status<>'DONE' AND cancelled=0 AND due<>''", s.TaskID)
+		}
 		next = s.occurrence(time.Now().Unix(), true)
 	}
 	if a.Archived {
 		q.exec("UPDATE delivery SET status='cancelled',last_result='cancelled',retry_at=NULL WHERE rule_id=? AND status IN ('pending','sending')", a.RuleID)
 	}
-	q.exec("UPDATE rule SET enabled=?,archived=?,next_at=?,version=version+1 WHERE id=?", a.Enabled, a.Archived, next, a.RuleID)
+	q.exec("UPDATE rule SET suspended=0,enabled=?,archived=?,next_at=?,version=version+1 WHERE id=?", a.Enabled, a.Archived, next, a.RuleID)
 	return row{"id": a.RuleID}
 }
 func (q query) deliveryAction(pid int64, a args) row {
