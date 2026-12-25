@@ -1,12 +1,20 @@
 import { useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { Popover } from "radix-ui";
-import { ChevronDown } from "lucide-react";
+import { Dialog, Popover } from "radix-ui";
+import { ChevronDown, X } from "lucide-react";
 import { t, type MessageKey } from "../strings";
 
 const wide = window.matchMedia("(min-width: 1200px)");
 function subscribe(refresh: () => void) {
   wide.addEventListener("change", refresh);
   return () => wide.removeEventListener("change", refresh);
+}
+
+const small = window.matchMedia(
+  "(max-width: 1199px) and (max-height: 840px), (max-height: 520px)",
+);
+function subscribeSmall(refresh: () => void) {
+  small.addEventListener("change", refresh);
+  return () => small.removeEventListener("change", refresh);
 }
 
 // Keep the other properties visible beside the menu when there is room.
@@ -52,6 +60,7 @@ export function Picker({
   panel,
   children,
   plain = false,
+  tall = false,
   focus,
   description,
 }: {
@@ -60,50 +69,78 @@ export function Picker({
   panel: string;
   children: (close: () => void) => ReactNode;
   plain?: boolean;
+  tall?: boolean;
   focus?: string;
   description?: string;
 }) {
   const content = useRef<HTMLDivElement>(null);
   const [open, show] = useState(false);
   const placement = usePlacement(!plain);
+  const compact = useSyncExternalStore(subscribeSmall, () => small.matches);
+  const useDialog = tall && compact;
+  const surface = {
+    ref: content,
+    className: "pickPanel " + panel + (useDialog ? " mobilePicker" : ""),
+    onCloseAutoFocus(e: Event) {
+      // A quick reopen can mount the next panel before Radix restores focus.
+      if (content.current?.isConnected && content.current !== e.target)
+        e.preventDefault();
+    },
+    onOpenAutoFocus(e: Event) {
+      if (!focus) return;
+      const el = content.current?.querySelector<HTMLElement>(focus);
+      if (el) {
+        e.preventDefault();
+        el.focus({ preventScroll: true });
+      }
+    },
+  };
+  const button = (
+    <button
+      type="button"
+      className={plain ? "plainTrigger" : "propertyRow"}
+      aria-label={t(label)}
+      aria-description={description}
+      onKeyDown={(e) => {
+        if (!open && ["ArrowUp", "ArrowDown"].includes(e.key)) {
+          e.preventDefault();
+          show(true);
+        }
+      }}
+    >
+      {trigger}
+    </button>
+  );
+  const items = open && children(() => show(false));
+  if (useDialog)
+    return (
+      <Dialog.Root open={open} onOpenChange={show}>
+        <Dialog.Trigger asChild>{button}</Dialog.Trigger>
+        <Dialog.Portal>
+          <Dialog.Overlay className="pickerShade" />
+          <Dialog.Content {...surface} aria-describedby={undefined}>
+            <div className="mobilePickerHeader">
+              <Dialog.Title>{t(label)}</Dialog.Title>
+              <Dialog.Close type="button" aria-label={t("close")}>
+                <X />
+              </Dialog.Close>
+            </div>
+            {items}
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+    );
   return (
     <Popover.Root open={open} onOpenChange={show}>
-      <Popover.Trigger
-        type="button"
-        className={plain ? "plainTrigger" : "propertyRow"}
-        aria-label={t(label)}
-        aria-description={description}
-        onKeyDown={(e) => {
-          if (!open && ["ArrowUp", "ArrowDown"].includes(e.key)) {
-            e.preventDefault();
-            show(true);
-          }
-        }}
-      >
-        {trigger}
-      </Popover.Trigger>
+      <Popover.Trigger asChild>{button}</Popover.Trigger>
       <Popover.Portal>
         <Popover.Content
-          ref={content}
+          {...surface}
           {...placement}
           collisionPadding={10}
-          className={"pickPanel " + panel}
           aria-label={t(label)}
-          onCloseAutoFocus={(e) => {
-            // A quick reopen can mount the next panel before Radix restores focus.
-            if (content.current?.isConnected && content.current !== e.target)
-              e.preventDefault();
-          }}
-          onOpenAutoFocus={(e) => {
-            if (!focus) return;
-            const el = content.current?.querySelector<HTMLElement>(focus);
-            if (el) {
-              e.preventDefault();
-              el.focus({ preventScroll: true });
-            }
-          }}
         >
-          {open && children(() => show(false))}
+          {items}
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>

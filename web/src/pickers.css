@@ -251,6 +251,40 @@
     }
   }
 }
+.pickerShade {
+  position: fixed;
+  inset: 0;
+  background: #0c0c1678;
+  z-index: 88;
+}
+.pickPanel.mobilePicker {
+  position: fixed;
+  z-index: 89;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  transform-origin: center;
+  max-height: calc(100dvh - 20px);
+  width: min(338px, calc(100vw - 20px));
+}
+.mobilePickerHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 0 4px 4px;
+}
+.mobilePickerHeader h2 {
+  font-weight: 550;
+  font-size: 14px;
+  letter-spacing: -0.01em;
+}
+.mobilePickerHeader button {
+  width: 36px;
+  height: 36px;
+  color: var(--ui-muted);
+  display: grid;
+  place-items: center;
+}
 .optionPanel {
   display: flex;
   flex-direction: column;
@@ -933,6 +967,7 @@ input.toggleTrack:checked::before {
   min-height: 90px;
 }
 .wheel {
+  --wheel-step: 35px;
   text-align: center;
   display: flex;
   flex-direction: column;
@@ -941,13 +976,21 @@ input.toggleTrack:checked::before {
 }
 .wheel [role="listbox"] {
   position: relative;
-  max-height: 186px;
+  height: calc(5 * var(--wheel-step));
+  padding-block: calc(2 * var(--wheel-step));
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
   font-variant-numeric: tabular-nums;
 }
+@media (pointer: coarse) {
+  .wheel {
+    --wheel-step: 40px;
+  }
+}
 .wheel button {
+  display: block;
+  height: var(--wheel-step);
   width: 100%;
   border-radius: 9px;
   padding: 7px;

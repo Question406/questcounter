@@ -1162,7 +1162,23 @@ test.describe("Touch selection", () => {
       expect(
         await pane.evaluate((n) => n.scrollWidth <= n.clientWidth + 1),
       ).toBeTruthy();
-      if (row === "開始日期") await shot(page, "touch-date");
+      if (row === "開始日期" || row === "提醒時間") {
+        expect(
+          await pane.evaluate((n) => n.scrollHeight <= n.clientHeight + 1),
+        ).toBeTruthy();
+        if (row === "提醒時間") {
+          const positions = await pane
+            .locator(".wheel [aria-selected=true]")
+            .evaluateAll((nodes) =>
+              nodes.map((n) => n.getBoundingClientRect().top),
+            );
+          expect(Math.abs(positions[1] - positions[0])).toBeLessThan(2);
+        }
+        await shot(page, row === "開始日期" ? "touch-date" : "touch-time");
+        await pane.getByRole("button", { name: "關閉" }).tap();
+        await expect(pane).toHaveCount(0);
+        continue;
+      }
       await page.keyboard.press("Escape");
       await expect(pane).toHaveCount(0);
     }

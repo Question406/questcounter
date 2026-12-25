@@ -263,6 +263,7 @@ export function DateField({
       label={name}
       description={text}
       plain={!property}
+      tall
       panel="datePanel"
       focus='.dayGrid [tabindex="0"]'
       trigger={

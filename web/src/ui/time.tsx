@@ -153,8 +153,13 @@ export function TimeField({ name, value, onChange }: TimeProps) {
     <Picker
       label={name}
       description={value}
+      tall
       panel="clockPanel"
-      focus=".pickerEntry input"
+      focus={
+        window.matchMedia("(pointer: coarse)").matches
+          ? '.wheel [aria-selected="true"]'
+          : ".pickerEntry input"
+      }
       trigger={
         <Property icon={<Clock3 />} name={name}>
           {value}
