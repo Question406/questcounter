@@ -4,7 +4,7 @@ This repository contains the application source. Use the running instance's API 
 
 ## Server selection and read operations
 
-- Check `TRACKER_URL` before connecting to an existing server. Keep only one reminder scheduler active. Use `./board start` only when a local instance is needed and none is running. The default address is `127.0.0.1:18728`. The data directory's `port` file or an environment override can select a different port. Existing installations can keep the legacy directory.
+- Check `TRACKER_URL` before connecting to an existing server. Keep only one reminder scheduler active. Use `./board start` only when a local instance is needed and none is running. The default address is `127.0.0.1:18728`. The data directory's `port` file or an environment override can select a different port.
 - Run `./board status` and `./board overview` to check health, project goals, latest published progress, completed tasks and blockers. Set `TRACKER_LANG` to `en`, `zh-CN` or `zh-TW` for the CLI overview.
 - Names and descriptions can change in the browser. Get current IDs with `./board get /api/projects`. Confirm similar project names using the context. Read `/api/projects/<id>/board`, `/dependencies`, `/knowledge` and `/reminders` under that project's API path.
 - Use `/api/projects/<id>/tasks/<taskId>` for the current version, dependencies, blockers, evidence and history. Append `/history` for the log alone. Use `/api/projects/<id>/knowledge/<knowledgeId>` for a single entry or `/api/projects/<id>/knowledge?status=DRAFT` for drafts.

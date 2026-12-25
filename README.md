@@ -53,7 +53,7 @@ TRACKER_LANG=zh-CN ./board overview
 | `BLOCKED` | Edit details, resume or return to the backlog. The block history remains available. |
 | `DONE` | Claim again after resolving any dependent tasks that have already left the backlog. |
 
-When a claim succeeds, the CLI stores its credential under `TRACKER_DATA/claims`, scoped to the service URL. The browser stores claims per origin. The database stores a digest. If the claiming client is unavailable after a handoff or migration, check the task first. Use `./board call reset_task_claim '{"taskId":1,"note":"Handed over to a new client"}'` to return it to the backlog before claiming it again.
+When a claim succeeds, the CLI stores its credential under `TRACKER_DATA/claims`, scoped to the service URL. The browser stores claims per origin. The database stores a digest. If you lose access to the client that claimed a task, check its current status and owner first. Use `./board call reset_task_claim '{"taskId":1,"note":"Handed over to a new client"}'` to return it to the backlog before claiming it again.
 
 ## CLI examples
 
@@ -91,7 +91,7 @@ Pass flags after the subcommand and before file arguments. Explicit command-line
 
 The database is `tracker.sqlite`, with WAL and SHM files during operation. The directory also contains the control socket, lock, PID, logs and local claim credentials. Use `umask 077` and owner-only access. Keep live databases off multi-machine sync drives. Keep databases, exports, backups, tokens and webhook URLs out of Git. Protect backups as carefully as the live database because they contain webhook URLs.
 
-**Upgrades.** If the new default directory lacks a database and `~/.projtracker/tracker.sqlite` exists, QuestCounter continues using the legacy directory. No renaming or reimport is needed. Make a consistent backup, stop the old process, replace the executable and restart with the same data path and address.
+**Upgrades.** [Back up the database](#sqlite-backup-and-recovery), stop the service, replace the executable and restart with the same data directory and address. Verify the result with `./board status` and `./board overview`.
 
 **Alternate port.** Write a port number such as `18729` into the data directory's `port` file. Both local server and CLI then use `127.0.0.1:18729`. Explicit `-addr` and `TRACKER_ADDR` override the file. `TRACKER_URL` can still direct the CLI to another host.
 
@@ -142,7 +142,7 @@ make build
 CGO_ENABLED=0 go build -buildvcs=false -trimpath -ldflags="-s -w" -o board .
 ```
 
-The executable embeds `web/dist`, the translation catalogs and time zone data. It runs without Go, Java, Node.js, a system SQLite library or a separate web directory. Outbound HTTPS needs system CA certificates and DNS. Reuse the same frontend build for Mach-O on macOS and static ELF on Linux.
+The executable bundles SQLite, the web interface, translations and time zone data. Copy the binary to the target host to run it. Outbound HTTPS needs system CA certificates and DNS. Reuse the same frontend build for Mach-O on macOS and static ELF on Linux.
 
 ```sh
 mkdir -p bin
@@ -153,29 +153,7 @@ do
 done
 ```
 
-## One-time H2 import
-
-The importer supports AI Project Board 4.0.0 with the Flyway V17 schema. Start from a consistent ZIP backup produced by the legacy system. Conversion requires a JDK and matching H2 JDBC driver. Tests used JDK 27 and H2 2.5.252 from the legacy JAR. Run from the repository root with `BOARD_JAR` and `BACKUP_ZIP` set.
-
-```sh
-umask 077
-work=$(mktemp -d)
-unzip -p "$BOARD_JAR" 'BOOT-INF/lib/h2-*.jar' > "$work/h2.jar"
-java -cp "$work/h2.jar" migration/Export.java "$BACKUP_ZIP" "$work/board.export.json"
-./board import -data "$work/rehearsal" "$work/board.export.json"
-./board check -data "$work/rehearsal"
-TRACKER_DATA="$work/rehearsal" TRACKER_ADDR=127.0.0.1:18739 ./board start -paused
-TRACKER_URL=http://127.0.0.1:18739 ./board overview
-# Optional when both instances are local and readable
-python3 migration/compare.py --old 18727 --new 18739
-./board stop -data "$work/rehearsal"
-```
-
-The exporter reads a temporary, read-only copy as user `sa` with an empty password unless `H2_PASSWORD` is set. The intermediate format is `tracker-h2-v1` with the allowlist in [columns.txt](migration/columns.txt). Import requires an empty database. The transaction verifies every exported field by original ID, record counts and foreign keys. It preserves projects, tasks, dependencies, progress, decisions, history, blockers, evidence, checks and acceptance logs. The original `sort_order` initializes display order and claim priority. Legacy timestamps retain their original local text.
-
-The optional API comparison covers active projects and up to 30 published entries per project. Database verification covers all exported records. Freeze legacy writes for the final backup, import into a fresh persistent directory and verify with `-paused`. Reusing the old address keeps project bookmarks valid. Keep rehearsal data and production data separate.
-
-## SQLite backup, recovery and server migration
+## SQLite backup and recovery
 
 Run `backup` on the database host. The command reads local files even when `TRACKER_URL` points elsewhere. It uses SQLite `VACUUM INTO` to include committed WAL data. Backup and restore check integrity and foreign keys and refuse to overwrite an existing destination. The target filesystem must support hard links within the same directory.
 
@@ -195,10 +173,12 @@ export TRACKER_DATA="$HOME/questcounter-restored"
 ./board get /api/projects/1/reminders
 ```
 
+### Moving QuestCounter to another server
+
 1. Rehearse recovery with a live backup. Keep the destination scheduler paused and prevent client writes. Compare projects, tasks, evidence, rules, next runs and outstanding retries.
-2. Freeze client writes. Stop the old instance and disable automatic restarts. Make a fresh final backup to capture changes since the rehearsal.
+2. Freeze client writes. Stop the source instance and disable automatic restarts. Make a fresh final backup to capture changes since the rehearsal.
 3. Stop the rehearsal and restore the final backup into another empty directory. Configure the token, webhook allowlist and HTTPS endpoint. Run `check` and verify the paused instance.
-4. Confirm the old scheduler is stopped. Restart the destination without `-paused`, switch clients and check deliveries. Keep one active scheduler.
+4. Confirm the scheduler on the source host has stopped. Restart the destination without `-paused`, switch clients and check deliveries. Keep one active scheduler.
 5. For rollback, stop the new instance first. If it accepted writes or delivered reminders, back it up and reconcile changes before switching back.
 
 ## Components and tests

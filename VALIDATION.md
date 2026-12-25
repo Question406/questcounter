@@ -20,7 +20,7 @@ Verification on 2026-12-24 used an isolated checkout, synthetic records and sepa
 
 The 2026-12-23 retest used macOS 27.2 on an Apple M5 Pro and the build settings below. It covered the new icon, the name origin dialog, the empty state and completion feedback.
 
-- Nine Go race tests, static analysis and dependency verification passed. The new cases covered reuse of the legacy data directory, fresh installations, the port file and environment overrides.
+- Nine Go race tests, static analysis and dependency verification passed. The new cases covered data directory selection, fresh installations, the port file and environment overrides.
 - Five Chrome scenarios covered dragging, task editing, concurrent conflicts, live updates, reminders, narrow screens, themes and branding.
 - The upgrade from 1.0.0 used `./board backup` and an executable replacement on the existing port. All 12 application tables matched row by row. Integrity, foreign keys, CLI output and scheduler state were checked. All five files served over HTTP matched the production build byte for byte.
 - macOS arm64 and Linux amd64 passed the two-project, four-target restart and recovery test. The Linux executable matched its SHA-256 checksum after transfer. The target returning HTTP 503 initially succeeded on retry with the same event ID. The other three targets received one delivery each.
@@ -33,9 +33,9 @@ The 2026-12-23 retest used macOS 27.2 on an Apple M5 Pro and the build settings 
 | Linux amd64 | 12,468,386 | 12,688 KiB | 13,144 KiB (24 samples) |
 | Linux arm64 | 11,927,714 | Cross-compiled | Static ELF format checked |
 
-## Version 1.0.0 build and H2 migration rehearsal
+## Version 1.0.0 builds and performance
 
-The 2026-12-23 tests used isolated directories and loopback receivers. The legacy board was read-only. Import started from an existing consistent backup.
+The 2026-12-23 tests used isolated directories and loopback receivers.
 
 ### Build environment and artifacts
 
@@ -61,24 +61,10 @@ The toolchain used Go 1.26.12, Node.js 26.15.1, npm 11.21.3 and Vite 8.4.5. Ever
 
 | Area | Results |
 | --- | --- |
-| Go | Eight tests passed with the race detector, plus vet and module verification. Coverage included cycles, rollback, priority, claim tokens, evidence, concurrent writes, origin checks, cookies, daylight saving time, delivery, import and restore. |
+| Go | Eight tests passed with the race detector, plus vet and module verification. Coverage included cycles, rollback, priority, claim tokens, evidence, concurrent writes, origin checks, cookies, daylight saving time, delivery and SQLite recovery. |
 | Browser | Five scenarios passed with Chrome 159.0.8154.113 and Playwright 1.66.1. They covered creation, editing, reordering, cross-column moves, empty columns, keyboard cancellation, filters, refresh, visible fields, column widths and compact mode. |
 | Concurrency | Incomplete dependencies, invalid transitions and missing evidence or blockers produced feedback. Concurrent edits retained drafts. Reconnecting fetched CLI changes. A concurrent write during a drag returned HTTP 409 and restored server ordering. |
 | Navigation and language | At 1536×940 and 390×844, deep links survived reload. Closing details preserved filters and horizontal scrolling. Both Chinese variants, English and persisted dark mode passed. |
 | Progress and reminders | A draft published from the web appeared in the CLI overview. Inbox scheduling, delivery history and read state passed. |
 | Restart | macOS and Linux ran `scripts/restart_test.py`. Two projects used alternate-day and weekday schedules. Each recovered its latest missed event. One of four targets first returned 503. After online backup and recovery into a fresh directory, the successful webhook had one request and the retried webhook had two with the same event ID. |
 | Remote access | The temporary Linux amd64 instance used one executable, a private directory, a token and SSH forwarding. Unauthenticated API requests returned 401. Chrome and CLI on the Mac exercised creation, links, SSE conflict feedback, draft recovery, saving, rereading and refresh. Integrity and foreign keys were verified after shutdown. |
-
-### H2 import and recovery
-
-JDK 27 and H2 2.5.252 generated `tracker-h2-v1` from an isolated ZIP copy. The importer used a column allowlist and checked every exported field against its original row ID. A backup was restored to another empty directory. After integrity and foreign key checks, the APIs were compared with scheduling paused.
-
-| Record type | H2 export | Restored SQLite | Compared fields |
-| --- | ---: | ---: | --- |
-| Projects | 7 | 7 | ID, name, state, description |
-| Tasks | 10 | 10 | ID, title, description, state, version, assignee, category, priority |
-| Prerequisites | 1 | 1 | Task and prerequisite IDs, waiting lists |
-| Published progress | 7 | 7 | ID, kind, title, content, source, revision |
-| Task history | 10 | 10 | ID, task reference, previous and new state, note |
-
-The source backup contained no decisions, completion evidence, checks or blocks. Synthetic records verified decision sources, evidence and check relationships, blockers and blocking tasks. Orphaned references and repeated imports were rejected. The rehearsal left the live instance unchanged.
