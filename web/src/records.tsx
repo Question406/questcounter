@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Plus, BookOpen, GitPullRequest } from "lucide-react";
 import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
@@ -20,6 +20,13 @@ import { Links, Merge, Reference, same, useCreate } from "./editor";
 export function Notes({ board }: { board: Board }) {
   const [editor, edit] = useState<{ note?: Note; correction?: Note }>();
   const notes = useApp((s) => s.data!.notes);
+  const focusId = Number(new URLSearchParams(location.search).get("entry"));
+  useEffect(() => {
+    if (focusId)
+      document
+        .getElementById("entry-" + focusId)
+        ?.scrollIntoView({ block: "center" });
+  }, [focusId]);
   const active = board.status === "ACTIVE";
   const [history, show] = useState(false);
   const archived = notes.filter((n) => n.status === "DEPRECATED");
@@ -57,7 +64,11 @@ export function Notes({ board }: { board: Board }) {
         )}
       </div>
       {entries.map((n) => (
-        <article className="record" key={n.id} id={"entry-" + n.id}>
+        <article
+          className={"record" + (n.id === focusId ? " highlighted" : "")}
+          key={n.id}
+          id={"entry-" + n.id}
+        >
           <div className="row wrap muted">
             {n.kind === "DECISION" ? <GitPullRequest /> : <BookOpen />}#{n.id} ·{" "}
             {t(n.kind)}

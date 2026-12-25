@@ -249,9 +249,11 @@ export function go(
   view = "board",
   replace = false,
   ruleId = 0,
+  entryId = 0,
 ) {
   const q = new URLSearchParams();
   if (pid) q.set("project", String(pid));
+  if (entryId) q.set("entry", String(entryId));
   if (ruleId) q.set("rule", String(ruleId));
   if (tid) q.set("task", String(tid));
   if (view !== "board") q.set("view", view === "notes" ? "knowledge" : view);

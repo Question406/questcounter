@@ -191,6 +191,29 @@ export function ProjectForm({
             }}
           />
         )}
+        {project && (
+          <button
+            type="button"
+            className="link archiveAction"
+            disabled={
+              stale ||
+              name !== project.name ||
+              desc !== (project.description || "")
+            }
+            onClick={() => {
+              if (confirm(t("archiveWarn")))
+                void call("project_state", {
+                  projectId: project.id,
+                  version: project.version,
+                  status: "ARCHIVED",
+                })
+                  .then(close)
+                  .catch(ignore);
+            }}
+          >
+            {t("archiveProject")}
+          </button>
+        )}
         <Actions
           close={close}
           disabled={stale || !name.trim()}

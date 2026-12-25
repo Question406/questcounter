@@ -1,3 +1,4 @@
+import { Agenda, type Group } from "./agenda";
 import { checkClaim } from "./taskTools";
 import { Links } from "./editor";
 import { lazy, Suspense, useLayoutEffect, useState } from "react";
@@ -128,17 +129,19 @@ function Navigation({
         </Button>
       </div>
       <div className="navList">
-        {data?.projects.map((p) => (
-          <button
-            className="navlink"
-            aria-current={pid === p.id ? "page" : undefined}
-            key={p.id}
-            onClick={() => open(p.id)}
-          >
-            <Mark id={p.id} />
-            <span className="truncate">{p.name}</span>
-          </button>
-        ))}
+        {data?.projects
+          .filter((p) => p.status === "ACTIVE" || p.id === pid)
+          .map((p) => (
+            <button
+              className="navlink"
+              aria-current={pid === p.id ? "page" : undefined}
+              key={p.id}
+              onClick={() => open(p.id)}
+            >
+              <Mark id={p.id} />
+              <span className="truncate">{p.name}</span>
+            </button>
+          ))}
       </div>
       <div className="guild-scene" aria-hidden="true" />
       <div className="connection row">
@@ -398,8 +401,9 @@ function Overview({
   create: () => void;
 }) {
   const [search, setSearch] = useState("");
+  const [group, choose] = useState<Group>("");
   const active = projects.filter((p) => p.status === "ACTIVE");
-  const filtered = projects.filter((p) =>
+  const filtered = (group === "active" ? active : projects).filter((p) =>
     p.name.toLowerCase().includes(search.toLowerCase()),
   );
   return (
@@ -431,7 +435,12 @@ function Overview({
               const Icon =
                 s === "active" ? Folder : icons[s as keyof typeof icons];
               return (
-                <div key={s} className="metric">
+                <button
+                  key={s}
+                  className="metric"
+                  aria-pressed={group === s}
+                  onClick={() => choose(group === s ? "" : s)}
+                >
                   <div className="row">
                     <Icon className={s} />
                     {t(s)}
@@ -445,12 +454,13 @@ function Overview({
                           0,
                         )}
                   </b>
-                </div>
+                </button>
               );
             })}
           </div>
+          <Agenda key={group} filter={group} choose={choose} />
           <div className="row">
-            <h2>{t("overviewAll")}</h2>
+            <h2>{t(group === "active" ? "active" : "overviewAll")}</h2>
             <span className="count">{filtered.length}</span>
             <span className="grow" />
             <div className="search">
@@ -550,14 +560,31 @@ function Workspace({ board }: { board: Board }) {
         <div className="row">
           <Mark id={board.id} />
           <h1>{board.name}</h1>
-          <Button
-            size="icon-sm"
-            variant="ghost"
-            aria-label={t("editProject")}
-            onClick={() => show("edit")}
-          >
-            <Pencil />
-          </Button>
+          {board.status === "ACTIVE" ? (
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              aria-label={t("editProject")}
+              onClick={() => show("edit")}
+            >
+              <Pencil />
+            </Button>
+          ) : (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                if (confirm(t("restoreWarn")))
+                  void call("project_state", {
+                    projectId: board.id,
+                    version: board.version,
+                    status: "ACTIVE",
+                  }).catch(ignore);
+              }}
+            >
+              {t("restoreProject")}
+            </Button>
+          )}
         </div>
         {board.description && (
           <div className="desc row">
