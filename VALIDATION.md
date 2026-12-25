@@ -1,5 +1,11 @@
 # QuestCounter validation and resource measurements
 
+## Version 1.2.3 picker focus
+
+A Chrome regression test presses Escape as soon as focus enters each of the five reminder pickers. On 1.2.2 this could close the editor as well. The fix kept the editor open and returned focus to the appropriate row for the date, time, repeat, zone and notification settings. Five consecutive runs passed in a 375 × 744 viewport.
+
+All 19 Chrome scenarios and all 22 Go tests under the race detector passed. The production build, static analysis, module verification and retry test also passed.
+
 ## Version 1.2.2 reminder and task pickers
 
 The same weekly reminder in desktop Chrome measured 496 × 398 CSS pixels with all pickers closed, down from 748 × 742 in 1.2.1. The date, time, repeat, time zone and notification rows open independently. The measurements use synthetic data and the same English title.
