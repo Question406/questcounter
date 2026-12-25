@@ -293,7 +293,8 @@ test("publish a snapshot and deliver a reminder from the UI", async ({
   await button(page, "提醒").click();
   await button(page, "添加提醒").click();
   await page.getByLabel("标题", { exact: true }).fill("跟进评估");
-  await page.getByLabel("首次执行（所选时区）").fill("2025-01-01T09:00");
+  await page.getByLabel("起始日期").fill("2025-01-01");
+  page.once("dialog", (dialog) => dialog.accept());
   await button(page, "保存").click();
   await expect(page.getByText(/已送达/)).toBeVisible();
   await button(page, "站内提醒").click();
@@ -577,4 +578,58 @@ test("lost creation responses are retried once and a title edit preserves a conc
     cli("get", "/api/projects/" + projectId + "/tasks/" + taskId),
   );
   expect([task.description, task.due]).toEqual(["Remote", "2099-03-18"]);
+});
+
+test("named defaults, weekly preview, small screens and a concurrent pause", async ({
+  page,
+}) => {
+  const projectId = call("create_project", { name: "Reminder planning" }).id;
+  await open(page, projectId);
+  await button(page, "提醒").click();
+  await button(page, "渠道设置").click();
+  await button(page, "添加渠道").click();
+  await page.getByLabel("渠道名称").fill("研究组");
+  await page
+    .getByLabel("Webhook 地址", { exact: true })
+    .fill("http://127.0.0.1:1/example-private");
+  await button(page, "保存").click();
+  await page.getByLabel("研究组", { exact: true }).check();
+  await button(page, "保存").click();
+  await button(page, "添加提醒").click();
+  await expect(page.getByLabel("研究组", { exact: true })).toBeChecked();
+  await page.getByLabel("标题", { exact: true }).fill("Weekly");
+  await button(page, "每周一").click();
+  await page.getByLabel("起始日期").fill("2099-01-07");
+  const preview = page.locator(".runPreview");
+  await expect(preview.locator("time")).toHaveCount(3);
+  await expect(preview.locator("time").first()).toContainText("周一");
+  await page.setViewportSize({ width: 320, height: 568 });
+  const dialog = page.getByRole("dialog").last();
+  expect(
+    await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+  ).toBeTruthy();
+  await expect(button(page, "保存")).toBeInViewport();
+  await shot(page, "weekly-phone");
+  await page.setViewportSize({ width: 1280, height: 840 });
+  await shot(page, "weekly");
+  await button(page, "保存").click();
+  await expect(dialog).toHaveCount(0);
+  const rules = () =>
+    JSON.parse(cli("get", "/api/projects/" + projectId + "/reminders")).rules;
+  const rule = rules()[0];
+  expect(rule.spec.channelIds).toHaveLength(1);
+  expect(JSON.stringify(rule)).not.toContain("example-private");
+  await button(page, "编辑").click();
+  await page.getByLabel("标题", { exact: true }).fill("Weekly review");
+  call("rule_state", {
+    projectId,
+    ruleId: rule.id,
+    version: rule.version,
+    enabled: false,
+  });
+  await button(page, "合并修改").click();
+  await button(page, "保存").click();
+  await expect(dialog).toHaveCount(0);
+  expect(rules()[0].enabled).toBe(0);
+  expect(rules()[0].title).toBe("Weekly review");
 });

@@ -40,7 +40,12 @@ export type Project = {
   total: number;
   latest?: Note;
 };
-export type Board = Project & { columns: Columns; boardVersion: number };
+export type Board = Project & {
+  defaults: string;
+  defaultsVersion: number;
+  columns: Columns;
+  boardVersion: number;
+};
 export type Log = {
   id: number;
   createdAt: string;
@@ -71,7 +76,21 @@ export type Detail = {
   }[];
   acceptance: { id: number; payload: string }[];
 };
-export type Spec = {
+export type Channel = {
+  id: number;
+  name: string;
+  host: string;
+  enabled: number;
+  allowed: boolean;
+  version: number;
+  uses: { name: string; title: string }[];
+  defaults: { name: string }[];
+};
+export type Targets = { board: boolean; channelIds: number[] };
+export type Spec = Targets & {
+  align?: boolean;
+  taskId?: number;
+  beforeDays?: number;
   title: string;
   firstAt: string;
   frequency: "once" | "days" | "weekly";
@@ -79,10 +98,11 @@ export type Spec = {
   localTime: string;
   timezone: string;
   weekdays: number[];
-  webhooks: string[];
-  board: boolean;
+  webhooks?: string[];
 };
 export type Rule = {
+  archived: number;
+  suspended: number;
   id: number;
   spec: Spec;
   enabled: number;
@@ -90,12 +110,14 @@ export type Rule = {
   nextAt: number | null;
 };
 export type Delivery = {
+  ruleId: number;
+  taskId?: number;
   id: number;
   title: string;
   projectId: number;
   target: string;
   due: number;
-  status: "pending" | "sent" | "skipped";
+  status: "pending" | "sent" | "skipped" | "sending" | "cancelled";
   attempts: number;
   eventId: string;
   lastResult: string;
@@ -108,6 +130,8 @@ export type Snapshot = {
   detail?: Detail;
   reminders: { rules: Rule[]; deliveries: Delivery[] };
   inbox: Delivery[];
+  seen: Delivery[];
+  notifications: { channels: Channel[]; available: boolean };
   paused: boolean;
 };
 export type Move = {
@@ -198,9 +222,16 @@ export function prefer(p: Partial<Prefs>) {
 window.addEventListener("storage", (event) => {
   if (event.key === "layout") set({ prefs: readLayout() });
 });
-export function go(pid = 0, tid = 0, view = "board", replace = false) {
+export function go(
+  pid = 0,
+  tid = 0,
+  view = "board",
+  replace = false,
+  ruleId = 0,
+) {
   const q = new URLSearchParams();
   if (pid) q.set("project", String(pid));
+  if (ruleId) q.set("rule", String(ruleId));
   if (tid) q.set("task", String(tid));
   if (view !== "board") q.set("view", view === "notes" ? "knowledge" : view);
   history[replace ? "replaceState" : "pushState"](

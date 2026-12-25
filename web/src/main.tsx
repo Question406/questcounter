@@ -45,7 +45,8 @@ const icons = {
   BLOCKED: Ban,
   DONE: CircleCheck,
 };
-import { Notes, Reminders } from "./records";
+import { Notes } from "./records";
+import { Reminders } from "./reminders";
 import {
   QuestDetail,
   TaskForm,
@@ -210,7 +211,8 @@ function Header({
   collapse: () => void;
 }) {
   const { data, pid } = useApp();
-  const [inbox, setInbox] = useState(false);
+  const [inbox, setInbox] = useState(false),
+    [history, showHistory] = useState(false);
   const p = data?.projects.find((p) => p.id === pid);
   return (
     <header className="row">
@@ -258,7 +260,10 @@ function Header({
           size="icon-sm"
           className="relative"
           aria-label={t("inbox")}
-          onClick={() => setInbox(true)}
+          onClick={() => {
+            showHistory(false);
+            setInbox(true);
+          }}
         >
           <Bell />
           {!!data?.inbox.length && <span className="dot" />}
@@ -268,37 +273,91 @@ function Header({
       <Sheet open={inbox} onOpenChange={setInbox}>
         <SheetContent aria-describedby={undefined} className="details">
           <SheetTitle>{t("inbox")}</SheetTitle>
-          {!data?.inbox.length && <p className="muted">{t("none")}</p>}
-          {data?.inbox.map((d) => (
+          <p className="muted">{t("inboxHelp")}</p>
+          <div className="row wrap">
+            <Button
+              size="sm"
+              variant={history ? "outline" : "default"}
+              onClick={() => showHistory(false)}
+            >
+              {t("unread")} · {data?.inbox.length}
+            </Button>
+            <Button
+              size="sm"
+              variant={!history ? "outline" : "default"}
+              onClick={() => showHistory(true)}
+            >
+              {t("readHistory")}
+            </Button>
+            {!history && !!data?.inbox.length && (
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() =>
+                  void call("read_all", {
+                    deliveryIds: data.inbox.map((i) => i.id),
+                  }).catch(ignore)
+                }
+              >
+                {t("readAll")}
+              </Button>
+            )}
+          </div>
+          {!data?.[history ? "seen" : "inbox"]?.length && (
+            <p className="muted">{t("none")}</p>
+          )}
+          {data?.[history ? "seen" : "inbox"].map((d) => (
             <div className="record" key={d.id}>
               <small>
                 {stamp(d.due)} ·{" "}
                 {data.projects.find((p) => p.id === d.projectId)?.name}
               </small>
               <h3>{d.title}</h3>
-              <div className="row">
+              <div className="row wrap">
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => {
                     setInbox(false);
-                    go(d.projectId, 0, "reminders");
+                    go(
+                      d.projectId,
+                      d.taskId || 0,
+                      "reminders",
+                      false,
+                      d.ruleId,
+                    );
                   }}
                 >
-                  {t("reminders")}
+                  {t(d.taskId ? "viewTask" : "reminders")}
                   <ArrowRight />
                 </Button>
-                <Button
-                  size="sm"
-                  onClick={() =>
-                    void call("read_delivery", {
-                      projectId: d.projectId,
-                      deliveryId: d.id,
-                    }).catch(ignore)
-                  }
-                >
-                  {t("read")}
-                </Button>
+                {!history && (
+                  <>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        void call("snooze", {
+                          deliveryId: d.id,
+                          minutes: 15,
+                        }).catch(ignore)
+                      }
+                    >
+                      {t("snooze")}
+                    </Button>
+                    <Button
+                      size="sm"
+                      onClick={() =>
+                        void call("read_delivery", {
+                          projectId: d.projectId,
+                          deliveryId: d.id,
+                        }).catch(ignore)
+                      }
+                    >
+                      {t("read")}
+                    </Button>
+                  </>
+                )}
               </div>
             </div>
           ))}
@@ -533,7 +592,7 @@ function Workspace({ board }: { board: Board }) {
       ) : view === "notes" ? (
         <Notes board={board} />
       ) : (
-        <Reminders />
+        <Reminders key={location.search} />
       )}
       {dialog === "edit" && (
         <ProjectForm project={board} close={() => show("")} />
