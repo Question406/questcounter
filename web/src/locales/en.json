@@ -362,5 +362,12 @@
   "zoneBerlin": "Berlin",
   "zoneParis": "Paris",
   "zoneVancouver": "Vancouver",
-  "zoneToronto": "Toronto"
+  "zoneToronto": "Toronto",
+  "quickSchedules": "Presets",
+  "notifyVia": "Notify via",
+  "applyDate": "Set date",
+  "onDeadline": "On due date",
+  "daysEarly": "{count} days before",
+  "dayEarly": "1 day before",
+  "noSelection": "None"
 }

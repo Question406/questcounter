@@ -1,12 +1,13 @@
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import {
   CalendarDays,
   ChevronLeft,
   ChevronRight,
-  Pencil,
+  Check,
+  ChevronDown,
   X,
 } from "lucide-react";
-import { Popover } from "radix-ui";
+import { Picker, Property } from "./property";
 import { t, dueDate, useLocale, weekdays, type MessageKey } from "../strings";
 
 // Operate on civil dates. UTC noon never crosses a date boundary during DST.
@@ -162,8 +163,80 @@ type DateProps = Omit<Dates, "today"> & {
   name: MessageKey;
   required?: boolean;
   today?: string;
-  inline?: boolean;
+  property?: boolean;
 };
+
+function DateMenu({
+  value,
+  onChange,
+  today,
+  marks,
+  name,
+  required,
+}: Dates & Pick<DateProps, "name" | "required">) {
+  const [draft, write] = useState(value);
+  const ok = valid(draft);
+  const invalid = draft !== value && !ok;
+  return (
+    <>
+      <div className="pickerEntry">
+        <CalendarDays />
+        <input
+          type="text"
+          autoComplete="off"
+          placeholder="YYYY-MM-DD"
+          aria-label={t(name)}
+          aria-invalid={invalid}
+          value={draft}
+          onChange={(e) => write(e.target.value)}
+          onFocus={(e) => e.target.select()}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              if (ok) onChange(draft);
+            } else if (e.key === "ArrowDown") {
+              e.preventDefault();
+              e.currentTarget
+                .closest(".datePanel")
+                ?.querySelector<HTMLButtonElement>('.dayGrid [tabindex="0"]')
+                ?.focus();
+            }
+          }}
+        />
+        <button
+          type="button"
+          aria-label={t("applyDate")}
+          disabled={!ok}
+          onClick={() => onChange(draft)}
+        >
+          <Check />
+        </button>
+      </div>
+      {invalid && <small role="alert">{t("invalidDate")}</small>}
+      <Calendar
+        value={ok ? draft : value}
+        today={today}
+        marks={marks}
+        onChange={onChange}
+      />
+      <div className="calendarShortcuts">
+        <button type="button" onClick={() => onChange(plus(today, 1))}>
+          {t("nextDay")}
+        </button>
+        <button type="button" onClick={() => onChange(plus(today, 7))}>
+          {t("inWeek")}
+        </button>
+        {!required && value && (
+          <button type="button" onClick={() => onChange("")}>
+            <X />
+            {t("clearDate")}
+          </button>
+        )}
+      </div>
+    </>
+  );
+}
+
 export function DateField({
   name,
   value,
@@ -171,137 +244,65 @@ export function DateField({
   required,
   today,
   marks,
-  inline,
+  property = false,
 }: DateProps) {
   const now = new Date();
   const base = today ?? iso(new Date(+now - now.getTimezoneOffset() * 60000));
-  const id = useId();
-  const [open, show] = useState(false);
-  const [raw, write] = useState<string>();
-  const input = useRef<HTMLInputElement>(null);
-  const invalid =
-    raw !== undefined && (!!required || raw !== "") && !valid(raw);
-  useLayoutEffect(() => {
-    write(undefined);
-    input.current?.setCustomValidity("");
-  }, [value]);
-  function change(d: string) {
-    write(undefined);
-    input.current?.setCustomValidity("");
-    onChange(d);
-    show(false);
-  }
-  const calendar = (
-    <Calendar value={value} today={base} onChange={change} marks={marks} />
+  const locale = useLocale();
+  const text = valid(value)
+    ? day(value).toLocaleDateString(locale, {
+        timeZone: "UTC",
+        weekday: "short",
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      })
+    : t("chooseDate");
+  const picker = (
+    <Picker
+      label={name}
+      description={text}
+      plain={!property}
+      panel="datePanel"
+      focus='.dayGrid [tabindex="0"]'
+      trigger={
+        property ? (
+          <Property icon={<CalendarDays />} name={name}>
+            {text}
+          </Property>
+        ) : (
+          <span className={"controlFace choiceFace" + (!value ? " unset" : "")}>
+            <CalendarDays />
+            <span className="truncate">{text}</span>
+            <ChevronDown className="disclose" />
+          </span>
+        )
+      }
+    >
+      {(close) => (
+        <DateMenu
+          name={name}
+          value={value}
+          required={required}
+          today={base}
+          marks={marks}
+          onChange={(d) => {
+            onChange(d);
+            close();
+          }}
+        />
+      )}
+    </Picker>
   );
-  return (
-    <div className={inline ? "inlineDate" : "field dateField"}>
-      {inline && calendar}
-      <label htmlFor={id}>{t(name)}</label>
-      <Popover.Root open={open} onOpenChange={show}>
-        <Popover.Anchor asChild>
-          <div
-            className={"controlFace dateFace" + (!value ? " unset" : "")}
-            data-open={open}
-          >
-            {!inline && <CalendarDays />}
-            <input
-              id={id}
-              ref={input}
-              required={required}
-              autoComplete="off"
-              aria-invalid={invalid}
-              placeholder={t("chooseDate")}
-              value={raw ?? value}
-              onFocus={(e) => e.currentTarget.select()}
-              onClick={(e) => {
-                if (!inline) {
-                  e.currentTarget.blur();
-                  show(true);
-                }
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "ArrowDown" && !inline) {
-                  e.preventDefault();
-                  show(true);
-                }
-                if (e.key === "Escape" && raw !== undefined) {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  write(undefined);
-                  e.currentTarget.setCustomValidity("");
-                }
-              }}
-              onBlur={() => {
-                if (!invalid) write(undefined);
-              }}
-              onChange={(e) => {
-                const text = e.target.value;
-                write(text);
-                const ok = (!text && !required) || valid(text);
-                e.target.setCustomValidity(ok ? "" : t("invalidDate"));
-                if (ok) onChange(text);
-              }}
-            />
-            {inline ? (
-              <button
-                type="button"
-                aria-label={t("edit")}
-                onClick={() => {
-                  input.current?.focus();
-                  input.current?.select();
-                }}
-              >
-                <Pencil />
-              </button>
-            ) : (
-              <>
-                {!required && (value || invalid) && (
-                  <button
-                    type="button"
-                    aria-label={t("clearDate")}
-                    onClick={() => change("")}
-                  >
-                    <X />
-                  </button>
-                )}
-                <Popover.Trigger type="button" aria-label={t("calendar")}>
-                  <ChevronRight className="disclose" />
-                </Popover.Trigger>
-              </>
-            )}
-          </div>
-        </Popover.Anchor>
-        {!inline && (
-          <Popover.Portal>
-            <Popover.Content
-              className="pickPanel datePanel"
-              aria-label={t("calendar")}
-              align="start"
-              sideOffset={6}
-              collisionPadding={8}
-              onOpenAutoFocus={(e) => {
-                e.preventDefault();
-                document
-                  .getElementById(id + "-cal")
-                  ?.querySelector<HTMLButtonElement>('[tabindex="0"]')
-                  ?.focus({ preventScroll: true });
-              }}
-            >
-              <div id={id + "-cal"}>{calendar}</div>
-              <div className="calendarShortcuts">
-                <button type="button" onClick={() => change(plus(base, 1))}>
-                  {t("nextDay")}
-                </button>
-                <button type="button" onClick={() => change(plus(base, 7))}>
-                  {t("inWeek")}
-                </button>
-              </div>
-            </Popover.Content>
-          </Popover.Portal>
-        )}
-      </Popover.Root>
-      {invalid && <small role="alert">{t("invalidDate")}</small>}
+  return property ? (
+    picker
+  ) : (
+    <div className="field dateField">
+      <span>
+        {t(name)}
+        {required && " *"}
+      </span>
+      {picker}
     </div>
   );
 }

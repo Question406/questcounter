@@ -3,10 +3,14 @@ import {
   useEffect,
   useMemo,
   useState,
-  useSyncExternalStore,
+  type ReactNode,
 } from "react";
 import {
   CalendarClock,
+  Check,
+  Zap,
+  Repeat2,
+  ChevronRight,
   Sunrise,
   Timer,
   BriefcaseBusiness,
@@ -27,6 +31,7 @@ import {
 import { type Spec } from "./store";
 import { DateField, plus } from "./ui/calendar";
 import { TimeField } from "./ui/time";
+import { Picker, Property } from "./ui/property";
 import { Choice, Toggle, type Option } from "./ui/choices";
 export { plus } from "./ui/calendar";
 
@@ -145,35 +150,50 @@ function Preview({
       </>
     );
   }
+  const next = runs.length > 0 && (
+    <>
+      <CalendarClock />
+      <span>{t("next")}</span>
+      <time dateTime={new Date(runs[0] * 1000).toISOString()}>
+        {when(runs[0], timezone)}
+      </time>
+    </>
+  );
   return (
     <section
       className="runPreview"
       aria-live="polite"
       aria-busy={!runs.length && !error}
     >
-      <div className="previewTitle">
-        <CalendarClock />
-        <b>{t("preview")}</b>
-      </div>
       {error ? (
         <span role="alert">{error}</span>
-      ) : runs.length ? (
-        <div className="previewDates">
-          {runs.map((at) => (
-            <div key={at}>
-              <time dateTime={new Date(at * 1000).toISOString()}>
-                {when(at, timezone)}
-              </time>
-              {timezone !== zone && (
-                <small>
-                  {t("inBrowser")} · {when(at, zone)}
-                </small>
-              )}
-            </div>
-          ))}
-        </div>
+      ) : !runs.length ? (
+        <span>…</span>
+      ) : runs.length === 1 && timezone === zone ? (
+        <div className="singleRun">{next}</div>
       ) : (
-        <span className="previewPending">…</span>
+        <details>
+          <summary title={t("preview")}>
+            {next}
+            <ChevronRight className="disclose" />
+          </summary>
+          <div className="previewDates">
+            {runs.map((at, i) => (
+              <div key={at}>
+                {i !== 0 && (
+                  <time dateTime={new Date(at * 1000).toISOString()}>
+                    {when(at, timezone)}
+                  </time>
+                )}
+                {timezone !== zone && (
+                  <small>
+                    {t("inBrowser")} · {when(at, zone)}
+                  </small>
+                )}
+              </div>
+            ))}
+          </div>
+        </details>
       )}
     </section>
   );
@@ -250,6 +270,7 @@ function ZonePicker({
   return (
     <Choice
       name="timezone"
+      property
       options={options}
       describe={describe}
       value={value}
@@ -258,12 +279,6 @@ function ZonePicker({
       onChange={onChange}
     />
   );
-}
-
-const narrow = window.matchMedia("(max-width: 730px)");
-function subscribe(refresh: () => void) {
-  narrow.addEventListener("change", refresh);
-  return () => narrow.removeEventListener("change", refresh);
 }
 
 function Stepper({
@@ -277,6 +292,7 @@ function Stepper({
   min: number;
   set: (n: number) => void;
 }) {
+  const [draft, write] = useState<string>();
   return (
     <div className="stepper">
       <span>{t(label)}</span>
@@ -295,8 +311,13 @@ function Stepper({
           min={min}
           max={3650}
           required
-          value={value || min === 0 ? value : ""}
-          onChange={(e) => set(Number(e.target.value))}
+          value={draft ?? value}
+          onFocus={(e) => e.target.select()}
+          onBlur={() => write(undefined)}
+          onChange={(e) => {
+            write(e.target.value);
+            if (e.target.validity.valid) set(e.target.valueAsNumber);
+          }}
         />
         <button
           type="button"
@@ -316,14 +337,15 @@ export function Schedule({
   change,
   valid: validate,
   relative,
+  children,
 }: {
   spec: Spec;
   change: (p: Partial<Spec>) => void;
   valid: (ok: boolean) => void;
   relative?: string;
+  children: ReactNode;
 }) {
   useLocale();
-  const small = useSyncExternalStore(subscribe, () => narrow.matches);
   const now = new Date(),
     today = wallTime(now, s.timezone).slice(0, 10),
     labels = weekdays();
@@ -341,6 +363,8 @@ export function Schedule({
     change(n);
   }
   function shortcut(action: string) {
+    const now = new Date(),
+      today = wallTime(now, s.timezone).slice(0, 10);
     if (action === "soon" || action === "tomorrow") {
       const firstAt =
         action === "soon"
@@ -361,170 +385,215 @@ export function Schedule({
         localTime: "09:00",
       });
   }
+  const week = [1, 2, 3, 4, 5, 6, 0];
+  const selected = week.filter((d) => s.weekdays.includes(d));
+  const repeat = once
+    ? t("once")
+    : s.frequency === "days"
+      ? s.interval === 1
+        ? t("everyDay")
+        : t("everyDays", { count: s.interval })
+      : selected.length === 7
+        ? t("everyDay")
+        : selected.join() === "1,2,3,4,5"
+          ? t("workdays")
+          : selected.map((i) => labels[i]).join(", ") || t("noSelection");
+  const days = s.beforeDays ?? 0;
+  const offset =
+    days === 0
+      ? t("onDeadline")
+      : days === 1
+        ? t("dayEarly")
+        : t("daysEarly", { count: days });
+  const problem =
+    s.frequency === "weekly" && !selected.length ? t("noRecurrence") : error;
   return (
     <>
       {!relative && (
-        <div className="scheduleShortcuts">
-          {(
-            [
-              ["soon", Timer],
-              ["tomorrow", Sunrise],
-              ["workdays", BriefcaseBusiness],
-              ["eachMon", CalendarRange],
-            ] as const
-          ).map(([k, Icon]) => (
-            <button type="button" key={k} onClick={() => shortcut(k)}>
-              <Icon />
-              {t(k)}
-            </button>
-          ))}
+        <div className="presets">
+          <Picker
+            plain
+            label="quickSchedules"
+            panel="shortcutPanel"
+            trigger={
+              <>
+                <Zap />
+                {t("quickSchedules")}
+              </>
+            }
+          >
+            {(close) =>
+              (
+                [
+                  ["soon", Timer],
+                  ["tomorrow", Sunrise],
+                  ["workdays", BriefcaseBusiness],
+                  ["eachMon", CalendarRange],
+                ] as const
+              ).map(([k, Icon]) => (
+                <button
+                  className="pickItem"
+                  type="button"
+                  key={k}
+                  onClick={() => {
+                    shortcut(k);
+                    close();
+                  }}
+                >
+                  <Icon />
+                  <span>{t(k)}</span>
+                  {(k === "workdays" || k === "eachMon") && (
+                    <small>09:00</small>
+                  )}
+                </button>
+              ))
+            }
+          </Picker>
         </div>
       )}
-      <div className={"scheduleBody" + (relative ? " linkedSchedule" : "")}>
+      <div className="properties">
         {relative ? (
-          <div className="linkedDates">
-            <div className="row">
-              <CalendarDays />
-              {t("due")}
-              <b>{dueDate(relative)}</b>
-            </div>
-            <Stepper
-              label="beforeDays"
-              value={s.beforeDays ?? 0}
-              min={0}
-              set={(beforeDays) => pick({ beforeDays })}
-            />
-          </div>
+          <Picker
+            label="beforeDays"
+            description={offset + " · " + dueDate(relative)}
+            panel="offsetPanel"
+            trigger={
+              <Property
+                name="due"
+                icon={<CalendarDays />}
+                detail={dueDate(relative)}
+              >
+                {offset}
+              </Property>
+            }
+          >
+            {() => (
+              <Stepper
+                label="beforeDays"
+                value={days}
+                min={0}
+                set={(beforeDays) => pick({ beforeDays })}
+              />
+            )}
+          </Picker>
         ) : (
           <DateField
+            property
             name={exception ? "firstRunDate" : "startDay"}
             value={date}
             required
-            inline={!small}
             today={today}
             marks={marks}
             onChange={(d) => pick({ firstAt: d + "T" + s.firstAt.slice(11) })}
           />
         )}
-        <div className="scheduleControls">
-          {!relative && (
-            <>
-              <div
-                className="segments"
-                role="group"
-                aria-label={t("frequency")}
-              >
-                {(
-                  [
-                    ["once", "once"],
-                    ["days", "shortInterval"],
-                    ["weekly", "shortWeekly"],
-                  ] as const
-                ).map(([freq, label]) => (
-                  <button
-                    type="button"
-                    key={freq}
-                    aria-pressed={s.frequency === freq}
-                    onClick={() => {
-                      if (s.frequency !== freq)
-                        pick({
-                          frequency: freq,
-                          align: true,
-                          interval: s.interval || 1,
-                          weekdays: s.weekdays.length ? s.weekdays : [1],
-                        });
-                    }}
-                  >
-                    {t(label)}
-                  </button>
-                ))}
-              </div>
-              {s.frequency === "weekly" && (
-                <div className="weekGrid" role="group" aria-label={t("weekly")}>
-                  {[1, 2, 3, 4, 5, 6, 0].map((i) => (
+        {exception && (
+          <TimeField
+            name="firstTime"
+            value={s.firstAt.slice(11)}
+            onChange={(time) => change({ firstAt: date + "T" + time })}
+          />
+        )}
+        <TimeField
+          name={exception ? "local" : "pickTime"}
+          value={s.localTime}
+          onChange={(localTime) => pick({ localTime })}
+        />
+        {!relative && (
+          <Picker
+            label="frequency"
+            description={repeat}
+            panel="repeatPanel"
+            focus='[aria-pressed="true"]'
+            trigger={
+              <Property icon={<Repeat2 />} name="frequency">
+                {repeat}
+              </Property>
+            }
+          >
+            {(close) => (
+              <>
+                <div role="group" aria-label={t("frequency")}>
+                  {(
+                    [
+                      ["once", "once"],
+                      ["days", "shortInterval"],
+                      ["weekly", "shortWeekly"],
+                    ] as const
+                  ).map(([freq, label]) => (
                     <button
                       type="button"
-                      key={i}
-                      aria-label={labels[i]}
-                      aria-pressed={s.weekdays.includes(i)}
-                      onClick={() =>
-                        pick({
-                          weekdays: s.weekdays.includes(i)
-                            ? s.weekdays.filter((d) => d !== i)
-                            : [...s.weekdays, i].sort(),
-                        })
-                      }
+                      key={freq}
+                      className="pickItem"
+                      aria-pressed={s.frequency === freq}
+                      onClick={() => {
+                        if (s.frequency !== freq)
+                          pick({
+                            frequency: freq,
+                            align: true,
+                            interval: s.interval || 1,
+                            weekdays: s.weekdays.length ? s.weekdays : [1],
+                          });
+                        if (freq === "once") close();
+                      }}
                     >
-                      {labels[i]}
+                      <span>{t(label)}</span>
+                      {s.frequency === freq && <Check className="pickCheck" />}
                     </button>
                   ))}
                 </div>
-              )}
-              {s.frequency === "days" && (
-                <Stepper
-                  label="interval"
-                  value={s.interval}
-                  min={1}
-                  set={(interval) => pick({ interval })}
-                />
-              )}
-            </>
-          )}
-          <div className="timeBlock">
-            <div className="timeLine">
-              <b>{t(exception ? "local" : "pickTime")}</b>
-              <TimeField
-                name={exception ? "local" : "pickTime"}
-                value={s.localTime}
-                onChange={(localTime) => pick({ localTime })}
-              />
-            </div>
-            <div className="timePresets">
-              {["09:00", "12:00", "15:00", "18:00"].map((time) => (
-                <button
-                  key={time}
-                  type="button"
-                  aria-pressed={time === s.localTime}
-                  onClick={() => pick({ localTime: time })}
-                >
-                  {time}
-                </button>
-              ))}
-            </div>
-          </div>
-          <ZonePicker
-            value={s.timezone}
-            at={runs[0] ?? Math.floor(+now / 1000)}
-            onChange={(timezone) => change({ timezone })}
-          />
-          {!once && (
-            <Toggle
-              label="firstOnly"
-              checked={exception}
-              onChange={(checked) => pick({ align: !checked })}
-            />
-          )}
-          {exception && (
-            <div className="timeLine">
-              <b>{t("firstTime")}</b>
-              <TimeField
-                name="firstTime"
-                value={s.firstAt.slice(11)}
-                onChange={(time) => change({ firstAt: date + "T" + time })}
-              />
-            </div>
-          )}
-        </div>
+                {s.frequency === "weekly" && (
+                  <div
+                    className="weekGrid"
+                    role="group"
+                    aria-label={t("weekly")}
+                  >
+                    {week.map((i) => (
+                      <button
+                        key={i}
+                        type="button"
+                        aria-label={labels[i]}
+                        aria-pressed={s.weekdays.includes(i)}
+                        onClick={() =>
+                          pick({
+                            weekdays: s.weekdays.includes(i)
+                              ? s.weekdays.filter((d) => d !== i)
+                              : [...s.weekdays, i].sort(),
+                          })
+                        }
+                      >
+                        {labels[i]}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {s.frequency === "days" && (
+                  <Stepper
+                    label="interval"
+                    value={s.interval}
+                    min={1}
+                    set={(interval) => pick({ interval })}
+                  />
+                )}
+                {!once && (
+                  <Toggle
+                    label="firstOnly"
+                    checked={exception}
+                    onChange={(checked) => pick({ align: !checked })}
+                  />
+                )}
+              </>
+            )}
+          </Picker>
+        )}
+        <ZonePicker
+          value={s.timezone}
+          at={runs[0] ?? Math.floor(+now / 1000)}
+          onChange={(timezone) => change({ timezone })}
+        />
+        {children}
       </div>
-      <Preview
-        runs={runs}
-        error={
-          s.frequency === "weekly" && !s.weekdays.length
-            ? t("noRecurrence")
-            : error
-        }
-        timezone={s.timezone}
-      />
+      <Preview runs={runs} error={problem} timezone={s.timezone} />
     </>
   );
 }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Popover } from "radix-ui";
-import { Clock3, ChevronDown } from "lucide-react";
+import { Picker, Property } from "./property";
+import { Clock3, Check } from "lucide-react";
 import { t, type MessageKey } from "../strings";
 
 const pad = (v: number) => String(v).padStart(2, "0");
@@ -64,122 +64,113 @@ function Wheel({
   );
 }
 
-// Keep changes to the two columns local until the user confirms both values.
-export function TimeField({
-  name,
-  value,
-  onChange,
-}: {
+// The typed value and both columns share a draft. Escape discards it.
+function TimeMenu({ name, value, onChange }: TimeProps) {
+  const [draft, write] = useState(value);
+  const [text, edit] = useState<string>();
+  const [hour, minute] = draft.split(":");
+  const valid = (v: string) => /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(v);
+  const invalid = text !== undefined && !valid(text);
+  function choose(v: string) {
+    edit(undefined);
+    write(v);
+  }
+  return (
+    <>
+      <div className="pickerEntry">
+        <Clock3 />
+        <input
+          aria-label={t(name)}
+          inputMode="numeric"
+          maxLength={5}
+          autoComplete="off"
+          value={text ?? draft}
+          aria-invalid={invalid}
+          onFocus={(e) => e.target.select()}
+          onChange={(e) => {
+            let raw = e.target.value;
+            if (/^\d{4}$/.test(raw)) raw = raw.slice(0, 2) + ":" + raw.slice(2);
+            edit(raw);
+            if (valid(raw)) write(raw);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+              e.preventDefault();
+              const minutes =
+                (Number(hour) * 60 +
+                  Number(minute) +
+                  (e.key === "ArrowUp" ? 1 : -1) * (e.shiftKey ? 60 : 1) +
+                  1440) %
+                1440;
+              choose(pad(Math.floor(minutes / 60)) + ":" + pad(minutes % 60));
+            } else if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              if (!invalid) onChange(draft);
+            }
+          }}
+        />
+        <button
+          type="button"
+          aria-label={t("applyTime") + " · " + draft}
+          disabled={invalid}
+          onClick={() => onChange(draft)}
+        >
+          <Check />
+        </button>
+      </div>
+      {invalid && <small role="alert">{t("invalidTime")}</small>}
+      <div className="wheels">
+        <Wheel
+          name="hour"
+          max={24}
+          value={hour}
+          set={(v) => choose(v + ":" + minute)}
+        />
+        <Wheel
+          name="minute"
+          max={60}
+          value={minute}
+          set={(v) => choose(hour + ":" + v)}
+        />
+      </div>
+      <div className="timePresets">
+        {["09:00", "12:00", "15:00", "18:00"].map((time) => (
+          <button key={time} type="button" onClick={() => onChange(time)}>
+            {time}
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
+type TimeProps = {
   name: MessageKey;
   value: string;
   onChange: (time: string) => void;
-}) {
-  const [open, show] = useState(false);
-  const [draft, write] = useState(value);
-  const [text, edit] = useState<string>();
-  const input = useRef<HTMLInputElement>(null);
-  const [hour, minute] = draft.split(":");
-  useEffect(() => {
-    edit(undefined);
-    input.current?.setCustomValidity("");
-  }, [value]);
-  const valid = (s: string) => /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(s);
-  function change(next: string) {
-    edit(undefined);
-    input.current?.setCustomValidity("");
-    onChange(next);
-  }
+};
+export function TimeField({ name, value, onChange }: TimeProps) {
   return (
-    <Popover.Root
-      open={open}
-      onOpenChange={(v) => {
-        write(value);
-        show(v);
-      }}
+    <Picker
+      label={name}
+      description={value}
+      panel="clockPanel"
+      focus=".pickerEntry input"
+      trigger={
+        <Property icon={<Clock3 />} name={name}>
+          {value}
+        </Property>
+      }
     >
-      <Popover.Anchor asChild>
-        <div className="controlFace clockFace" data-open={open}>
-          <input
-            ref={input}
-            required
-            type="text"
-            inputMode="numeric"
-            maxLength={5}
-            aria-label={t(name)}
-            value={text ?? value}
-            aria-invalid={text !== undefined && !valid(text)}
-            onFocus={(e) => e.target.select()}
-            onClick={(e) => e.currentTarget.select()}
-            onChange={(e) => {
-              let raw = e.target.value;
-              if (/^\d{4}$/.test(raw))
-                raw = raw.slice(0, 2) + ":" + raw.slice(2);
-              edit(raw);
-              e.target.setCustomValidity(valid(raw) ? "" : t("invalidTime"));
-              if (valid(raw)) onChange(raw);
-            }}
-            onBlur={() => {
-              if (text && valid(text)) edit(undefined);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Escape" && text !== undefined) {
-                e.preventDefault();
-                e.stopPropagation();
-                change(value);
-              }
-              if (e.key === "ArrowUp" || e.key === "ArrowDown") {
-                e.preventDefault();
-                const [h, m] = value.split(":").map(Number);
-                const minutes =
-                  (h * 60 +
-                    m +
-                    (e.key === "ArrowUp" ? 1 : -1) * (e.shiftKey ? 60 : 1) +
-                    1440) %
-                  1440;
-                change(pad(Math.floor(minutes / 60)) + ":" + pad(minutes % 60));
-              }
-            }}
-          />
-          <Popover.Trigger type="button" aria-label={t("clock")}>
-            <Clock3 />
-            <ChevronDown className="disclose" />
-          </Popover.Trigger>
-        </div>
-      </Popover.Anchor>
-      <Popover.Portal>
-        <Popover.Content
-          align="center"
-          className="pickPanel clockPanel"
-          aria-label={t(name)}
-          sideOffset={6}
-          collisionPadding={10}
-        >
-          <div className="wheels">
-            <Wheel
-              name="hour"
-              max={24}
-              value={hour}
-              set={(v) => write(v + ":" + minute)}
-            />
-            <Wheel
-              name="minute"
-              max={60}
-              value={minute}
-              set={(v) => write(hour + ":" + v)}
-            />
-          </div>
-          <button
-            className="applyTime"
-            type="button"
-            onClick={() => {
-              change(draft);
-              show(false);
-            }}
-          >
-            {t("applyTime")} · {draft}
-          </button>
-        </Popover.Content>
-      </Popover.Portal>
-    </Popover.Root>
+      {(close) => (
+        <TimeMenu
+          name={name}
+          value={value}
+          onChange={(time) => {
+            onChange(time);
+            close();
+          }}
+        />
+      )}
+    </Picker>
   );
 }

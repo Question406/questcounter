@@ -1,13 +1,15 @@
 import { useState } from "react";
 import {
   CalendarClock,
-  BellRing,
+  Bell,
+  Send,
   ListFilter,
   Plus,
   CheckCircle2,
   RotateCw,
   Settings2,
 } from "lucide-react";
+import { Picker, Property } from "./ui/property";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -110,6 +112,12 @@ export function RuleForm({
   const targets =
     s.board ||
     channels.some((c) => s.channelIds.includes(c.id) && c.enabled && c.allowed);
+  const recipients = [
+    ...(s.board ? [t("inbox")] : []),
+    ...channels
+      .filter((c) => s.channelIds.includes(c.id))
+      .map((c) => c.name + (!c.enabled || !c.allowed ? " · " + t("off") : "")),
+  ];
   const changed =
     base &&
     !same(
@@ -144,17 +152,7 @@ export function RuleForm({
     if (past) {
       if (
         !confirm(
-          t("oneOffNow") +
-            "\n" +
-            s.title +
-            " · " +
-            (s.board ? [t("inbox")] : [])
-              .concat(
-                channels
-                  .filter((c) => s.channelIds.includes(c.id))
-                  .map((c) => c.name),
-              )
-              .join(", "),
+          t("oneOffNow") + "\n" + s.title + " · " + recipients.join(", "),
         )
       )
         return;
@@ -177,7 +175,7 @@ export function RuleForm({
   }
   return (
     <Modal
-      icon={<BellRing />}
+      icon={<Bell />}
       title={t(base ? "editRule" : "addRule")}
       close={close}
     >
@@ -207,20 +205,46 @@ export function RuleForm({
             relative={linked?.due}
             change={(v) => set({ ...s, ...v })}
             valid={validate}
-          />
+          >
+            <Picker
+              label="notifyVia"
+              description={recipients.join(", ") || t("noSelection")}
+              panel="targetPanel"
+              trigger={
+                <Property
+                  name="notifyVia"
+                  icon={<Send />}
+                  detail={
+                    recipients.length > 1
+                      ? "+" + (recipients.length - 1)
+                      : undefined
+                  }
+                >
+                  {recipients[0] ?? t("noSelection")}
+                </Property>
+              }
+            >
+              {(dismiss) => (
+                <>
+                  <TargetPicker value={s} set={(v) => set({ ...s, ...v })} />
+                  <button
+                    type="button"
+                    className="pickItem"
+                    onClick={() => {
+                      dismiss();
+                      manage(true);
+                    }}
+                  >
+                    <Settings2 />
+                    {t("channelSettings")}
+                  </button>
+                </>
+              )}
+            </Picker>
+            {!targets && <small role="alert">{t("noTarget")}</small>}
+          </Schedule>
         )}
         {changed && <small>{t("scheduleCaution")}</small>}
-        <div className="targetArea">
-          <div className="row wrap">
-            <b>{t("channels")}</b>
-            <span className="grow" />
-            <button type="button" className="link" onClick={() => manage(true)}>
-              <Settings2 />
-              {t("channelSettings")}
-            </button>
-          </div>
-          <TargetPicker value={s} set={(v) => set({ ...s, ...v })} />
-        </div>
         {stale && (
           <Merge
             key={latest.version}

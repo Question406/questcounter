@@ -52,6 +52,13 @@ const shot = async (page: Page, name: string) => {
 };
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true }).last();
+async function enterValue(page: Page, name: string, value: string) {
+  await button(page, name).click();
+  const entry = page.getByRole("textbox", { name, exact: true });
+  await entry.fill(value);
+  await entry.press("Enter");
+  await expect(entry).toHaveCount(0);
+}
 const card = (page: Page, id: number) =>
   page.locator('[data-task="' + id + '"]');
 const lane = (page: Page, name: string) =>
@@ -293,7 +300,7 @@ test("publish a snapshot and deliver a reminder from the UI", async ({
   await button(page, "提醒").click();
   await button(page, "添加提醒").click();
   await page.getByLabel("标题", { exact: true }).fill("跟进评估");
-  await page.getByLabel("起始日期").fill("2025-01-01");
+  await enterValue(page, "起始日期", "2025-01-01");
   page.once("dialog", (dialog) => dialog.accept());
   await button(page, "保存").click();
   await expect(page.getByText(/已送达/)).toBeVisible();
@@ -459,7 +466,9 @@ test.describe("English and Chinese preferences", () => {
     expect(cli("overview")).toContain("Test results approved");
     await button(page, "Reminders").click();
     await button(page, "New reminder").click();
+    await button(page, "Repeat").click();
     await button(page, "Daily").click();
+    await page.keyboard.press("Escape");
     await page.getByLabel("Title", { exact: true }).fill("Read test results");
     await button(page, "Save").click();
     await expect(page.getByText(/Every day/)).toBeVisible();
@@ -596,10 +605,14 @@ test("named defaults, weekly preview, small screens and a concurrent pause", asy
   await page.getByLabel("Field team", { exact: true }).check();
   await button(page, "保存").click();
   await button(page, "添加提醒").click();
+  await expect(page.getByLabel("Field team", { exact: true })).toHaveCount(0);
+  await button(page, "通知渠道").click();
   await expect(page.getByLabel("Field team", { exact: true })).toBeChecked();
+  await page.keyboard.press("Escape");
   await page.getByLabel("标题", { exact: true }).fill("Weekly");
-  await button(page, "每周一").click();
-  await page.getByLabel("起始日期").fill("2099-01-07");
+  await button(page, "快捷预设").click();
+  await page.getByRole("button", { name: "每周一 09:00" }).click();
+  await enterValue(page, "起始日期", "2099-01-07");
   await button(page, "时区").click();
   await page
     .getByRole("combobox", { name: "搜索城市或 UTC 偏移" })
@@ -607,7 +620,8 @@ test("named defaults, weekly preview, small screens and a concurrent pause", asy
   await page.getByRole("option", { name: /上海/ }).click();
   await expect(button(page, "时区")).toContainText("UTC+08:00");
   const preview = page.locator(".runPreview");
-  await expect(preview.locator("time")).toHaveCount(3);
+  await preview.locator("summary").click();
+  await expect(preview.locator("time:visible")).toHaveCount(3);
   await expect(preview.locator("time").first()).toContainText("周一");
   await page.setViewportSize({ width: 320, height: 568 });
   const dialog = page.getByRole("dialog").last();
@@ -665,7 +679,7 @@ test("cross-device handoff, checks, deadline updates and reversible cancellation
   await button(page, "添加提醒").click();
   await button(page, "保存").click();
   await button(page, "编辑任务").click();
-  await page.getByLabel("截止日").fill("2099-06-15");
+  await enterValue(page, "截止日", "2099-06-15");
   await button(page, "保存").click();
   await expect(page.getByRole("dialog").last()).toContainText("2099");
   await expect
@@ -704,7 +718,7 @@ test("draft editing, custom titles, agenda navigation, corrections and archive",
   await expect(page.getByRole("alert")).toContainText("实际内容");
   await page.getByLabel("标题", { exact: true }).fill("Milestone review");
   await page.getByRole("textbox", { name: "内容" }).fill("Pending");
-  await page.getByLabel("复查日").fill("2099-04-10");
+  await enterValue(page, "复查日", "2099-04-10");
   await button(page, "保存草稿").click();
   await button(page, "编辑").click();
   await page
@@ -768,8 +782,9 @@ test.describe("Reminder editor access and cancellation", () => {
     await page
       .getByLabel("Title", { exact: true })
       .fill("Review observation logs");
-    await button(page, "Mondays").click();
-    await page.getByLabel("Start date", { exact: true }).fill("2099-01-07");
+    await button(page, "Presets").click();
+    await page.getByRole("button", { name: "Mondays 09:00" }).click();
+    await enterValue(page, "Start date", "2099-01-07");
     await expect(page.locator(".runPreview time").first()).toContainText(
       "Jan 12, 2099",
     );
@@ -787,7 +802,8 @@ test.describe("Reminder editor access and cancellation", () => {
     await button(page, "Resume").click();
     await expect(page.locator(".record")).toContainText("Enabled");
     await button(page, "Duplicate").click();
-    await button(page, "Mon–Fri").click();
+    await button(page, "Presets").click();
+    await page.getByRole("button", { name: "Mon–Fri 09:00" }).click();
     await expect(page.locator(".runPreview time")).toHaveCount(3);
     await page
       .getByLabel("Title", { exact: true })
@@ -808,6 +824,7 @@ test.describe("Reminder editor access and cancellation", () => {
     await button(page, "Dark theme").click();
     await page.setViewportSize({ width: 375, height: 740 });
     await button(page, "New reminder").click();
+    await button(page, "Presets").click();
     await button(page, "In 15 min").click();
     await expect(page.locator(".runPreview time")).toHaveCount(1);
     const form = page.getByRole("dialog");
@@ -834,6 +851,33 @@ test.describe("Selection controls", () => {
         path: join(process.env.TRACKER_SHOTS, name + ".png"),
         animations: "disabled",
       });
+  }
+  // Capture both the dialog and its portalled menu against the real board backdrop.
+  async function capturePicker(page: Page, name: string) {
+    if (!process.env.TRACKER_SHOTS) return;
+    const boxes = await page
+      .locator(".modal, .pickPanel")
+      .evaluateAll((nodes) =>
+        nodes.map((n) => n.getBoundingClientRect().toJSON()),
+      );
+    const x = Math.max(
+      0,
+      Math.floor(Math.min(...boxes.map((b) => b.left))) - 30,
+    );
+    const y = Math.max(
+      0,
+      Math.floor(Math.min(...boxes.map((b) => b.top))) - 30,
+    );
+    await page.screenshot({
+      animations: "disabled",
+      path: join(process.env.TRACKER_SHOTS, name + ".png"),
+      clip: {
+        x,
+        y,
+        width: Math.ceil(Math.max(...boxes.map((b) => b.right))) - x + 30,
+        height: Math.ceil(Math.max(...boxes.map((b) => b.bottom))) - y + 30,
+      },
+    });
   }
   test("keyboard calendar, recent owners, category menu and source search", async ({
     page,
@@ -865,19 +909,20 @@ test.describe("Selection controls", () => {
     await owner.click();
     await page.getByRole("option", { name: /Mia/ }).click();
     await expect(owner).toHaveValue("Mia");
-    const due = page.getByLabel("Due date", { exact: true });
-    await due.fill("2028-02-28");
+    const due = button(page, "Due date");
+    await enterValue(page, "Due date", "2028-02-28");
     await due.press("ArrowDown");
     await expect(page.locator(".dayGrid [aria-pressed=true]")).toBeFocused();
     await page.keyboard.press("ArrowRight");
     await page.keyboard.press("Enter");
-    await expect(due).toHaveValue("2028-02-29");
+    await expect(due).toContainText("Feb 29, 2028");
+    await due.click();
     await button(page, "Clear date").click();
-    await expect(due).toHaveValue("");
+    await expect(due).toContainText("Select a date");
     await due.click();
     await button(page, "Tomorrow").click();
-    await expect(due).toHaveValue(/^\d{4}-\d{2}-\d{2}$/);
-    await due.fill("2028-03-04");
+    await expect(due).not.toContainText("Select a date");
+    await enterValue(page, "Due date", "2028-03-04");
     await page.getByRole("checkbox", { name: /Check field notes/ }).check();
     await capture(page, ".modal", "task-editor");
     await button(page, "Create").click();
@@ -919,15 +964,29 @@ test.describe("Selection controls", () => {
     await page
       .getByLabel("Title", { exact: true })
       .fill("Review the weekly field notes");
-    await button(page, "Mon–Fri").click();
-    await page.getByLabel("Start date").fill("2028-03-06");
+    await button(page, "Presets").click();
+    await page.getByRole("button", { name: "Mon–Fri 09:00" }).click();
+    await enterValue(page, "Start date", "2028-03-06");
     await expect(page.locator(".runPreview time").first()).toContainText(
       "Mar 6, 2028",
     );
-    await expect(page.locator(".dayGrid [data-mark=true]")).toHaveCount(3);
-    await page.getByLabel("Start date").blur();
+    await expect(
+      page.locator(".pickPanel,.dayGrid,.weekGrid,.targetList"),
+    ).toHaveCount(0);
+    await page.mouse.move(1, 1);
+    await button(page, "Start date").blur();
     await capture(page, ".modal", "calendar-preview");
-    await button(page, "Choose time").click();
+    await button(page, "Start date").click();
+    await expect(page.locator(".dayGrid [data-mark=true]")).toHaveCount(3);
+    await capture(page, ".datePanel", "date-menu");
+    await capturePicker(page, "open-calendar");
+    await page.keyboard.press("Escape");
+    await expect(button(page, "Start date")).toBeFocused();
+    await button(page, "Repeat").click();
+    await capture(page, ".repeatPanel", "repeat-menu");
+    await capturePicker(page, "open-repeat");
+    await page.keyboard.press("Escape");
+    await button(page, "Time").click();
     const unit = (name: string) =>
       page.getByRole("listbox", { name, exact: true });
     await unit("Hour").getByRole("option", { name: "10", exact: true }).click();
@@ -936,7 +995,7 @@ test.describe("Selection controls", () => {
       .click();
     await capture(page, ".clockPanel", "clock");
     await page.getByRole("button", { name: /Set time/ }).click();
-    await expect(page.getByLabel("Time", { exact: true })).toHaveValue("10:30");
+    await expect(button(page, "Time")).toContainText("10:30");
     await button(page, "Time zone").click();
     const search = page.getByRole("combobox", {
       name: "Search cities or UTC offsets",
@@ -944,10 +1003,13 @@ test.describe("Selection controls", () => {
     await search.fill("Tokyo");
     await page.keyboard.press("Enter");
     await expect(button(page, "Time zone")).toContainText("Tokyo");
-    await expect(page.locator(".previewDates small")).toHaveCount(3);
+    await page.locator(".runPreview summary").click();
+    await expect(page.locator(".previewDates small:visible")).toHaveCount(3);
     const exception = page.getByRole("switch", { name: /different first run/ });
+    await button(page, "Repeat").click();
     await exception.check();
-    await page.getByLabel("First run time", { exact: true }).fill("13:15");
+    await page.keyboard.press("Escape");
+    await enterValue(page, "First run time", "13:15");
     await expect(page.locator(".runPreview time").first()).toContainText(
       "13:15",
     );
@@ -968,15 +1030,24 @@ test.describe("Selection controls", () => {
     ]);
     await button(page, "Dark theme").click();
     await button(page, "Edit").click();
+    await button(page, "Repeat").click();
     await expect(exception).toBeChecked();
     await exception.uncheck();
+    await page.keyboard.press("Escape");
+    await page.mouse.move(1, 1);
     await expect(page.locator(".runPreview time").first()).toContainText(
       "10:30",
     );
+    await button(page, "Repeat").blur();
+    await page.locator(".runPreview summary").click();
+    await page.locator(".runPreview summary").blur();
+    await page.mouse.move(1, 1);
     await capture(page, ".modal", "dark-preview");
+    await page.locator(".runPreview summary").click();
     await page.setViewportSize({ width: 360, height: 680 });
-    await button(page, "Calendar").click();
+    await button(page, "Start date").click();
     await expect(page.locator(".datePanel")).toBeVisible();
+    await shot(page, "dark-calendar-phone");
     await button(page, "Next month").click();
     await page.keyboard.press("Escape");
     await expect(page.locator(".modal")).toHaveCount(1);

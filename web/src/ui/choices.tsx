@@ -6,6 +6,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { Property, usePlacement } from "./property";
 import { Popover } from "radix-ui";
 import { Check, ChevronDown, Search, UserRound } from "lucide-react";
 import { t, type MessageKey } from "../strings";
@@ -34,7 +35,8 @@ export function Choice({
   icon,
   search,
   compact = false,
-  labeled = true,
+  property = false,
+  labeled = !property,
 }: {
   name: MessageKey;
   options: Option[];
@@ -45,7 +47,9 @@ export function Choice({
   search?: MessageKey;
   compact?: boolean;
   labeled?: boolean;
+  property?: boolean;
 }) {
+  const placement = usePlacement(property);
   const [open, setOpen] = useState(false);
   const [query, find] = useState("");
   const [active, highlight] = useState(0);
@@ -129,8 +133,11 @@ export function Choice({
       >
         <Popover.Trigger
           type="button"
-          className="controlFace choiceFace"
+          className={property ? "propertyRow" : "controlFace choiceFace"}
           aria-label={t(name)}
+          aria-description={[current?.label ?? value, current?.detail]
+            .filter(Boolean)
+            .join(" ")}
           title={current?.label ?? value}
           onKeyDown={(e) => {
             if (["ArrowUp", "ArrowDown"].includes(e.key) && !open) {
@@ -139,16 +146,23 @@ export function Choice({
             }
           }}
         >
-          {current?.icon ?? icon}
-          <span className="truncate">{current?.label ?? value}</span>
-          {current?.detail && <small>{current.detail}</small>}
-          <ChevronDown className="disclose" />
+          {property ? (
+            <Property name={name} icon={icon} detail={current?.detail}>
+              {current?.label ?? value}
+            </Property>
+          ) : (
+            <>
+              {current?.icon ?? icon}
+              <span className="truncate">{current?.label ?? value}</span>
+              {current?.detail && <small>{current.detail}</small>}
+              <ChevronDown className="disclose" />
+            </>
+          )}
         </Popover.Trigger>
         <Popover.Portal>
           <Popover.Content
-            sideOffset={6}
+            {...placement}
             collisionPadding={10}
-            align="start"
             aria-label={t(name)}
             className={"pickPanel optionPanel" + (search ? " wideOptions" : "")}
             onOpenAutoFocus={(e) => {
