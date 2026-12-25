@@ -787,13 +787,16 @@ test.describe("Reminder editor access and cancellation", () => {
       .getByLabel("Title", { exact: true })
       .fill("Review new field notes");
     await page.getByLabel("Title", { exact: true }).blur();
+    await expect(button(page, "Save")).toBeEnabled();
+    await expect(page.locator(".runPreview time").first()).toBeVisible();
+    await expect(page.locator(".runPreview time").first()).not.toContainText(
+      "2099",
+    );
     if (process.env.TRACKER_SHOTS)
-      await page
-        .getByRole("dialog")
-        .screenshot({
-          path: join(process.env.TRACKER_SHOTS, "reminder-preview.png"),
-          animations: "disabled",
-        });
+      await page.getByRole("dialog").screenshot({
+        path: join(process.env.TRACKER_SHOTS, "reminder-preview.png"),
+        animations: "disabled",
+      });
     page.once("dialog", (d) => d.accept());
     await page.keyboard.press("Escape");
     await button(page, "Dark theme").click();

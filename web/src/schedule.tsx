@@ -335,7 +335,10 @@ export function Schedule({
             {zones.map((z) => (
               <option key={z} value={z}>
                 {z === s.timezone ? tzInfo + " · " : ""}
-                {z.replaceAll("_", " ")}
+                {(z === s.timezone ? z.split("/").at(-1)! : z).replaceAll(
+                  "_",
+                  " ",
+                )}
               </option>
             ))}
           </select>
