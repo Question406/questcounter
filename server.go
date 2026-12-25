@@ -135,6 +135,15 @@ func (s *server) handler() http.Handler {
 			respond(w, 400, row{"error": "json"})
 			return
 		}
+		if r.PathValue("op") == "preview_rule" && a.Rule != nil {
+			runs, err := transaction(s.db, func(q query) any { return a.Rule.preview(time.Now().Unix()) })
+			if err != nil {
+				failure(w, err)
+			} else {
+				respond(w, 200, runs)
+			}
+			return
+		}
 		result, e := transaction(s.db, func(q query) any { return q.command(r.PathValue("op"), a, s.localHooks) })
 		if e != nil {
 			failure(w, e)
