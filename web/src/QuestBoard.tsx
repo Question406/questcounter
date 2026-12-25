@@ -46,6 +46,7 @@ import {
   type Task,
   useApp,
 } from "./store";
+import { Cancelled } from "./taskTools";
 import { t, categoryLabel, dueDate } from "./strings";
 import { Field } from "./forms";
 export const icons = {
@@ -86,10 +87,20 @@ function Filters({ board, create }: { board: Board; create: () => void }) {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="menuForm">
+          <label className="row">
+            <input
+              type="checkbox"
+              checked={!!filter.body}
+              onChange={(e) =>
+                set({ filter: { ...filter, body: e.target.checked } })
+              }
+            />
+            {t("searchBody")}
+          </label>
           {Object.entries(controls).map(([key, values]) => (
             <Field key={key} label={key as keyof typeof controls}>
               <select
-                value={filter[key as keyof typeof filter]}
+                value={filter[key as keyof typeof controls]}
                 onChange={(e) =>
                   set({ filter: { ...filter, [key]: e.target.value } })
                 }
@@ -178,7 +189,13 @@ function Filters({ board, create }: { board: Board; create: () => void }) {
         </Button>
       )}
       <span className="grow" />
-      <Button size="sm" className="add" onClick={create}>
+      {board.status === "ACTIVE" && <Cancelled board={board} />}
+      <Button
+        disabled={board.status !== "ACTIVE"}
+        size="sm"
+        className="add"
+        onClick={create}
+      >
         <Plus />
         {t("newTask")}
       </Button>
@@ -186,6 +203,18 @@ function Filters({ board, create }: { board: Board; create: () => void }) {
   );
 }
 function Face({ task }: { task: Task }) {
+  const next = useApp(
+    (s) =>
+      task.status === "TODO" &&
+      !task.waitingFor.length &&
+      !s.data?.board?.columns.TODO.some(
+        (other) =>
+          other.category === task.category &&
+          !other.waitingFor.length &&
+          other.sortOrder < task.sortOrder &&
+          (!other.plannedOwner || other.plannedOwner === task.plannedOwner),
+      ),
+  );
   const prefs = useApp((s) => s.prefs);
   return (
     <>
@@ -197,6 +226,11 @@ function Face({ task }: { task: Task }) {
           {categoryLabel(task.category)}
         </span>
       </div>
+      {next && (
+        <small className="claimFlag" title={t("orderHint")}>
+          {t("nextClaim")} {task.plannedOwner}
+        </small>
+      )}
       <div className="card-title">{task.title}</div>
       {task.waitingFor.length > 0 && (
         <div className="row wait">
@@ -267,6 +301,8 @@ function Lane({
   create: () => void;
 }) {
   const Icon = icons[lane];
+  const board = useApp((s) => s.data!.board!);
+  const hidden = board.columns[lane].length - items.length;
   return (
     <KanbanColumn
       data-lane={lane}
@@ -278,7 +314,8 @@ function Lane({
         <b>{t(lane)}</b>
         <span className="count">{items.length}</span>
         <span className="grow" />
-        {lane === "TODO" && (
+        {hidden > 0 && <small>{t("hiddenCount", { count: hidden })}</small>}
+        {board.status === "ACTIVE" && lane === "TODO" && (
           <Button
             variant="ghost"
             size="icon-xs"
@@ -294,7 +331,9 @@ function Lane({
           <QuestCard key={task.id} task={task} />
         ))}
         {!items.length && (
-          <div className="emptyLane">{t(hover ? "drop" : "emptyLane")}</div>
+          <div className="emptyLane">
+            {t(hover ? "drop" : hidden ? "noMatches" : "emptyLane")}
+          </div>
         )}
       </div>
     </KanbanColumn>
@@ -345,6 +384,7 @@ export function QuestBoard({
           (!f.owner || (i.assignee || "~") === f.owner) &&
           (!term ||
             i.title.toLowerCase().includes(term) ||
+            (f.body && i.description?.toLowerCase().includes(term)) ||
             ("#" + i.id).includes(term)),
       );
     return result;

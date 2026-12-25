@@ -1,3 +1,4 @@
+import { checkClaim } from "./taskTools";
 import { Links } from "./editor";
 import { lazy, Suspense, useLayoutEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -516,6 +517,7 @@ function Workspace({ board }: { board: Board }) {
     [move, ask] = useState<Move>();
   const task = allTasks(board).find((task) => task.id === tid);
   function request(m: Move) {
+    if (board.status !== "ACTIVE") return;
     if (m.status === m.task.status) {
       void moveTask(m).catch(ignore);
       return;
@@ -529,6 +531,15 @@ function Workspace({ board }: { board: Board }) {
       m.task.waitingFor.length
     ) {
       toast.error(t("dependency"));
+      return;
+    }
+    if (["IN_PROGRESS", "BLOCKED"].includes(m.task.status)) {
+      void checkClaim(m.task)
+        .then((ok) => {
+          if (ok) ask(m);
+          else go(board.id, m.task.id);
+        })
+        .catch(() => toast.error(t("server")));
       return;
     }
     ask(m);

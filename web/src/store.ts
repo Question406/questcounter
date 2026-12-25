@@ -12,6 +12,7 @@ export type Task = {
   due: string;
   category: string;
   status: Status;
+  plannedOwner: string;
   blockedReason: string;
   version: number;
   sortOrder: number;
@@ -41,6 +42,7 @@ export type Project = {
   latest?: Note;
 };
 export type Board = Project & {
+  cancelled: Pick<Task, "id" | "title" | "version">[];
   defaults: string;
   defaultsVersion: number;
   columns: Columns;
@@ -62,6 +64,7 @@ export type Detail = {
     commitRef: string;
     completedAt: string;
     changedFiles: string;
+    stage: string;
     verificationResults: {
       name: string;
       result: "PASSED" | "FAILED" | "NOT_RUN";
@@ -71,6 +74,8 @@ export type Detail = {
   blocks: {
     id: number;
     detail: string;
+    reviewDate: string;
+    reasonType: string;
     blockedAt: string;
     blocking: { blockingTaskId: number }[];
   }[];
@@ -142,6 +147,7 @@ export type Move = {
   afterId?: number;
 };
 type Filters = {
+  body?: boolean;
   search: string;
   status: string;
   category: string;

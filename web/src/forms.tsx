@@ -1,3 +1,11 @@
+import {
+  useClaim,
+  TaskTools,
+  TaskPicker,
+  DueChanges,
+  Checks,
+  emptyCheck,
+} from "./taskTools";
 import { Merge, same, canClose, useCreate, Links, Reference } from "./editor";
 import { useRef, useState, type ReactNode } from "react";
 import {
@@ -222,6 +230,9 @@ export function TaskForm({
       change({ ...values, [k]: e.target.value }),
   });
   const tasks = allTasks(board).filter((i) => i.id !== task?.id);
+  const current = task?.status === "IN_PROGRESS";
+  const rules = useApp((s) => s.data!.reminders.rules);
+  const [custom, useCustom] = useState(false);
   async function save() {
     const { prerequisiteTaskIds, ...input } = values;
     let created = 0;
@@ -237,7 +248,14 @@ export function TaskForm({
         projectId: board.id,
         taskId: task.id,
         expectedVersion: base,
-        ...values,
+        restoreRules:
+          !!values.due &&
+          !task.due &&
+          rules.some((r) => r.spec.taskId === task.id && r.suspended) &&
+          confirm(t("confirmRestore")),
+        ...(current
+          ? { description: values.description, due: values.due }
+          : values),
       });
     close();
     toast.success(t("saved"), {
@@ -257,62 +275,91 @@ export function TaskForm({
       }}
     >
       <Field label="title">
-        <Input required maxLength={300} {...field("title")} />
+        <Input
+          disabled={current}
+          required
+          maxLength={300}
+          {...field("title")}
+        />
       </Field>
       <Field label="description">
         <Textarea rows={4} {...field("description")} />
       </Field>
-      <div className="pair">
-        <Field label="category">
-          <Input maxLength={30} list="categories" {...field("category")} />
-        </Field>
-        <datalist id="categories">
-          {Array.from(
-            new Set([...categories, ...tasks.map((i) => i.category)]),
-          ).map((c) => (
-            <option key={c} value={c}>
-              {categoryLabel(c)}
-            </option>
-          ))}
-        </datalist>
-        <Field label="owner">
-          <Input
-            disabled={task?.status === "BLOCKED"}
-            maxLength={60}
-            {...field("assignee")}
-          />
-        </Field>
-      </div>
+      {!current && (
+        <div className="pair">
+          <div>
+            <Field label="category">
+              {custom ? (
+                <Input maxLength={30} required {...field("category")} />
+              ) : (
+                <select
+                  value={values.category}
+                  onChange={(e) => {
+                    if (!e.target.value) useCustom(true);
+                    change({ ...values, category: e.target.value });
+                  }}
+                >
+                  {Array.from(
+                    new Set([
+                      ...categories,
+                      values.category,
+                      ...tasks.map((i) => i.category),
+                    ]),
+                  ).map((c) => (
+                    <option value={c} key={c}>
+                      {categoryLabel(c)}
+                    </option>
+                  ))}
+                  <option value="">{t("otherCategory")}</option>
+                </select>
+              )}
+            </Field>
+            {custom && (
+              <button
+                type="button"
+                className="link"
+                onClick={() => {
+                  useCustom(false);
+                  change({ ...values, category: "OTHER" });
+                }}
+              >
+                {t("reset")}
+              </button>
+            )}
+          </div>
+          <Field label="owner">
+            <Input
+              list="recentOwners"
+              disabled={task?.status === "BLOCKED"}
+              maxLength={60}
+              {...field("assignee")}
+            />
+          </Field>
+          <datalist id="recentOwners">
+            {Array.from(
+              new Set(
+                tasks
+                  .sort((a, b) => b.id - a.id)
+                  .flatMap((x) => [x.assignee, x.plannedOwner])
+                  .filter(Boolean),
+              ),
+            ).map((name) => (
+              <option key={name}>{name}</option>
+            ))}
+          </datalist>
+        </div>
+      )}
       <Field label="due">
         <Input type="date" {...field("due")} />
       </Field>
-      {tasks.length > 0 && (
-        <fieldset>
-          <legend>{t("deps")}</legend>
-          <div className="choices">
-            {tasks.map((i) => (
-              <label key={i.id}>
-                <input
-                  type="checkbox"
-                  checked={values.prerequisiteTaskIds.includes(i.id)}
-                  onChange={(e) =>
-                    change({
-                      ...values,
-                      prerequisiteTaskIds: e.target.checked
-                        ? [...values.prerequisiteTaskIds, i.id]
-                        : values.prerequisiteTaskIds.filter(
-                            (id) => id !== i.id,
-                          ),
-                    })
-                  }
-                />
-                <span>
-                  #{i.id} {i.title}
-                </span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
+      {task && <DueChanges task={task} due={values.due} />}
+      {!current && tasks.length > 0 && (
+        <TaskPicker
+          tasks={tasks}
+          exclude={task?.id}
+          ids={values.prerequisiteTaskIds}
+          set={(ids) => change({ ...values, prerequisiteTaskIds: ids })}
+        />
       )}
       {stale && task && (
         <Merge
@@ -369,12 +416,24 @@ export async function moveTask(
     move,
   );
 }
-export function MoveForm({ move, close }: { move: Move; close: () => void }) {
+export function MoveForm({
+  move,
+  close,
+  stage = false,
+}: {
+  move: Move;
+  close: () => void;
+  stage?: boolean;
+}) {
   const { task, status } = move,
     [reason, setReason] = useState(""),
     [person, setPerson] = useState(task.assignee || ""),
     [summary, setSummary] = useState(""),
-    [result, setResult] = useState(""),
+    [checks, setChecks] = useState([{ ...emptyCheck }]),
+    [reasonType, setType] = useState("OTHER"),
+    [blockers, setBlockers] = useState<number[]>([]),
+    [reviewDate, review] = useState(""),
+    [files, changes] = useState(""),
     [link, setLink] = useState("");
   const current = useApp((s) => s.data?.board);
   const [baseline, setBaseline] = useState(move);
@@ -383,19 +442,57 @@ export function MoveForm({ move, close }: { move: Move; close: () => void }) {
     baseline.task.version !== latest?.version ||
     baseline.boardVersion !== current?.boardVersion;
   const [error, setError] = useState("");
-  const action = transitions[task.status][status]!;
+  const action = stage ? "recordStage" : transitions[task.status][status]!;
+  const rules = useApp((s) => s.data!.reminders.rules);
+  const proof = stage || status === "DONE";
   async function submit() {
-    if (status === "DONE" && (!summary.trim() || !result.trim()))
+    if (proof && (!summary.trim() || !checks[0].name.trim()))
       return setError("evidence");
     if (status === "BLOCKED" && !reason.trim()) return setError("reason");
     if (action === "claimAction" || action === "reopen") {
       if (!person.trim()) return setError("invalid_text");
     }
+    if (
+      proof &&
+      checks.some(
+        (c) => !c.name.trim() || (c.result === "NOT_RUN" && !c.detail.trim()),
+      )
+    )
+      return setError("missingCheck");
+    if (reasonType === "DEPENDENCY" && !blockers.length)
+      return setError("dependency");
+    if (
+      action === "claimAction" &&
+      task.plannedOwner &&
+      task.plannedOwner !== person &&
+      !confirm(t("differentOwner"))
+    )
+      return;
+    if (stage) {
+      await call("report_implementation", {
+        taskId: task.id,
+        expectedVersion: baseline.task.version,
+        summary,
+        changedFiles: files,
+        commitRef: link,
+        verificationResults: checks,
+      });
+      close();
+      return;
+    }
     await moveTask(baseline, {
+      restoreRules:
+        task.status === "DONE" &&
+        rules.some((r) => r.spec.taskId === task.id && r.suspended) &&
+        confirm(t("confirmRestore")),
+      reasonType,
+      blockingTaskIds: reasonType === "DEPENDENCY" ? blockers : [],
+      reviewDate,
+      changedFiles: files,
       assignee: person,
       detail: reason,
       summary,
-      verificationResults: [{ name: result, result: "PASSED" }],
+      verificationResults: checks,
       commitRef: link,
     });
     if (status === "DONE") {
@@ -418,7 +515,11 @@ export function MoveForm({ move, close }: { move: Move; close: () => void }) {
           !!(
             reason ||
             summary ||
-            result ||
+            !same(checks, [emptyCheck]) ||
+            reviewDate ||
+            files ||
+            blockers.length ||
+            reasonType !== "OTHER" ||
             link ||
             person !== (task.assignee || "")
           )
@@ -437,6 +538,44 @@ export function MoveForm({ move, close }: { move: Move; close: () => void }) {
             />
           </Field>
         )}
+        {status === "TODO" && (
+          <p className="notice">
+            {t("releaseHint")} {task.plannedOwner || t("unassigned")}
+          </p>
+        )}
+        {status === "BLOCKED" && (
+          <>
+            <div className="pair">
+              <Field label="blockType">
+                <select
+                  value={reasonType}
+                  onChange={(e) => setType(e.target.value)}
+                >
+                  <option value="OTHER">{t("OTHER")}</option>
+                  <option value="EXTERNAL">{t("externalBlock")}</option>
+                  <option value="DEPENDENCY">{t("taskBlock")}</option>
+                </select>
+              </Field>
+              <Field label="reviewDate">
+                <Input
+                  type="date"
+                  value={reviewDate}
+                  onChange={(e) => review(e.target.value)}
+                />
+              </Field>
+            </div>
+            {reasonType === "DEPENDENCY" && current && (
+              <TaskPicker
+                tasks={allTasks(current).filter(
+                  (i) => i.id !== task.id && i.status !== "DONE",
+                )}
+                ids={blockers}
+                set={setBlockers}
+                exclude={task.id}
+              />
+            )}
+          </>
+        )}
         {status === "BLOCKED" && (
           <Field label="reasonLabel">
             <Textarea
@@ -446,7 +585,7 @@ export function MoveForm({ move, close }: { move: Move; close: () => void }) {
             />
           </Field>
         )}
-        {status === "DONE" && (
+        {proof && (
           <>
             <Field label="summary">
               <Textarea
@@ -454,11 +593,9 @@ export function MoveForm({ move, close }: { move: Move; close: () => void }) {
                 onChange={(e) => setSummary(e.target.value)}
               />
             </Field>
-            <Field label="verification">
-              <Input
-                value={result}
-                onChange={(e) => setResult(e.target.value)}
-              />
+            <Checks items={checks} set={setChecks} stage={stage} />
+            <Field label="changeList">
+              <Input value={files} onChange={(e) => changes(e.target.value)} />
             </Field>
             <Field label="link">
               <Input value={link} onChange={(e) => setLink(e.target.value)} />
@@ -509,6 +646,9 @@ export function QuestDetail({
   task: Task;
   request: (m: Move) => void;
 }) {
+  const valid = useClaim(task),
+    [stage, report] = useState(false);
+  const active = board.status === "ACTIVE";
   const sheet = useRef<HTMLDivElement>(null);
   const [editing, edit] = useState(false);
   const { data, view } = useApp();
@@ -560,7 +700,11 @@ export function QuestDetail({
             {categoryLabel(task.category)}
           </span>
           <span className="muted">
-            {t("priority")} {task.sortOrder}
+            {t("priority")}{" "}
+            {tasks.filter(
+              (i) =>
+                i.category === task.category && i.sortOrder < task.sortOrder,
+            ).length + 1}
           </span>
         </div>
         {editing ? (
@@ -569,7 +713,7 @@ export function QuestDetail({
           <>
             <div className="row start">
               <h2 className="grow">{task.title}</h2>
-              {(task.status === "TODO" || task.status === "BLOCKED") && (
+              {active && task.status !== "DONE" && valid && (
                 <Button size="sm" variant="outline" onClick={() => edit(true)}>
                   <Pencil />
                   {t("editTask")}
@@ -590,26 +734,53 @@ export function QuestDetail({
               )}
             </div>
             <div className="row wrap">
-              {Object.entries(transitions[task.status]).map(
-                ([status, label], i) => (
-                  <Button
-                    key={status}
-                    size="sm"
-                    variant={i ? "outline" : "default"}
-                    onClick={() =>
-                      request({
-                        task,
-                        status: status as Status,
-                        boardVersion: board.boardVersion,
-                      })
-                    }
-                  >
-                    {t(label)}
-                    <ArrowRight />
-                  </Button>
-                ),
-              )}
+              {active &&
+                valid &&
+                Object.entries(transitions[task.status]).map(
+                  ([status, label], i) => (
+                    <Button
+                      key={status}
+                      size="sm"
+                      variant={i ? "outline" : "default"}
+                      onClick={() =>
+                        request({
+                          task,
+                          status: status as Status,
+                          boardVersion: board.boardVersion,
+                        })
+                      }
+                    >
+                      {t(label)}
+                      <ArrowRight />
+                    </Button>
+                  ),
+                )}
             </div>
+            {task.plannedOwner && (
+              <small>
+                {t("planned")} · {task.plannedOwner}
+              </small>
+            )}
+            {task.status === "TODO" && <small>{t("orderHint")}</small>}
+            {active && (
+              <TaskTools
+                task={task}
+                valid={valid}
+                stage={() => report(true)}
+                edit={() => edit(true)}
+              />
+            )}
+            {stage && (
+              <MoveForm
+                stage
+                move={{
+                  task,
+                  status: task.status,
+                  boardVersion: board.boardVersion,
+                }}
+                close={() => report(false)}
+              />
+            )}
           </>
         )}
         <h3>
@@ -656,7 +827,14 @@ export function QuestDetail({
             {detail.blocks.map((b) => (
               <article key={b.id}>
                 <small>{stamp(b.blockedAt)}</small>
-                <pre>{b.detail}</pre>
+                <pre>
+                  <Links value={b.detail} />
+                </pre>
+                {b.reviewDate && (
+                  <div>
+                    {t("reviewDate")} · {dueDate(b.reviewDate)}
+                  </div>
+                )}
                 {b.blocking.map((x) => " #" + x.blockingTaskId)}
               </article>
             ))}
@@ -669,7 +847,10 @@ export function QuestDetail({
         {detail?.evidence.length ? (
           detail.evidence.map((e) => (
             <article key={e.id}>
-              <small>{stamp(e.completedAt)}</small>
+              <small>
+                {t(e.stage === "implementation" ? "checkpoint" : "finish")} ·{" "}
+                {stamp(e.completedAt)}
+              </small>
               <pre>
                 <Links value={e.summary} />
               </pre>

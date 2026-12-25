@@ -70,6 +70,9 @@ export function categoryLabel(code: string) {
 
 export function historyNote(note: string) {
   switch (note) {
+    case "prioritize_task":
+    case "cancel_task":
+    case "restore_task":
     case "create_tasks":
     case "update_task_details":
     case "set_task_dependencies":
