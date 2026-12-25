@@ -58,6 +58,7 @@ async function enterValue(page: Page, name: string, value: string) {
   await entry.fill(value);
   await entry.press("Enter");
   await expect(entry).toHaveCount(0);
+  await expect(button(page, name)).toBeFocused();
 }
 const card = (page: Page, id: number) =>
   page.locator('[data-task="' + id + '"]');
@@ -923,15 +924,30 @@ test.describe("Selection controls", () => {
     await button(page, "Tomorrow").click();
     await expect(due).not.toContainText("Select a date");
     await enterValue(page, "Due date", "2028-03-04");
+    await expect(page.locator(".taskOptions")).toHaveCount(0);
+    await button(page, "Prerequisites").click();
+    await expect(
+      page.locator(".taskOptions").getByRole("textbox"),
+    ).toBeFocused();
     await page.getByRole("checkbox", { name: /Check field notes/ }).check();
+    await capture(page, ".taskPanel", "task-menu");
+    await page.keyboard.press("Escape");
+    await expect(button(page, "Prerequisites")).toContainText(
+      "Check field notes",
+    );
+    await button(page, "Prerequisites").blur();
+    await page.mouse.move(1, 1);
     await capture(page, ".modal", "task-editor");
     await button(page, "Create").click();
     await expect(page.locator(".ticket")).toHaveCount(4);
     await button(page, "Filter").click();
-    await page.getByRole("button", { name: /^To do/ }).click();
+    await button(page, "Status").click();
+    await page.getByRole("option", { name: /^To do/ }).click();
     await button(page, "Category").click();
     await page.getByRole("option", { name: "Documentation" }).click();
     await expect(page.locator(".ticket")).toHaveCount(2);
+    await page.mouse.move(1, 1);
+    await button(page, "Category").blur();
     await capture(page, ".menuForm", "filters");
     await page.keyboard.press("Escape");
     await page.getByRole("button", { name: /Progress & decisions/ }).click();

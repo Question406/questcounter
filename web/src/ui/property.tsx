@@ -89,6 +89,11 @@ export function Picker({
           collisionPadding={10}
           className={"pickPanel " + panel}
           aria-label={t(label)}
+          onCloseAutoFocus={(e) => {
+            // A quick reopen can mount the next panel before Radix restores focus.
+            if (content.current?.isConnected && content.current !== e.target)
+              e.preventDefault();
+          }}
           onOpenAutoFocus={(e) => {
             if (!focus) return;
             const el = content.current?.querySelector<HTMLElement>(focus);

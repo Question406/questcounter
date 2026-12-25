@@ -91,7 +91,7 @@ function Filters({ board, create }: { board: Board; create: () => void }) {
             align="start"
             sideOffset={7}
             collisionPadding={10}
-            className="menuForm"
+            className="menuForm filterMenu"
             aria-label={t("filter")}
           >
             <div className="row">
@@ -106,37 +106,29 @@ function Filters({ board, create }: { board: Board; create: () => void }) {
                 {t("reset")}
               </button>
             </div>
-            <div
-              className="statusOptions"
-              role="group"
-              aria-label={t("status")}
-            >
-              {controls.status.map((k) => {
-                const Icon = icons[k];
-                return (
-                  <button
-                    type="button"
-                    key={k}
-                    aria-pressed={filter.status === k}
-                    onClick={() =>
-                      set({
-                        filter: {
-                          ...filter,
-                          status: filter.status === k ? "" : k,
-                        },
-                      })
-                    }
-                  >
-                    <Icon className={k} />
-                    {t(k)}
-                    <small>{board.columns[k].length}</small>
-                  </button>
-                );
-              })}
-            </div>
+            <Choice
+              property
+              name="status"
+              icon={<CircleDotDashed />}
+              value={filter.status}
+              onChange={(status) => set({ filter: { ...filter, status } })}
+              options={[
+                { value: "", label: t("all") },
+                ...controls.status.map((k) => {
+                  const Icon = icons[k];
+                  return {
+                    value: k,
+                    label: t(k),
+                    icon: <Icon className={k} />,
+                    detail: String(board.columns[k].length),
+                  };
+                }),
+              ]}
+            />
             {(["category", "owner"] as const).map((k) => (
               <Choice
                 key={k}
+                property
                 name={k}
                 icon={k === "category" ? <Tag /> : <UserRound />}
                 value={filter[k]}

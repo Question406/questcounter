@@ -189,7 +189,7 @@ export function RuleForm({
       >
         <Input
           aria-label={t("title")}
-          className="ruleTitle"
+          className="editorTitle"
           placeholder={t("reminderTitle")}
           autoFocus
           required

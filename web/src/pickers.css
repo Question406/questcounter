@@ -260,6 +260,14 @@
     calc(100vw - 20px)
   );
 }
+.optionPanel.propertyOptions,
+.optionPanel.propertyOptions.wideOptions {
+  width: min(
+    308px,
+    calc(100vw - 20px),
+    var(--radix-popover-content-available-width)
+  );
+}
 .optionPanel.wideOptions {
   width: min(
     max(315px, var(--radix-popover-trigger-width)),
@@ -688,11 +696,11 @@ input.toggleTrack:checked::before {
   width: 16px;
   height: 16px;
 }
-.modal:has(.ruleForm) {
+.modal:has(.ruleForm, .taskForm) {
   width: 496px;
   gap: 11px;
 }
-.modal:has(.ruleForm) [data-slot="dialog-title"] {
+.modal:has(.ruleForm, .taskForm) [data-slot="dialog-title"] {
   color: var(--ui-muted);
   font-weight: 500;
   font-size: 13px;
@@ -702,7 +710,7 @@ input.toggleTrack:checked::before {
 .modal .ruleForm {
   gap: 12px;
 }
-.modal .ruleForm .ruleTitle[data-slot="input"] {
+.modal :is(.ruleForm, .taskForm) .editorTitle[data-slot="input"] {
   font-size: 20px;
   height: 36px;
   font-weight: 580;
@@ -713,7 +721,7 @@ input.toggleTrack:checked::before {
   border-radius: 0;
   caret-color: var(--ui-on);
 }
-.modal .ruleTitle::placeholder {
+.modal .editorTitle::placeholder {
   color: var(--ui-muted);
   opacity: 0.8;
 }
@@ -1166,7 +1174,90 @@ input.toggleTrack:checked::before {
     height: 36px;
   }
 }
-/* Task dependencies and verification */
+/* Task fields and dependencies */
+.modal .taskForm {
+  gap: 9px;
+}
+.modal .taskForm .taskDescription[data-slot="textarea"] {
+  min-height: 54px;
+  max-height: 220px;
+  padding: 0;
+  color: var(--ui-muted);
+  font-size: 14px;
+  line-height: 1.6;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  caret-color: var(--ui-on);
+}
+.modal .taskForm .taskDescription:focus {
+  color: var(--ui-ink);
+}
+.taskForm .properties {
+  margin-bottom: 5px;
+}
+.personProperty input {
+  flex: 1;
+  min-width: 0;
+  outline: none;
+  height: 24px;
+  color: var(--ui-ink);
+}
+.personProperty input::placeholder {
+  color: var(--ui-muted);
+}
+.personProperty button {
+  display: grid;
+  place-items: center;
+  height: 24px;
+}
+.personProperty label {
+  cursor: pointer;
+}
+.personProperty .propertyRow:focus-within {
+  background: var(--ui-soft);
+}
+.personProperty .propertyRow:has(input:focus-visible) {
+  outline: 1px solid var(--ui-on);
+  outline-offset: -1px;
+}
+.taskPanel {
+  width: min(
+    388px,
+    calc(100vw - 20px),
+    var(--radix-popover-content-available-width)
+  );
+  padding: 5px;
+}
+.taskPanel .taskSearch {
+  gap: 4px;
+  padding: 2px 2px 6px;
+  border-bottom: 1px solid var(--ui-line);
+}
+.taskPanel .taskSearch input[data-slot="input"] {
+  height: 32px;
+  border: 0;
+  box-shadow: none;
+  background: none;
+  font-size: 13px;
+  color: var(--ui-ink);
+}
+.taskPanel .taskSearch .controlFace {
+  height: 30px;
+  padding-inline: 7px;
+  gap: 6px;
+  border: none;
+  background: var(--ui-soft);
+}
+.taskPanel .taskSearch .controlFace svg {
+  width: 13px;
+}
+@media (max-width: 540px) {
+  .personProperty .propertyRow input {
+    font-size: 16px;
+  }
+}
+
 .stateDot {
   display: inline-block;
   flex-shrink: 0;
@@ -1177,20 +1268,6 @@ input.toggleTrack:checked::before {
 }
 .taskOptions {
   min-width: 0;
-}
-.taskOptions legend {
-  font-size: 13px;
-  font-weight: 550;
-  margin-bottom: 8px;
-}
-.taskOptions legend span {
-  background: var(--ui-soft);
-  color: var(--ui-muted);
-  border-radius: 8px;
-  padding: 1px 6px;
-  display: inline-block;
-  margin-left: 4px;
-  font-size: 12px;
 }
 .taskSearch .search {
   flex: 1;
@@ -1207,20 +1284,18 @@ input.toggleTrack:checked::before {
 .taskSearch .choiceField {
   max-width: 44%;
 }
-.taskSearch .controlFace {
-  height: 39px;
-}
 .taskOptions .choices {
-  border-radius: 11px;
-  max-height: 146px;
-  padding: 4px;
+  border: 0;
+  border-radius: 6px;
+  max-height: 240px;
+  padding: 0;
   scrollbar-width: thin;
   scroll-padding: 4px;
   overscroll-behavior: contain;
-  margin-top: 9px;
+  margin-top: 4px;
 }
 .taskOptions .choices label {
-  min-height: 40px;
+  min-height: 36px;
   padding: 8px 9px;
   border-radius: 8px;
   font-size: 13px;
@@ -1311,31 +1386,34 @@ input.toggleTrack:checked::before {
 .menuForm button:disabled {
   opacity: 0.5;
 }
-.statusOptions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 7px;
+.menuForm.filterMenu {
+  width: min(314px, calc(100vw - 20px));
+  padding: 6px;
+  gap: 1px;
 }
-.statusOptions button {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  border: 1px solid var(--ui-line);
-  padding: 9px;
-  border-radius: 10px;
-  text-align: left;
+.filterMenu > .row {
+  padding: 5px 9px 8px;
+  margin-bottom: 3px;
+  border-bottom: 1px solid var(--ui-line);
 }
-.statusOptions small {
+.filterMenu > .row b {
+  font-size: 13px;
+  font-weight: 590;
+}
+.filterMenu .propertyRow {
+  --name-width: 103px;
+}
+.filterMenu .toggleRow {
+  padding: 8px 9px 6px;
+  border-top: 1px solid var(--ui-line);
+  margin-top: 4px;
+  min-height: 40px;
+}
+.filterMenu .propertyRow small {
   margin-left: auto;
-  font-variant-numeric: tabular-nums;
 }
-.statusOptions button:hover {
-  background: var(--ui-soft);
-}
-.statusOptions button[aria-pressed="true"] {
-  background: var(--ui-tint);
-  border-color: var(--ui-on);
-  color: var(--ui-on);
+.filterMenu .propertyRow small + .disclose {
+  margin-left: 0;
 }
 .layoutMenu {
   gap: 8px;

@@ -164,7 +164,11 @@ export function Choice({
             {...placement}
             collisionPadding={10}
             aria-label={t(name)}
-            className={"pickPanel optionPanel" + (search ? " wideOptions" : "")}
+            className={
+              "pickPanel optionPanel" +
+              (search ? " wideOptions" : "") +
+              (property ? " propertyOptions" : "")
+            }
             onOpenAutoFocus={(e) => {
               e.preventDefault();
               const root = document.getElementById(list);
@@ -242,15 +246,18 @@ export function PersonInput({
   value,
   onChange,
   people,
+  property = false,
   disabled,
   required,
 }: {
   value: string;
   onChange: (value: string) => void;
   people: string[];
+  property?: boolean;
   disabled?: boolean;
   required?: boolean;
 }) {
+  const placement = usePlacement(property);
   const [open, show] = useState(false);
   const [index, move] = useState(0);
   const [all, showAll] = useState(true);
@@ -269,12 +276,22 @@ export function PersonInput({
     show(true);
   }
   return (
-    <div className="field personPicker">
-      <label htmlFor={list + "-input"}>{t("owner")}</label>
+    <div className={property ? "personProperty" : "field personPicker"}>
+      {!property && <label htmlFor={list + "-input"}>{t("owner")}</label>}
       <Popover.Root open={visible} onOpenChange={show}>
         <Popover.Anchor asChild>
-          <div className="controlFace">
-            <UserRound />
+          <div
+            className={property ? "propertyRow" : "controlFace"}
+            data-state={visible ? "open" : "closed"}
+          >
+            {property ? (
+              <label htmlFor={list + "-input"} className="propertyName">
+                <UserRound />
+                {t("owner")}
+              </label>
+            ) : (
+              <UserRound />
+            )}
             <input
               ref={input}
               autoComplete="off"
@@ -328,17 +345,18 @@ export function PersonInput({
                   else expand();
                 }}
               >
-                <ChevronDown />
+                <ChevronDown className="disclose" />
               </button>
             )}
           </div>
         </Popover.Anchor>
         <Popover.Portal>
           <Popover.Content
-            sideOffset={6}
+            {...placement}
             collisionPadding={10}
-            align="start"
-            className="pickPanel optionPanel"
+            className={
+              "pickPanel optionPanel" + (property ? " propertyOptions" : "")
+            }
             aria-label={t("recentOwners")}
             onOpenAutoFocus={(e) => e.preventDefault()}
             onCloseAutoFocus={(e) => e.preventDefault()}

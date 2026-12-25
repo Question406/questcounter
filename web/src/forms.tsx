@@ -311,91 +311,103 @@ export function TaskForm({
   }
   const form = (
     <form
+      className="taskForm"
       data-unsaved={!same(original, values)}
       onSubmit={(e) => {
         e.preventDefault();
         void save().catch(ignore);
       }}
     >
-      <Field label="title">
-        <Input
-          disabled={current}
-          required
-          maxLength={300}
-          {...field("title")}
-        />
-      </Field>
-      <Field label="description">
-        <Textarea rows={4} {...field("description")} />
-      </Field>
-      {!current && (
-        <div className="pair">
-          <div>
-            {custom ? (
-              <Field label="category">
-                <Input
-                  autoFocus
-                  maxLength={30}
-                  required
-                  {...field("category")}
-                />
-              </Field>
-            ) : (
-              <Choice
-                name="category"
-                icon={<Tag />}
-                value={values.category}
-                options={[
-                  ...Array.from(
-                    new Set([
-                      ...categories,
-                      values.category,
-                      ...tasks.map((i) => i.category),
-                    ]),
-                  ).map((c) => ({ value: c, label: categoryLabel(c) })),
-                  { value: "", label: t("otherCategory"), icon: <Plus /> },
-                ]}
-                onChange={(category) => {
-                  if (!category) useCustom(true);
-                  change({ ...values, category });
-                }}
-              />
-            )}
-            {custom && (
-              <button
-                type="button"
-                className="link"
-                onClick={() => {
-                  useCustom(false);
-                  change({ ...values, category: "OTHER" });
-                }}
-              >
-                {t("reset")}
-              </button>
-            )}
-          </div>
-          <PersonInput
-            value={values.assignee}
-            onChange={(assignee) => change({ ...values, assignee })}
-            disabled={task?.status === "BLOCKED"}
-            people={owners(tasks)}
-          />
-        </div>
-      )}
-      <DateField
-        name="due"
-        value={values.due}
-        onChange={(due) => change({ ...values, due })}
+      <Input
+        className="editorTitle"
+        autoFocus={!task}
+        placeholder={t("title")}
+        aria-label={t("title")}
+        disabled={current}
+        required
+        maxLength={300}
+        {...field("title")}
       />
-      {task && <DueChanges task={task} due={values.due} />}
-      {!current && tasks.length > 0 && (
-        <TaskPicker
-          tasks={tasks}
-          exclude={task?.id}
-          ids={values.prerequisiteTaskIds}
-          set={(ids) => change({ ...values, prerequisiteTaskIds: ids })}
+      <Textarea
+        className="taskDescription"
+        aria-label={t("description")}
+        placeholder={t("description")}
+        rows={2}
+        {...field("description")}
+      />
+      <div className="properties">
+        {!current && (
+          <>
+            <div>
+              {custom ? (
+                <Field label="category">
+                  <Input
+                    autoFocus
+                    maxLength={30}
+                    required
+                    {...field("category")}
+                  />
+                </Field>
+              ) : (
+                <Choice
+                  name="category"
+                  property
+                  icon={<Tag />}
+                  value={values.category}
+                  options={[
+                    ...Array.from(
+                      new Set([
+                        ...categories,
+                        values.category,
+                        ...tasks.map((i) => i.category),
+                      ]),
+                    ).map((c) => ({ value: c, label: categoryLabel(c) })),
+                    { value: "", label: t("otherCategory"), icon: <Plus /> },
+                  ]}
+                  onChange={(category) => {
+                    if (!category) useCustom(true);
+                    change({ ...values, category });
+                  }}
+                />
+              )}
+              {custom && (
+                <button
+                  type="button"
+                  className="link"
+                  onClick={() => {
+                    useCustom(false);
+                    change({ ...values, category: "OTHER" });
+                  }}
+                >
+                  {t("reset")}
+                </button>
+              )}
+            </div>
+            <PersonInput
+              property
+              value={values.assignee}
+              onChange={(assignee) => change({ ...values, assignee })}
+              disabled={task?.status === "BLOCKED"}
+              people={owners(tasks)}
+            />
+          </>
+        )}
+        <DateField
+          property
+          name="due"
+          value={values.due}
+          onChange={(due) => change({ ...values, due })}
         />
-      )}
+        {task && <DueChanges task={task} due={values.due} />}
+        {!current && tasks.length > 0 && (
+          <TaskPicker
+            tasks={tasks}
+            exclude={task?.id}
+            ids={values.prerequisiteTaskIds}
+            set={(ids) => change({ ...values, prerequisiteTaskIds: ids })}
+          />
+        )}
+      </div>
       {stale && task && (
         <Merge
           key={task.version}

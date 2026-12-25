@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { Search, Check, X, Minus, CircleDashed } from "lucide-react";
+import { Search, Check, X, Minus, CircleDashed, GitBranch } from "lucide-react";
+import { Picker, Property } from "./ui/property";
 import { Choice } from "./ui/choices";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -257,17 +258,38 @@ export function Cancelled({ board }: { board: Board }) {
     </>
   ) : null;
 }
-export function TaskPicker({
-  tasks,
-  ids,
-  set,
-  exclude,
-}: {
+type TaskSelection = {
   tasks: Task[];
   ids: number[];
   set: (ids: number[]) => void;
   exclude?: number;
-}) {
+};
+
+export function TaskPicker(props: TaskSelection) {
+  const { tasks, ids } = props;
+  const titles = new Map(tasks.map((t) => [t.id, t.title]));
+  const selected = ids.map((id) => "#" + id + " " + (titles.get(id) ?? ""));
+  return (
+    <Picker
+      label="deps"
+      panel="taskPanel"
+      description={selected.join(", ") || t("noSelection")}
+      trigger={
+        <Property
+          name="deps"
+          icon={<GitBranch />}
+          detail={ids.length > 1 ? "+" + (ids.length - 1) : undefined}
+        >
+          {selected[0] ?? t("noSelection")}
+        </Property>
+      }
+    >
+      {() => <TaskOptions {...props} />}
+    </Picker>
+  );
+}
+
+function TaskOptions({ tasks, ids, set, exclude }: TaskSelection) {
   const [search, find] = useState(""),
     [status, filter] = useState("");
   const loops = new Set([exclude]);
@@ -286,13 +308,14 @@ export function TaskPicker({
   );
   return (
     <fieldset className="taskOptions">
-      <legend>
+      <legend className="sr-only">
         {t("deps")} <span>{ids.length}</span>
       </legend>
       <div className="row taskSearch">
         <div className="search">
           <Search />
           <Input
+            autoComplete="off"
             placeholder={t("taskLookup")}
             aria-label={t("taskLookup")}
             value={search}
