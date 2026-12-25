@@ -166,7 +166,7 @@ func (s *server) handler() http.Handler {
 			if err != nil {
 				failure(w, err)
 			} else {
-				respond(w, 200, runs)
+				respond(w, 200, row{"runs": runs})
 			}
 			return
 		}

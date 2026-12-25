@@ -736,3 +736,79 @@ test("draft editing, custom titles, agenda navigation, corrections and archive",
   await button(page, "恢复项目").click();
   await expect(button(page, "添加记录")).toBeVisible();
 });
+
+test.describe("Reminder editor access and cancellation", () => {
+  test.use({
+    locale: "en-US",
+    colorScheme: "light",
+    timezoneId: "America/Los_Angeles",
+  });
+  test("preview matches the CLI, protects a draft and supports weekly scheduling in both themes", async ({
+    page,
+  }) => {
+    const projectId = call("create_project", { name: "Field observations" }).id;
+    const schedule = {
+      firstAt: "2099-01-07T15:00",
+      frequency: "weekly",
+      weekdays: [1],
+      localTime: "09:00",
+      timezone: "America/Los_Angeles",
+      align: true,
+    };
+    const result = call("preview_rule", { rule: schedule });
+    expect(result.runs.length).toBe(3);
+    await page.goto(url + "/?project=" + projectId + "&view=reminders");
+    await button(page, "New reminder").click();
+    await page
+      .getByLabel("Title", { exact: true })
+      .fill("Review observation logs");
+    await button(page, "Mondays").click();
+    await page.getByLabel("Start date", { exact: true }).fill("2099-01-07");
+    await expect(page.locator(".runPreview time").first()).toContainText(
+      "Jan 12, 2099",
+    );
+    page.once("dialog", (d) => d.dismiss());
+    await page.keyboard.press("Escape");
+    await expect(page.getByLabel("Title", { exact: true })).toHaveValue(
+      "Review observation logs",
+    );
+    await button(page, "Save").click();
+    const rules = () =>
+      JSON.parse(cli("get", "/api/projects/" + projectId + "/reminders")).rules;
+    await expect.poll(() => rules()[0]?.nextAt).toBe(result.runs[0]);
+    await button(page, "Pause").click();
+    await expect(page.locator(".record")).toContainText("Disabled");
+    await button(page, "Resume").click();
+    await expect(page.locator(".record")).toContainText("Enabled");
+    await button(page, "Duplicate").click();
+    await button(page, "Mon–Fri").click();
+    await expect(page.locator(".runPreview time")).toHaveCount(3);
+    await page
+      .getByLabel("Title", { exact: true })
+      .fill("Review new field notes");
+    await page.getByLabel("Title", { exact: true }).blur();
+    if (process.env.TRACKER_SHOTS)
+      await page
+        .getByRole("dialog")
+        .screenshot({
+          path: join(process.env.TRACKER_SHOTS, "reminder-preview.png"),
+          animations: "disabled",
+        });
+    page.once("dialog", (d) => d.accept());
+    await page.keyboard.press("Escape");
+    await button(page, "Dark theme").click();
+    await page.setViewportSize({ width: 375, height: 740 });
+    await button(page, "New reminder").click();
+    await button(page, "In 15 min").click();
+    await expect(page.locator(".runPreview time")).toHaveCount(1);
+    const form = page.getByRole("dialog");
+    expect(
+      await form.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+    ).toBeTruthy();
+    await expect(button(page, "Save")).toBeInViewport();
+    page.once("dialog", (d) => d.accept());
+    await page.keyboard.press("Escape");
+    await expect(form).toHaveCount(0);
+    expect(rules().length).toBe(1);
+  });
+});

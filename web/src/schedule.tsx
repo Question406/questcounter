@@ -83,9 +83,9 @@ function Preview({
         const out = await response.json();
         if (abort.signal.aborted) return;
         if (!response.ok) throw new Error(out.error);
-        set(out);
-        update(out.length > 0);
-        if (!out.length) fail(t("past"));
+        set(out.runs);
+        update(out.runs.length > 0);
+        if (!out.runs.length) fail(t("past"));
       } catch (e) {
         if (!abort.signal.aborted) fail(errorText((e as Error).message));
       }
