@@ -99,11 +99,11 @@ export function TimeField({
     >
       <Popover.Anchor asChild>
         <div className="controlFace clockFace" data-open={open}>
-          <Clock3 />
           <input
             ref={input}
             required
             type="text"
+            inputMode="numeric"
             maxLength={5}
             aria-label={t(name)}
             value={text ?? value}
@@ -141,6 +141,7 @@ export function TimeField({
             }}
           />
           <Popover.Trigger type="button" aria-label={t("clock")}>
+            <Clock3 />
             <ChevronDown className="disclose" />
           </Popover.Trigger>
         </div>

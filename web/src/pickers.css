@@ -469,7 +469,7 @@ input.toggleTrack:checked::before {
   font-weight: 470;
 }
 .dayGrid .adjacent {
-  color: color-mix(in srgb, var(--ui-muted) 68%, transparent);
+  color: color-mix(in srgb, var(--ui-muted) 85%, transparent);
 }
 .dayGrid [aria-current] {
   color: var(--ui-on);
@@ -770,8 +770,15 @@ input.toggleTrack:checked::before {
 }
 .clockFace {
   width: 137px;
-  gap: 8px;
   height: 42px;
+  position: relative;
+  padding-left: 33px;
+  gap: 4px;
+}
+.clockFace button svg:first-child {
+  position: absolute;
+  left: 10px;
+  top: 12px;
 }
 .clockFace input {
   font-size: 19px;
@@ -1417,5 +1424,15 @@ input.toggleTrack:checked::before {
 @media (max-width: 360px) {
   .choicesBar button svg {
     display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .controlFace,
+  .controlFace .disclose,
+  .toggleTrack::before,
+  .segments button,
+  .scheduleShortcuts button {
+    transition: none;
   }
 }
