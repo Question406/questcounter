@@ -40,18 +40,22 @@ TRACKER_LANG=zh-CN ./board overview
 
 ## Project and task workflow
 
-- **Project overview.** Each row shows a project's goal, latest published progress and completion counts. Record the deliverable, acceptance criteria and key links in the description. Use tasks such as M1 and M2 for milestones, with an owner, category, due date and prerequisites.
-- **Board.** Search by title or task number. Filter by status, category or assignee. Use Display to set the column width, card density and visible fields. Select a card for prerequisites, dependents, history and verification results. Copy a link such as `/?project=1&task=2`. The `taskId` alias also works. Closing the detail panel preserves filters and scroll position.
-- **Ordering.** Drag a card or focus it and press Space to pick it up. Use the arrow keys to move it, Space to drop it or Escape to cancel. Empty columns accept drops. Ordering uses `position` and the IDs of visible neighbors. Hidden tasks keep their relative order. Without an anchor, a card goes to the end. Automated claims use `sortOrder`, then ID, among eligible tasks in the requested category.
-- **Progress and decisions.** Save a draft from a template and publish it after review. For progress entries, use `CONVENTION` with the title `Project progress · YYYY-MM-DD` or its localized equivalent. The overview selects the latest published entry by the date in its title, then by ID. Decisions can reference a source task.
-- **Concurrent edits.** Both clients use `POST /api/call/<operation>`. Moves validate the task version and `boardVersion` in a single transaction. Conflicts return HTTP 409. Zustand rolls back optimistic updates. SSE notifications, reconnection and returning to a tab refresh the snapshot. On a conflict, review the latest values and choose whether to keep your draft. Reloading or closing a page discards unsaved form text.
+- **Project overview.** Select a status count or use **Deadlines and follow-ups** to find overdue tasks, the next seven calendar days, review dates, work blocking other tasks, or tasks without deadlines. Open an item to see its task or note. Each row shows a project's goal, latest published progress and completion counts. Record the deliverable, acceptance criteria and key links in the description. Use tasks such as M1 and M2 for milestones, with an owner, category, due date and prerequisites.
+- **Board.** Search by title or task number. Turn on **Include descriptions** in Filters to search task descriptions. The board shows hidden counts and offers a direct link after creation. Filter by status, category or assignee. Use Display to set the column width, card density and visible fields. Select a card for prerequisites, dependents, history and verification results. Copy a link such as `/?project=1&task=2`. The `taskId` alias also works. Closing the detail panel preserves filters and scroll position.
+- **Ordering.** Drag a card or focus it and press Space to pick it up. Use the arrow keys to move it, Space to drop it or Escape to cancel. Empty columns accept drops. Ordering uses `position` and the IDs of visible neighbors. Hidden tasks keep their relative order. Without an anchor, a card goes to the end. Automated claims use `sortOrder`, then ID, among eligible tasks in the requested category. They skip tasks assigned to someone else. Use **Move to front of claim queue** in the task panel to change priority. The "Next to claim" label respects the planned assignee and unfinished prerequisites.
+- **Progress and decisions.** Save a draft from a template and publish it after review. Set a progress date independently of the title. For CLI entries, send `kind: "CONVENTION"` and `progressDate` as YYYY-MM-DD. The overview picks the latest published progress date, then the largest entry ID. Drafts support editing and discarding. When you publish a correction, the original remains available in history. An unchanged template cannot be published.
+- **Concurrent edits.** Both clients use `POST /api/call/<operation>`. Moves validate the task version and `boardVersion` in a single transaction. Conflicts return HTTP 409. Zustand rolls back optimistic updates. SSE notifications, reconnection and returning to a tab refresh the snapshot. Merge independent field changes and review conflicting values before saving. Unsaved forms ask before discarding edits. The browser retries a lost creation response with the same request ID. API callers can set a distinct `requestId` per intended creation of a project, task batch, entry or rule and reuse that ID only for identical retries.
 
 | State | Available actions |
 | --- | --- |
-| `TODO` | Edit details and prerequisites. Claim with an assignee once all prerequisites are done. |
-| `IN_PROGRESS` | Report intermediate evidence, record a blocker, return to the backlog or complete with verification results. |
+| `TODO` | Edit details and prerequisites. Cancel or restore a task after detaching downstream dependencies. Claim with an assignee once all prerequisites are done. |
+| `IN_PROGRESS` | The claiming client can edit the description and deadline, report intermediate evidence, record a blocker, return to the backlog or complete with verification results. |
 | `BLOCKED` | Edit details, resume or return to the backlog. The block history remains available. |
 | `DONE` | Claim again after resolving any dependent tasks that have already left the backlog. |
+
+Use **Edit project → Archive project** to preserve a project in read-only form. Archiving pauses its rules and cancels pending deliveries. Open it from All projects to restore it. Resume each reminder explicitly.
+
+The task panel checks whether this browser holds the claim. Use **Transfer claim here** after confirming the handoff with the previous owner. A reason and the current task version are required. The old credential becomes invalid and the task keeps its status, evidence and history.
 
 When a claim succeeds, the CLI stores its credential under `TRACKER_DATA/claims`, scoped to the service URL. The browser stores claims per origin. The database stores a digest. If you lose access to the client that claimed a task, check its current status and owner first. Use `./board call reset_task_claim '{"taskId":1,"note":"Handed over to a new client"}'` to return it to the backlog before claiming it again.
 
@@ -68,7 +72,7 @@ Run `./board tools` to list operations or `./board tools <name>` to inspect para
 ./board call report_implementation '{"taskId":1,"summary":"Smoke test passed","verificationResults":[{"name":"smoke","result":"PASSED"}]}'
 ./board get /api/projects/1/tasks/1
 ./board call complete_task '{"taskId":1,"expectedVersion":3,"summary":"Baseline reproduced","verificationResults":[{"name":"Full suite","result":"PASSED"}],"commitRef":"https://example.org/run/1"}'
-./board call submit_knowledge_draft '{"projectId":1,"kind":"CONVENTION","title":"Project progress · 2027-01-03","content":"Stage · Writing\nMilestone · M1\nEvidence · Task #1 accepted\nNext step · Review failed samples\nNext review · 2027-01-06","sourceTaskId":1}'
+./board call submit_knowledge_draft '{"projectId":1,"kind":"CONVENTION","title":"Baseline review","progressDate":"2027-01-03","reviewDate":"2027-01-06","content":"Stage · Writing\nMilestone · M1\nEvidence · Task #1 accepted\nNext step · Review failed samples\nNext review · 2027-01-06","sourceTaskId":1}'
 ./board call review_knowledge '{"projectId":1,"knowledgeId":1,"expectedRevision":1,"status":"ACTIVE"}'
 ./board overview
 ```
@@ -118,16 +122,33 @@ export TRACKER_URL="https://tracker.example.net"
 
 ## Reminder scheduling and delivery
 
-In Reminders, enter a title, first local run time, IANA time zone, enabled state and delivery targets. The first run is independent of the recurrence. Repeat every N calendar days at a wall-clock time or select weekdays, with Sunday numbered 0. Recurrences skip missing local times during daylight saving changes and run once for a repeated wall-clock time. Disabling a rule pauses its pending retries too.
+Use a shortcut such as **In 15 min**, **Tomorrow at 9**, **Mon–Fri** or **Mondays**. Pick a start date, time, daily interval or specific weekdays. The editor previews up to three runs using the server's scheduler. If the selected zone differs from the browser's zone, both times are shown.
 
-The bell opens the inbox, where reminders can be marked as read. For webhooks, enter one URL per line, up to ten. Allow the hosts on the server, for example with `TRACKER_WEBHOOK_HOSTS=hooks.example.net`, and restart. The editor masks paths and query strings. Keep the placeholder lines to reuse configured targets.
+![English reminder editor showing weekdays, time choices, three upcoming runs and the inbox destination](docs/reminder-preview.png)
+
+The start date is the earliest eligible calendar day. Choose **Use a different first run** for an explicit exception. Existing exceptions survive the upgrade. Recurrences skip nonexistent local times and fire once for a repeated wall-clock time. Editing a schedule or resuming a rule schedules future occurrences. A server restart still catches up the latest missed event.
+
+For a deadline reminder, open a dated task and choose **New reminder**. Select the number of calendar days before its deadline, with zero for the due date. Moving the deadline updates the reminder. Clearing the date, cancelling or completing the task suspends it. Reopening offers a choice to restore eligible reminders.
+
+### Notification channels
+
+- **Inbox** works without external configuration. Open the bell to read messages, snooze one for 15 minutes, mark all read, or revisit read messages. These are in-app messages.
+- **Webhooks** require an explicit server allowlist. Set `TRACKER_WEBHOOK_HOSTS=hooks.example.net` on the server and restart it. Use **Reminders → Channel settings** to name a destination, enter its HTTPS URL once, review linked rules, and optionally send a test message. Other projects can reuse the channel. The URL path and query stay on the server.
+- **Project defaults** apply to new reminders. Each reminder stores its own selection of up to ten external channels and an optional inbox target. Changing defaults leaves previous recipients unchanged. Rotating or disabling a destination cancels queued attempts to the old address. An HTTP request already in progress can still finish.
+- **Delivery history** supports filtering by rule and failed attempts. Pause, resume, duplicate or archive rules from the list. Retry pending failures immediately or cancel further attempts. Archiving cancels outstanding retries and keeps history.
+
+### Scheduling with the CLI
+
+Use `align: true` for the first occurrence matching the chosen pattern. For an independent first occurrence, omit `align` and set `futureOnly: true` to avoid a catch-up send on creation. Weekday numbers start at zero on Sunday. The preview returns Unix seconds.
 
 ```sh
-./board call save_rule '{"projectId":1,"enabled":true,"rule":{"title":"Review the evaluation","firstAt":"2027-01-04T09:30","frequency":"weekly","localTime":"09:30","weekdays":[1,4],"timezone":"Asia/Shanghai","board":true,"webhooks":[]}}'
+./board get /api/channels
+./board call preview_rule '{"rule":{"firstAt":"2027-01-04T09:30","frequency":"weekly","localTime":"09:30","weekdays":[1,4],"timezone":"Asia/Shanghai","align":true}}'
+./board call save_rule '{"projectId":1,"enabled":true,"rule":{"title":"Review the evaluation","align":true,"firstAt":"2027-01-04T09:30","frequency":"weekly","localTime":"09:30","weekdays":[1,4],"timezone":"Asia/Shanghai","board":true,"channelIds":[]}}'
 ./board get /api/projects/1/reminders
 ```
 
-The scheduler checks for due rules every second. A transaction records each unique `(event_id,target)` and the next run before delivery. On restart, only the latest missed occurrence is queued. Older, unattempted targets are marked skipped. Failed deliveries retry with exponential backoff from five seconds to one hour. Requests time out after six seconds, follow no redirects and require a 2xx response. The UI shows upcoming triggers and the latest 200 delivery records.
+The scheduler checks for due rules every second. A transaction records each unique `(event_id,target)` and the next run before delivery. On restart, only the latest missed occurrence is queued. Older, unattempted targets are marked skipped. Failed deliveries retry with exponential backoff from five seconds to one hour. Requests time out after six seconds, follow no redirects and require a 2xx response. The UI shows upcoming triggers and the latest 200 delivery records plus older outstanding attempts.
 
 Each webhook POST sends JSON with `eventId`, `projectId`, `ruleId`, `title` and `due` in Unix seconds. The `Idempotency-Key` header carries the same event ID. Delivery is at least once. If the process stops after the receiver accepts a request but before the result is recorded, the receiver may see the same event again. Deduplicate by event ID before forwarding to Slack or a calendar.
 
@@ -154,6 +175,8 @@ done
 ```
 
 ## SQLite backup and recovery
+
+Version 1.2.0 upgrades SQLite through schema version 5 in a single transaction on first service start. Take a consistent backup and keep the previous executable before upgrading. Rehearse on an isolated copy with the scheduler paused. Verify counts, claims, links, evidence and next runs. To roll back, stop the new service and restore the matching pre-upgrade database with its previous executable. Reconcile any writes accepted after the upgrade first.
 
 Run `backup` on the database host. The command reads local files even when `TRACKER_URL` points elsewhere. It uses SQLite `VACUUM INTO` to include committed WAL data. Backup and restore check integrity and foreign keys and refuse to overwrite an existing destination. The target filesystem must support hard links within the same directory.
 
@@ -185,7 +208,7 @@ export TRACKER_DATA="$HOME/questcounter-restored"
 
 `QuestBoard` renders tasks, `QuestDetail` shows the detail panel and `QuestLog` displays history. The name refers to the quest counter in *Monster Hunter*. Select the sidebar logo to read the story. The board uses a moss-green emblem, violet corners on active tasks and a camp illustration. See [artwork and attribution](NOTICE.md).
 
-QuestCounter is a single-user service with a CLI. Scope excludes a full MCP server, role-based permissions, repository browsing and scanning, and workflow design. In-process reminders are delivered sequentially and suit a small number of personal rules.
+QuestCounter is a single-user service with a CLI. Scope excludes a full MCP server, role-based permissions, repository browsing and scanning, and workflow design. A dedicated worker sends webhooks sequentially while the independent inbox scheduler continues processing.
 
 ```sh
 make build

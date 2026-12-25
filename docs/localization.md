@@ -26,9 +26,9 @@ The browser imports the JSON files through [strings.ts](../web/src/strings.ts). 
 
 ## Progress titles and stored records
 
-The new-entry form uses `progressPrefix` and a local ISO date for the title. The database query recognizes the English and both Chinese prefixes, orders published `CONVENTION` entries by the date in their title and uses the larger ID to break ties. Drafts and decisions do not enter the progress summary.
+The new-entry form uses `progressPrefix` and a local ISO date for the title. The editor stores a separate `progressDate` for each progress entry. The overview orders published `CONVENTION` entries by this date, then ID. Upgrades and undated CLI submissions can infer the date from the original English and Chinese title formats. Drafts and decisions do not enter the progress summary.
 
-The prefixes appear in persisted data. If a prefix changes, keep the old form in [the query](../db.go) and extend [the mixed-language tests](../locale_test.go). Changing the display language does not rewrite existing entries.
+The prefixes appear in persisted data. If a prefix changes, keep the old form in [the date parser](../progress.go) and extend [the mixed-language tests](../locale_test.go). Changing the display language does not rewrite existing entries.
 
 ## Appearance settings
 

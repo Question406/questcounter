@@ -1,5 +1,19 @@
 # QuestCounter validation and resource measurements
 
+## Version 1.2.0 workflows and SQLite upgrade
+
+The December 2026 release was built with Go 1.26.12 and the production TypeScript and Vite build. All application tests used isolated storage. Webhook tests targeted loopback receivers.
+
+| Check | Observed result |
+| --- | --- |
+| `go test -race -count=1 -v ./...` | All 22 tests passed. Coverage includes rolling back a failed upgrade, replaying creates, old and removed destinations, pausing during dispatch, inbox snoozes, recurrence previews, task handoffs, deadline changes, corrections and upgrades. |
+| `go vet ./...` and `go mod verify` | Both passed. |
+| `cd web && npm test` | All 14 Chrome scenarios passed. Tests include a lost creation response, concurrent edits, cross-device claims, weekly scheduling, channel defaults, draft protection, archive and restore, narrow viewports, languages and both themes. |
+| `python3 scripts/restart_test.py` | A local receiver returned HTTP 503 and then HTTP 204 on retry. The event ID stayed the same across recovery. |
+| Upgrade rehearsal | The Linux amd64 executable matched its transfer checksum. An isolated, paused instance upgraded a restored schema 1 backup to schema 5. The original columns in all 12 tables matched, comparing reminder settings and resolved targets separately. SQLite integrity, foreign keys and API counts passed. |
+
+[Reminder editor and upcoming runs](docs/reminder-preview.png)
+
 ## Language packs and theme controls
 
 Verification on 2026-12-24 used an isolated checkout, synthetic records and separate data directories. The production web build passed TypeScript and Vite checks with Go 1.26.12, Node.js 26.15.1 and npm 11.21.3 available.
