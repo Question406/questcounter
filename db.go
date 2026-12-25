@@ -161,13 +161,7 @@ func (q query) projects() []row {
 		p["counts"] = counts
 		p["total"] = total
 		p["hasBlocked"] = counts["BLOCKED"] > 0
-		// The prefixes are persisted in user titles. Keep old titles readable
-		// and compare the date component, independent of language and ID order.
-		notes := q.rows(`SELECT * FROM project_knowledge
-            WHERE project_id=? AND status='ACTIVE' AND kind='CONVENTION'
-            AND (title LIKE 'Project progress · %' OR title LIKE '项目进展 · %' OR title LIKE '專案進展 · %')
-            AND date(substr(title, instr(title, ' · ') + 3, 10)) IS NOT NULL
-            ORDER BY substr(title, instr(title, ' · ') + 3, 10) DESC, id DESC LIMIT 1`, p["id"])
+		notes := q.rows("SELECT * FROM project_knowledge WHERE project_id=? AND status='ACTIVE' AND kind='CONVENTION' AND progress_date<>'' ORDER BY progress_date DESC,id DESC LIMIT 1", p["id"])
 		if len(notes) > 0 {
 			p["latest"] = notes[0]
 		}

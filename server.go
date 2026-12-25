@@ -208,6 +208,10 @@ func (s *server) read(q query, r *http.Request) any {
 	case "/api/snapshot":
 		out := row{"projects": q.projects(), "paused": s.paused,
 			"inbox": q.inbox(false), "seen": q.inbox(true)}
+		if opts.Get("project") == "" {
+			out["agenda"] = q.agenda()
+			out["reviews"] = q.rows("SELECT k.id,k.title,k.review_date,k.project_id FROM project_knowledge k JOIN project p ON p.id=k.project_id WHERE k.status='ACTIVE' AND p.status='ACTIVE' AND k.review_date<>''")
+		}
 		if opts.Get("project") != "" {
 			pid := number(opts.Get("project"))
 			out["board"] = q.board(pid)

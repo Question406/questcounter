@@ -77,6 +77,8 @@ func ingest(db *sql.DB, input io.Reader) (any, error) {
 		require(q.number("SELECT count(*) FROM project_knowledge k JOIN task t ON k.source_task_id=t.id WHERE k.project_id<>t.project_id") == 0, 422, "cross-project knowledge")
 		require(q.number("SELECT count(*) FROM task t JOIN task_block_event b ON t.current_block_event_id=b.id WHERE t.id<>b.task_id") == 0, 422, "invalid block")
 		require(len(q.rows("PRAGMA foreign_key_check")) == 0, 422, "foreign key mismatch")
+		q.backfill()
+		q.exec("UPDATE task SET planned_owner=coalesce(assignee,'') WHERE status='TODO'")
 		return stats
 	})
 }

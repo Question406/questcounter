@@ -16,6 +16,8 @@ type taskInput struct {
 }
 type verification struct{ Name, Result, Detail string }
 type args struct {
+	ProgressDate                                                                   string
+	Supersedes                                                                     *int64
 	RestoreRules                                                                   bool
 	TaskVersion                                                                    *int64
 	ReviewDate                                                                     string
@@ -58,7 +60,9 @@ var operations = map[string]string{
 	"block_task":             "taskId, reasonType, detail, blockingTaskIds?, expectedVersion?",
 	"report_implementation":  "taskId, summary, verificationResults: [{name,result,detail?}], changedFiles?, commitRef?, expectedVersion?",
 	"complete_task":          "taskId, summary, verificationResults: [{name,result,detail?}], changedFiles?, commitRef?, expectedVersion?",
-	"submit_knowledge_draft": "projectName or projectId, kind, title, content, tags?, sourceTaskId?, sourceCommit?, createdBy?",
+	"project_state":          "projectId, version, status: ACTIVE or ARCHIVED",
+	"update_draft":           "projectId, knowledgeId, expectedRevision, kind, title, content, progressDate?, reviewDate?, sourceTaskId?, supersedes?",
+	"submit_knowledge_draft": "projectName or projectId, kind, title, content, progressDate?, reviewDate?, supersedes?, tags?, sourceTaskId?, sourceCommit?, createdBy?",
 	"review_knowledge":       "projectName or projectId, knowledgeId, expectedRevision, status: ACTIVE or DEPRECATED",
 	"save_rule":              "projectId, ruleId? + version?, enabled, rule: {title,firstAt,frequency,interval,weekdays,localTime,timezone,align,board,channelIds?,webhooks?}",
 	"save_channel":           "name, url?, enabled, channelId? + version?",
@@ -100,6 +104,8 @@ func (q query) execute(op string, a args, localHooks bool) row {
 	_, ok := operations[op]
 	require(ok, 404, "tool")
 	switch op {
+	case "project_state":
+		return q.projectState(a)
 	case "save_channel":
 		return q.saveChannel(a, localHooks)
 	case "read_all":
@@ -171,20 +177,38 @@ func (q query) execute(op string, a args, localHooks bool) row {
 		}
 		q.bump(pid)
 		return row{"ids": ids}
-	case "submit_knowledge_draft":
+	case "submit_knowledge_draft", "update_draft":
 		require(slices.Contains([]string{"DECISION", "CONVENTION", "PITFALL", "TROUBLESHOOTING"}, a.Kind), 422, "kind")
 		if a.SourceTaskID != nil {
 			q.one("SELECT id FROM task WHERE project_id=? AND id=?", pid, *a.SourceTaskID)
+		}
+		if op == "update_draft" {
+			n := q.one("SELECT revision FROM project_knowledge WHERE project_id=? AND id=? AND status='DRAFT'", pid, a.KnowledgeID)
+			version(&a.ExpectedRevision, n.num("revision"))
+			q.exec("UPDATE project_knowledge SET kind=?,title=?,content=?,source_task_id=?,revision=revision+1 WHERE id=?", a.Kind, text(a.Title, 200), text(a.Content, 80000), a.SourceTaskID, a.KnowledgeID)
+			q.progressFields(pid, a.KnowledgeID, a)
+			return q.one("SELECT * FROM project_knowledge WHERE id=?", a.KnowledgeID)
 		}
 		if a.CreatedBy == "" {
 			a.CreatedBy = "owner"
 		}
 		id := q.exec("INSERT INTO project_knowledge(project_id,kind,title,content,tags,source_task_id,source_commit,created_by,created_at) VALUES(?,?,?,?,?,?,?,?,?)", pid, a.Kind, text(a.Title, 200), text(a.Content, 80000), strings.Join(a.Tags, ","), a.SourceTaskID, a.SourceCommit, a.CreatedBy, now())
+		q.progressFields(pid, id, a)
 		return q.one("SELECT * FROM project_knowledge WHERE id=?", id)
 	case "review_knowledge":
 		k := q.one("SELECT * FROM project_knowledge WHERE id=? AND project_id=?", a.KnowledgeID, pid)
 		version(&a.ExpectedRevision, k.num("revision"))
 		require(a.Status == "ACTIVE" && k["status"] == "DRAFT" || a.Status == "DEPRECATED" && k["status"] != "DEPRECATED", 422, "transition")
+		if a.Status == "ACTIVE" {
+			require(!originalTemplate(k.str("content")), 422, "emptyTemplate")
+			if k["supersedes"] != nil {
+				res, err := q.Exec("UPDATE project_knowledge SET status='DEPRECATED',revision=revision+1 WHERE id=? AND project_id=? AND status='ACTIVE'", k["supersedes"], pid)
+				check(err)
+				n, err := res.RowsAffected()
+				check(err)
+				require(n == 1, 409, "conflict")
+			}
+		}
 		q.exec("UPDATE project_knowledge SET status=?,revision=revision+1 WHERE id=?", a.Status, a.KnowledgeID)
 		return q.one("SELECT * FROM project_knowledge WHERE id=?", a.KnowledgeID)
 	case "save_rule":
