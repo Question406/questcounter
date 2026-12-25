@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import {
   CalendarDays,
   ChevronLeft,
@@ -51,15 +51,22 @@ export function Calendar({ value, onChange, today, marks = [] }: Dates) {
   const offset = (day(first).getUTCDay() + 6) % 7;
   const names = weekdays();
 
+  const focusDay = useRef(false);
+  useLayoutEffect(() => {
+    if (valid(value)) set(value);
+  }, [value]);
+  useLayoutEffect(() => {
+    if (!focusDay.current) return;
+    focusDay.current = false;
+    root.current
+      ?.querySelector<HTMLButtonElement>('[tabindex="0"]')
+      ?.focus({ preventScroll: true });
+  }, [cursor]);
+
   function jump(date: string, focus = false) {
-    if (!date) return;
+    if (!date || date === cursor) return;
+    focusDay.current = focus;
     set(date);
-    if (focus)
-      requestAnimationFrame(() =>
-        root.current
-          ?.querySelector<HTMLButtonElement>('[tabindex="0"]')
-          ?.focus({ preventScroll: true }),
-      );
   }
   function key(e: React.KeyboardEvent, d: string) {
     const weekday = (day(d).getUTCDay() + 6) % 7;
@@ -172,7 +179,12 @@ export function DateField({
   const [open, show] = useState(false);
   const [raw, write] = useState<string>();
   const input = useRef<HTMLInputElement>(null);
-  const invalid = raw !== undefined && raw !== "" && !valid(raw);
+  const invalid =
+    raw !== undefined && (!!required || raw !== "") && !valid(raw);
+  useLayoutEffect(() => {
+    write(undefined);
+    input.current?.setCustomValidity("");
+  }, [value]);
   function change(d: string) {
     write(undefined);
     input.current?.setCustomValidity("");
@@ -180,13 +192,7 @@ export function DateField({
     show(false);
   }
   const calendar = (
-    <Calendar
-      key={value}
-      value={value}
-      today={base}
-      onChange={change}
-      marks={marks}
-    />
+    <Calendar value={value} today={base} onChange={change} marks={marks} />
   );
   return (
     <div className={inline ? "inlineDate" : "field dateField"}>
@@ -227,14 +233,14 @@ export function DateField({
                 }
               }}
               onBlur={() => {
-                if (!invalid && (raw !== "" || !required)) write(undefined);
+                if (!invalid) write(undefined);
               }}
               onChange={(e) => {
                 const text = e.target.value;
                 write(text);
-                const ok = !text || valid(text);
+                const ok = (!text && !required) || valid(text);
                 e.target.setCustomValidity(ok ? "" : t("invalidDate"));
-                if (ok && (text || !required)) onChange(text);
+                if (ok) onChange(text);
               }}
             />
             {inline ? (

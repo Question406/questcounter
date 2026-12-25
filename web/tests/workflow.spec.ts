@@ -815,3 +815,167 @@ test.describe("Reminder editor access and cancellation", () => {
     expect(rules().length).toBe(1);
   });
 });
+
+test.describe("Selection controls", () => {
+  test.use({
+    locale: "en-US",
+    colorScheme: "light",
+    timezoneId: "America/Los_Angeles",
+  });
+  async function capture(page: Page, selector: string, name: string) {
+    if (process.env.TRACKER_SHOTS)
+      await page.locator(selector).screenshot({
+        path: join(process.env.TRACKER_SHOTS, name + ".png"),
+        animations: "disabled",
+      });
+  }
+  test("keyboard calendar, recent owners, category menu and source search", async ({
+    page,
+  }) => {
+    const projectId = call("create_project", { name: "Field survey" }).id;
+    call("create_tasks", {
+      projectId,
+      tasks: [
+        { title: "Check field notes", assignee: "Mia", category: "TEST" },
+        { title: "Validate observations", assignee: "Alex", category: "DOC" },
+        { title: "Confirm the survey route", assignee: "Sam" },
+      ],
+    });
+    await open(page, projectId);
+    await button(page, "New task").click();
+    await page
+      .getByLabel("Title", { exact: true })
+      .fill("Publish the survey report");
+    await page
+      .getByLabel("Description", { exact: true })
+      .fill("Include annotated maps and a table of verified observations.");
+    await button(page, "Category").click();
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Enter");
+    await expect(button(page, "Category")).toContainText("Testing");
+    await button(page, "Category").click();
+    await page.getByRole("option", { name: "Documentation" }).click();
+    const owner = page.getByLabel("Assignee", { exact: true });
+    await owner.click();
+    await page.getByRole("option", { name: /Mia/ }).click();
+    await expect(owner).toHaveValue("Mia");
+    const due = page.getByLabel("Due date", { exact: true });
+    await due.fill("2028-02-28");
+    await due.press("ArrowDown");
+    await expect(page.locator(".dayGrid [aria-pressed=true]")).toBeFocused();
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("Enter");
+    await expect(due).toHaveValue("2028-02-29");
+    await button(page, "Clear date").click();
+    await expect(due).toHaveValue("");
+    await due.click();
+    await button(page, "Tomorrow").click();
+    await expect(due).toHaveValue(/^\d{4}-\d{2}-\d{2}$/);
+    await due.fill("2028-03-04");
+    await page.getByRole("checkbox", { name: /Check field notes/ }).check();
+    await capture(page, ".modal", "task-editor");
+    await button(page, "Create").click();
+    await expect(page.locator(".ticket")).toHaveCount(4);
+    await button(page, "Filter").click();
+    await page.getByRole("button", { name: /^To do/ }).click();
+    await button(page, "Category").click();
+    await page.getByRole("option", { name: "Documentation" }).click();
+    await expect(page.locator(".ticket")).toHaveCount(2);
+    await capture(page, ".menuForm", "filters");
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: /Progress & decisions/ }).click();
+    await button(page, "New entry").click();
+    await button(page, "Source task").click();
+    await page.getByRole("combobox", { name: /task/i }).fill("survey route");
+    await page.keyboard.press("Enter");
+    await expect(button(page, "Source task")).toContainText(
+      "Confirm the survey route",
+    );
+    await page.setViewportSize({ width: 320, height: 640 });
+    await button(page, "Category").click();
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".modal")).toHaveCount(1);
+    await expect(page.locator(".pickPanel")).toHaveCount(0);
+    expect(
+      await page
+        .locator(".modal")
+        .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+    ).toBeTruthy();
+  });
+  test("time columns, zone search, exception, switches and live preview", async ({
+    page,
+  }) => {
+    const projectId = call("create_project", {
+      name: "Observation reports",
+    }).id;
+    await page.goto(url + "/?project=" + projectId + "&view=reminders");
+    await button(page, "New reminder").click();
+    await page
+      .getByLabel("Title", { exact: true })
+      .fill("Review the weekly field notes");
+    await button(page, "Mon–Fri").click();
+    await page.getByLabel("Start date").fill("2028-03-06");
+    await expect(page.locator(".runPreview time").first()).toContainText(
+      "Mar 6, 2028",
+    );
+    await expect(page.locator(".dayGrid [data-mark=true]")).toHaveCount(3);
+    await button(page, "Choose time").click();
+    const unit = (name: string) =>
+      page.getByRole("listbox", { name, exact: true });
+    await unit("Hour").getByRole("option", { name: "10", exact: true }).click();
+    await unit("Minute")
+      .getByRole("option", { name: "30", exact: true })
+      .click();
+    await capture(page, ".clockPanel", "clock");
+    await page.getByRole("button", { name: /Set time/ }).click();
+    await expect(page.getByLabel("Time", { exact: true })).toHaveValue("10:30");
+    await button(page, "Time zone").click();
+    const search = page.getByRole("combobox", {
+      name: "Search cities or UTC offsets",
+    });
+    await search.fill("Tokyo");
+    await page.keyboard.press("Enter");
+    await expect(button(page, "Time zone")).toContainText("Tokyo");
+    await expect(page.locator(".previewDates small")).toHaveCount(3);
+    const exception = page.getByRole("switch", { name: /different first run/ });
+    await exception.check();
+    await page.getByLabel("First run time", { exact: true }).fill("13:15");
+    await expect(page.locator(".runPreview time").first()).toContainText(
+      "13:15",
+    );
+    await button(page, "Time zone").click();
+    await search.fill("UTC+9");
+    await expect(page.getByRole("option", { name: /Tokyo/ })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".modal")).toHaveCount(1);
+    await button(page, "Save").click();
+    await expect(page.locator(".modal")).toHaveCount(0);
+    const saved = JSON.parse(
+      cli("get", "/api/projects/" + projectId + "/reminders"),
+    ).rules[0].spec;
+    expect([saved.localTime, saved.firstAt, saved.timezone]).toEqual([
+      "10:30",
+      "2028-03-06T13:15",
+      "Asia/Tokyo",
+    ]);
+    await button(page, "Dark theme").click();
+    await button(page, "Edit").click();
+    await expect(exception).toBeChecked();
+    await exception.uncheck();
+    await expect(page.locator(".runPreview time").first()).toContainText(
+      "10:30",
+    );
+    await capture(page, ".modal", "dark-preview");
+    await page.setViewportSize({ width: 360, height: 680 });
+    await button(page, "Calendar").click();
+    await expect(page.locator(".datePanel")).toBeVisible();
+    await button(page, "Next month").click();
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".modal")).toHaveCount(1);
+    await button(page, "Time zone").click();
+    await search.fill("New York");
+    await page.getByRole("option", { name: /New York/ }).click();
+    await expect(button(page, "Time zone")).toContainText("New York");
+    await expect(button(page, "Save")).toBeInViewport();
+  });
+});
