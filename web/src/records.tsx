@@ -5,131 +5,273 @@ import { Badge } from "./ui/badge";
 import { Input } from "./ui/input";
 import { Textarea } from "./ui/textarea";
 import { Actions, Field, ignore, Modal } from "./forms";
-import { type Board, allTasks, go, useApp, call, localDate } from "./store";
-import { t, stamp } from "./strings";
+import {
+  type Board,
+  type Note,
+  allTasks,
+  go,
+  useApp,
+  call,
+  localDate,
+} from "./store";
+import { t, stamp, dueDate } from "./strings";
+import { Links, Merge, Reference, same, useCreate } from "./editor";
+
 export function Notes({ board }: { board: Board }) {
-  const [add, setAdd] = useState(false);
+  const [editor, edit] = useState<{ note?: Note; correction?: Note }>();
   const notes = useApp((s) => s.data!.notes);
+  const active = board.status === "ACTIVE";
+  const [history, show] = useState(false);
+  const archived = notes.filter((n) => n.status === "DEPRECATED");
+  const entries = notes.filter((n) => (n.status === "DEPRECATED") === history);
+  function review(n: Note, status: "ACTIVE" | "DEPRECATED") {
+    if (status === "DEPRECATED" && !confirm(t("confirmDeprecate"))) return;
+    void call("review_knowledge", {
+      projectId: board.id,
+      knowledgeId: n.id,
+      expectedRevision: n.revision,
+      status,
+    }).catch(ignore);
+  }
   return (
     <div className="records">
-      <div className="row">
+      <div className="row wrap">
         <h2>{t("notes")}</h2>
-        <span className="count">{notes.length}</span>
+        <span className="count">{entries.length}</span>
         <span className="grow" />
-        <Button size="sm" onClick={() => setAdd(true)}>
-          <Plus />
-          {t("newNote")}
-        </Button>
+        {archived.length > 0 && (
+          <label className="row">
+            <input
+              type="checkbox"
+              checked={history}
+              onChange={(e) => show(e.target.checked)}
+            />
+            {t("noteHistory")} · {archived.length}
+          </label>
+        )}
+        {active && (
+          <Button size="sm" onClick={() => edit({})}>
+            <Plus />
+            {t("newNote")}
+          </Button>
+        )}
       </div>
-      {notes.map((n) => (
-        <article className="record" key={n.id}>
+      {entries.map((n) => (
+        <article className="record" key={n.id} id={"entry-" + n.id}>
           <div className="row wrap muted">
-            {n.kind === "DECISION" ? <GitPullRequest /> : <BookOpen />}
+            {n.kind === "DECISION" ? <GitPullRequest /> : <BookOpen />}#{n.id} ·{" "}
             {t(n.kind)}
             <Badge variant="secondary">{t(n.status)}</Badge>
-            <small>{stamp(n.createdAt)}</small>
-            <span className="grow" />
-            {n.status === "DRAFT" && (
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() =>
-                  void call("review_knowledge", {
-                    projectId: board.id,
-                    knowledgeId: n.id,
-                    expectedRevision: n.revision,
-                    status: "ACTIVE",
-                  }).catch(ignore)
-                }
-              >
-                {t("publish")}
-              </Button>
+            <small>
+              {n.progressDate ? dueDate(n.progressDate) : stamp(n.createdAt)}
+            </small>
+            {n.reviewDate && (
+              <small>
+                {t("reviewDate")} · {dueDate(n.reviewDate)}
+              </small>
             )}
           </div>
           <h3>{n.title}</h3>
-          <pre>{n.content}</pre>
-          {n.sourceTaskId && (
+          {n.supersedes && (
+            <details>
+              <summary>{t("correctionOf", { id: n.supersedes })}</summary>
+              <pre>
+                <Links
+                  value={notes.find((i) => i.id === n.supersedes)?.content}
+                />
+              </pre>
+            </details>
+          )}
+          <pre>
+            <Links value={n.content} />
+          </pre>
+          {!!n.sourceTaskId && (
             <button
               className="link"
               onClick={() => go(board.id, n.sourceTaskId, "notes")}
             >
               {t("source")} #{n.sourceTaskId}
             </button>
-          )}{" "}
-          {n.sourceCommit}
+          )}
+          <Reference value={n.sourceCommit} />
+          {active && n.status !== "DEPRECATED" && (
+            <div className="row wrap">
+              {n.status === "DRAFT" ? (
+                <>
+                  <Button size="sm" onClick={() => review(n, "ACTIVE")}>
+                    {t("publish")}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => edit({ note: n })}
+                  >
+                    {t("edit")}
+                  </Button>
+                </>
+              ) : (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => edit({ correction: n })}
+                >
+                  {t("correct")}
+                </Button>
+              )}
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => review(n, "DEPRECATED")}
+              >
+                {t(n.status === "DRAFT" ? "discardDraft" : "deprecate")}
+              </Button>
+            </div>
+          )}
         </article>
       ))}
-      {!notes.length && <p className="muted">{t("none")}</p>}
-      {add && <NoteForm board={board} close={() => setAdd(false)} />}
+      {!entries.length && <p className="muted">{t("none")}</p>}
+      {editor && (
+        <NoteForm
+          board={board}
+          {...editor}
+          close={() => {
+            edit(undefined);
+            show(false);
+          }}
+        />
+      )}
     </div>
   );
 }
-function NoteForm({ board, close }: { board: Board; close: () => void }) {
-  const [kind, choose] = useState("CONVENTION");
-  const first = t("progressPrefix") + " · " + localDate().slice(0, 10);
-  const [title, setTitle] = useState(first),
-    [content, setContent] = useState(t("snapshot")),
-    [source, setSource] = useState("");
+function fields(n?: Note) {
+  const today = localDate().slice(0, 10);
+  return {
+    kind: n?.kind ?? "CONVENTION",
+    title: n?.title ?? t("progressPrefix") + " · " + today,
+    content: n?.content ?? t("snapshot"),
+    reviewDate: n?.reviewDate || "",
+    progressDate: n?.progressDate || today,
+    sourceTaskId: n?.sourceTaskId ?? null,
+  };
+}
+function NoteForm({
+  board,
+  close,
+  note,
+  correction,
+}: {
+  board: Board;
+  close: () => void;
+  note?: Note;
+  correction?: Note;
+}) {
+  const [base, remember] = useState(note),
+    [initial] = useState(() => fields(note || correction)),
+    [v, set] = useState(initial);
+  const latest = useApp((s) => s.data!.notes.find((n) => n.id === note?.id));
+  const stale = base && latest && latest.revision !== base.revision;
+  const create = useCreate();
+  const [error, fail] = useState(false);
+  const bind = (k: "title" | "content" | "progressDate" | "reviewDate") => ({
+    value: v[k],
+    onChange: (
+      e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
+    ) => {
+      set({ ...v, [k]: e.target.value });
+      fail(false);
+    },
+  });
+  async function save() {
+    if (stale) return;
+    if ([t("snapshot"), t("decisionTemplate")].includes(v.content.trim())) {
+      fail(true);
+      return;
+    }
+    await (base ? call : create)(
+      base ? "update_draft" : "submit_knowledge_draft",
+      {
+        ...v,
+        projectId: board.id,
+        knowledgeId: base?.id,
+        expectedRevision: base?.revision,
+        supersedes: correction?.id ?? base?.supersedes,
+      },
+    );
+    close();
+  }
   return (
-    <Modal title={t("newNote")} close={close}>
+    <Modal
+      title={t(base ? "edit" : correction ? "correct" : "newNote")}
+      close={close}
+    >
       <form
+        data-unsaved={!same(initial, v)}
         onSubmit={(e) => {
           e.preventDefault();
-          void call("submit_knowledge_draft", {
-            projectId: board.id,
-            kind,
-            title,
-            content,
-            sourceTaskId: source ? +source : null,
-          })
-            .then(close)
-            .catch(ignore);
+          void save().catch(ignore);
         }}
       >
         <Field label="category">
           <select
-            value={kind}
+            value={v.kind}
             onChange={(e) => {
-              const v = e.target.value;
-              choose(v);
-              if (title === first || !title)
-                setTitle(v === "CONVENTION" ? first : "");
-              if ([t("snapshot"), t("decisionTemplate"), ""].includes(content))
-                setContent(
-                  v === "CONVENTION"
+              const kind = e.target.value as Note["kind"];
+              const template = [
+                t("snapshot"),
+                t("decisionTemplate"),
+                "",
+              ].includes(v.content);
+              const auto = v.title === fields().title || !v.title;
+              set({
+                ...v,
+                kind,
+                title: auto
+                  ? kind === "CONVENTION"
+                    ? fields().title
+                    : ""
+                  : v.title,
+                content: template
+                  ? kind === "CONVENTION"
                     ? t("snapshot")
-                    : v === "DECISION"
+                    : kind === "DECISION"
                       ? t("decisionTemplate")
-                      : "",
-                );
+                      : ""
+                  : v.content,
+              });
             }}
           >
             {(
               ["CONVENTION", "DECISION", "PITFALL", "TROUBLESHOOTING"] as const
-            ).map((v) => (
-              <option key={v} value={v}>
-                {t(v)}
+            ).map((k) => (
+              <option key={k} value={k}>
+                {t(k)}
               </option>
             ))}
           </select>
         </Field>
         <Field label="title">
-          <Input
-            required
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-          />
+          <Input required maxLength={200} {...bind("title")} />
         </Field>
+        <div className="pair">
+          {v.kind === "CONVENTION" && (
+            <Field label="progressDate">
+              <Input type="date" required {...bind("progressDate")} />
+            </Field>
+          )}
+          <Field label="reviewDate">
+            <Input type="date" {...bind("reviewDate")} />
+          </Field>
+        </div>
         <Field label="content">
-          <Textarea
-            rows={10}
-            required
-            value={content}
-            onChange={(e) => setContent(e.target.value)}
-          />
+          <Textarea rows={8} required {...bind("content")} />
         </Field>
         <Field label="source">
-          <select value={source} onChange={(e) => setSource(e.target.value)}>
+          <select
+            value={v.sourceTaskId || ""}
+            onChange={(e) =>
+              set({ ...v, sourceTaskId: +e.target.value || null })
+            }
+          >
             <option value="">—</option>
             {allTasks(board).map((i) => (
               <option key={i.id} value={i.id}>
@@ -138,7 +280,30 @@ function NoteForm({ board, close }: { board: Board; close: () => void }) {
             ))}
           </select>
         </Field>
-        <Actions close={close} submit="draft" />
+        {error && (
+          <p role="alert" className="notice">
+            {t("emptyTemplate")}
+          </p>
+        )}
+        {stale &&
+          (latest.status === "DRAFT" ? (
+            <Merge
+              key={latest.revision}
+              mine={v}
+              base={fields(base)}
+              latest={fields(latest)}
+              apply={(x) => {
+                set(x);
+                remember(latest);
+              }}
+              labels={{ sourceTaskId: "source", kind: "category" }}
+            />
+          ) : (
+            <div role="alert" className="notice">
+              {t(latest.status)} · {t("conflict")}
+            </div>
+          ))}
+        <Actions close={close} submit="draft" disabled={!!stale} />
       </form>
     </Modal>
   );

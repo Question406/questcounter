@@ -21,6 +21,9 @@ export type Task = {
 };
 export type Columns = Record<Status, Task[]>;
 export type Note = {
+  progressDate: string;
+  reviewDate: string;
+  supersedes: number | null;
   id: number;
   status: "ACTIVE" | "DRAFT" | "DEPRECATED";
   title: string;
@@ -128,7 +131,19 @@ export type Delivery = {
   lastResult: string;
   retryAt: number;
 };
+export type AgendaTask = Pick<
+  Task,
+  "projectId" | "id" | "title" | "status" | "assignee" | "due"
+> & { reviewDate?: string; dependents: number };
+export type Review = {
+  projectId: number;
+  title: string;
+  reviewDate: string;
+  id: number;
+};
 export type Snapshot = {
+  agenda?: AgendaTask[];
+  reviews?: Review[];
   projects: Project[];
   board?: Board;
   notes: Note[];
