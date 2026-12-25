@@ -8,7 +8,7 @@ import { type Task, type Board, call, useApp, allTasks, go } from "./store";
 const RuleForm = lazy(() =>
   import("./reminders").then((m) => ({ default: m.RuleForm })),
 );
-import { plus } from "./schedule";
+import { plus } from "./ui/calendar";
 
 export async function checkClaim(task: Task) {
   if (!["IN_PROGRESS", "BLOCKED"].includes(task.status)) return true;

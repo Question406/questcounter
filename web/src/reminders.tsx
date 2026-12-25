@@ -1,6 +1,8 @@
 import { useState } from "react";
 import {
   CalendarClock,
+  BellRing,
+  ListFilter,
   Plus,
   CheckCircle2,
   RotateCw,
@@ -9,7 +11,8 @@ import {
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
-import { Actions, Field, ignore, Modal } from "./forms";
+import { Choice, Toggle } from "./ui/choices";
+import { Actions, ignore, Modal } from "./forms";
 import {
   type Rule,
   type Spec,
@@ -173,7 +176,11 @@ export function RuleForm({
     }
   }
   return (
-    <Modal title={t(base ? "editRule" : "addRule")} close={close}>
+    <Modal
+      icon={<BellRing />}
+      title={t(base ? "editRule" : "addRule")}
+      close={close}
+    >
       <form
         className="ruleForm"
         data-unsaved={!same(draft, initial)}
@@ -182,15 +189,16 @@ export function RuleForm({
           void save();
         }}
       >
-        <Field label="title">
-          <Input
-            autoFocus
-            required
-            maxLength={200}
-            value={s.title}
-            onChange={(e) => set({ ...s, title: e.target.value })}
-          />
-        </Field>
+        <Input
+          aria-label={t("title")}
+          className="ruleTitle"
+          placeholder={t("reminderTitle")}
+          autoFocus
+          required
+          maxLength={200}
+          value={s.title}
+          onChange={(e) => set({ ...s, title: e.target.value })}
+        />
         {missing ? (
           <div role="alert">{t("missingDue")}</div>
         ) : (
@@ -202,12 +210,13 @@ export function RuleForm({
           />
         )}
         {changed && <small>{t("scheduleCaution")}</small>}
-        <div>
+        <div className="targetArea">
           <div className="row wrap">
             <b>{t("channels")}</b>
             <span className="grow" />
             <button type="button" className="link" onClick={() => manage(true)}>
-              {t("channelSettings")} ›
+              <Settings2 />
+              {t("channelSettings")}
             </button>
           </div>
           <TargetPicker value={s} set={(v) => set({ ...s, ...v })} />
@@ -248,14 +257,11 @@ export function RuleForm({
           </div>
         )}
         <div className="row stickySave">
-          <label className="row">
-            <input
-              type="checkbox"
-              checked={s.enabled}
-              onChange={(e) => set({ ...s, enabled: e.target.checked })}
-            />
-            {t("enabled")}
-          </label>
+          <Toggle
+            label="enabled"
+            checked={s.enabled}
+            onChange={(enabled) => set({ ...s, enabled })}
+          />
           <span className="grow" />
           <Actions
             close={close}
@@ -338,34 +344,34 @@ export function Reminders() {
         )}
       </div>
       <div className="row wrap">
-        <select
-          className="compactSelect"
-          aria-label={t("ruleFilter")}
-          value={filter}
-          onChange={(e) => {
-            const id = +e.target.value;
+        <Choice
+          name="ruleFilter"
+          labeled={false}
+          compact
+          value={String(filter)}
+          icon={<ListFilter />}
+          search="findOption"
+          options={[
+            { value: "0", label: t("allRules") },
+            ...rules.map((r) => ({
+              value: String(r.id),
+              label: "#" + r.id + " · " + r.spec.title,
+            })),
+          ]}
+          onChange={(v) => {
+            const id = +v;
             select(id);
             if (id) show(!!rules.find((r) => r.id === id)?.archived);
           }}
-        >
-          <option value={0}>{t("all")}</option>
-          {rules.map((r) => (
-            <option key={r.id} value={r.id}>
-              #{r.id} · {r.spec.title}
-            </option>
-          ))}
-        </select>
-        <label className="row">
-          <input
-            type="checkbox"
-            checked={archive}
-            onChange={(e) => {
-              show(e.target.checked);
-              select(0);
-            }}
-          />
-          {t("ARCHIVED")}
-        </label>
+        />
+        <Toggle
+          label="ARCHIVED"
+          checked={archive}
+          onChange={(v) => {
+            show(v);
+            select(0);
+          }}
+        />
       </div>
       {!list.length && <p className="muted">{t("none")}</p>}
       {list.map((r) => {
@@ -475,14 +481,7 @@ export function Reminders() {
         <h2>{t("results")}</h2>
         <small>{t("recentLog")}</small>
         <span className="grow" />
-        <label className="row">
-          <input
-            type="checkbox"
-            checked={failed}
-            onChange={(e) => only(e.target.checked)}
-          />
-          {t("failures")}
-        </label>
+        <Toggle label="failures" checked={failed} onChange={only} />
       </div>
       {!logs.length && <p className="muted">{t("none")}</p>}
       {logs.map((d) => (

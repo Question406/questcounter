@@ -9,7 +9,7 @@ import {
   type Review,
 } from "./store";
 import { t, dueDate } from "./strings";
-import { plus } from "./schedule";
+import { plus } from "./ui/calendar";
 import { Input } from "./ui/input";
 
 const groups = [

@@ -1,3 +1,5 @@
+import { Inbox, Webhook } from "lucide-react";
+import { Toggle } from "./ui/choices";
 import { useState } from "react";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -27,6 +29,7 @@ export function TargetPicker({
     <div>
       <div className="row wrap targetList">
         <label>
+          <Inbox />
           <input
             type="checkbox"
             checked={board}
@@ -39,6 +42,7 @@ export function TargetPicker({
             ok = c.enabled && c.allowed;
           return (
             <label key={c.id}>
+              <Webhook />
               <input
                 type="checkbox"
                 checked={on}
@@ -52,7 +56,7 @@ export function TargetPicker({
                   })
                 }
               />
-              {c.name}
+              <span>{c.name}</span>
               {!ok && " · " + t("off")}
             </label>
           );
@@ -131,14 +135,7 @@ function EditChannel({
             onChange={(e) => setUrl(e.target.value)}
           />
         </Field>
-        <label className="row">
-          <input
-            type="checkbox"
-            checked={enabled}
-            onChange={(e) => toggle(e.target.checked)}
-          />
-          {t("enabled")}
-        </label>
+        <Toggle label="enabled" checked={enabled} onChange={toggle} />
         {channel && (
           <div>
             <b>{t("affected")}</b>

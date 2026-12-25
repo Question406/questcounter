@@ -170,7 +170,6 @@ export function DateField({
   const base = today ?? iso(new Date(+now - now.getTimezoneOffset() * 60000));
   const id = useId();
   const [open, show] = useState(false);
-  const [editing, edit] = useState(false);
   const [raw, write] = useState<string>();
   const input = useRef<HTMLInputElement>(null);
   const invalid = raw !== undefined && raw !== "" && !valid(raw);
@@ -206,15 +205,9 @@ export function DateField({
               required={required}
               autoComplete="off"
               aria-invalid={invalid}
-              placeholder={editing ? "YYYY-MM-DD" : t("chooseDate")}
-              value={raw ?? (editing || !value ? value : dueDate(value))}
-              onFocus={(e) => {
-                edit(true);
-                const el = e.currentTarget;
-                requestAnimationFrame(() => {
-                  if (el === document.activeElement) el.select();
-                });
-              }}
+              placeholder={t("chooseDate")}
+              value={raw ?? value}
+              onFocus={(e) => e.currentTarget.select()}
               onClick={(e) => {
                 if (!inline) {
                   e.currentTarget.blur();
@@ -234,15 +227,14 @@ export function DateField({
                 }
               }}
               onBlur={() => {
-                edit(false);
-                if (!invalid) write(undefined);
+                if (!invalid && (raw !== "" || !required)) write(undefined);
               }}
               onChange={(e) => {
                 const text = e.target.value;
                 write(text);
                 const ok = !text || valid(text);
                 e.target.setCustomValidity(ok ? "" : t("invalidDate"));
-                if (ok) onChange(text);
+                if (ok && (text || !required)) onChange(text);
               }}
             />
             {inline ? (

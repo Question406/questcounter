@@ -53,10 +53,12 @@ import {
 import { QuestMark } from "./brand";
 export const ignore = () => {};
 export function Modal({
+  icon,
   title,
   close,
   children,
 }: {
+  icon?: ReactNode;
   title: string;
   close: () => void;
   children: ReactNode;
@@ -70,7 +72,10 @@ export function Modal({
       }}
     >
       <DialogContent ref={ref} aria-describedby={undefined} className="modal">
-        <DialogTitle>{title}</DialogTitle>
+        <DialogTitle>
+          {icon && <span className="modalIcon">{icon}</span>}
+          {title}
+        </DialogTitle>
         {children}
       </DialogContent>
     </Dialog>

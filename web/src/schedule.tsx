@@ -1,9 +1,28 @@
-import { useEffect, useMemo, useState } from "react";
-import { CalendarClock } from "lucide-react";
-import { t, errorText, stamp, weekdays, useLocale } from "./strings";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import {
+  CalendarClock,
+  Sunrise,
+  Timer,
+  BriefcaseBusiness,
+  CalendarRange,
+  Globe2,
+  Minus,
+  Plus,
+  CalendarDays,
+} from "lucide-react";
+import {
+  t,
+  errorText,
+  dueDate,
+  weekdays,
+  useLocale,
+  type MessageKey,
+} from "./strings";
 import { type Spec } from "./store";
-import { Input } from "./ui/input";
-import { Field } from "./forms";
+import { DateField, plus } from "./ui/calendar";
+import { TimeField } from "./ui/time";
+import { Choice, Toggle } from "./ui/choices";
+export { plus } from "./ui/calendar";
 
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const zones = Array.from(
@@ -27,12 +46,6 @@ export function wallTime(date: Date, tz: string) {
   });
   return f.format(date).replace(" ", "T");
 }
-export function plus(date: string, days: number) {
-  const value = Date.parse(date + "T12:00Z") + days * 86400000;
-  return Number.isFinite(value)
-    ? new Date(value).toISOString().slice(0, 10)
-    : "";
-}
 export function initialSchedule() {
   const firstAt = wallTime(new Date(Date.now() + 3600000), zone);
   return {
@@ -45,13 +58,7 @@ export function initialSchedule() {
     align: true,
   };
 }
-function Preview({
-  spec,
-  update,
-}: {
-  spec: Spec;
-  update: (valid: boolean) => void;
-}) {
+function usePreview(spec: Spec, update: (valid: boolean) => void) {
   const [runs, set] = useState<number[]>([]),
     [error, fail] = useState("");
   const { timezone, localTime, interval, frequency, weekdays, firstAt, align } =
@@ -95,43 +102,181 @@ function Preview({
       abort.abort();
     };
   }, [body, update]);
+  return { runs, error };
+}
+
+function Preview({
+  runs,
+  error,
+  timezone,
+}: {
+  runs: number[];
+  error: string;
+  timezone: string;
+}) {
+  const locale = useLocale();
+  function when(at: number, tz: string) {
+    const date = new Date(at * 1000);
+    return (
+      <>
+        <span>
+          {date.toLocaleDateString(locale, {
+            timeZone: tz,
+            weekday: "short",
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+          })}
+        </span>
+        <b>
+          {date.toLocaleTimeString(locale, {
+            timeZone: tz,
+            hour: "2-digit",
+            minute: "2-digit",
+            hourCycle: "h23",
+          })}
+        </b>
+      </>
+    );
+  }
   return (
-    <section className="runPreview" aria-live="polite">
-      <div className="row">
-        <CalendarClock size={16} />
+    <section
+      className="runPreview"
+      aria-live="polite"
+      aria-busy={!runs.length && !error}
+    >
+      <div className="previewTitle">
+        <CalendarClock />
         <b>{t("preview")}</b>
-        <span className="grow" />
-        <small>{timezone.replaceAll("_", " ")}</small>
       </div>
       {error ? (
         <span role="alert">{error}</span>
       ) : runs.length ? (
-        runs.map((at) => (
-          <div className="row wrap" key={at}>
-            <time>
-              {stamp(at, timezone)} ·{" "}
-              {new Date(at * 1000).toLocaleDateString(useLocale.getState(), {
-                weekday: "short",
-                timeZone: timezone,
-              })}
-            </time>
-            {timezone !== zone && (
-              <small>
-                {t("inBrowser")} · {stamp(at)}
-              </small>
-            )}
-          </div>
-        ))
+        <div className="previewDates">
+          {runs.map((at) => (
+            <div key={at}>
+              <time dateTime={new Date(at * 1000).toISOString()}>
+                {when(at, timezone)}
+              </time>
+              {timezone !== zone && (
+                <small>
+                  {t("inBrowser")} · {when(at, zone)}
+                </small>
+              )}
+            </div>
+          ))}
+        </div>
       ) : (
-        "…"
+        <span className="previewPending">…</span>
       )}
     </section>
   );
 }
+
+function ZonePicker({
+  value,
+  at,
+  onChange,
+}: {
+  value: string;
+  at: number;
+  onChange: (z: string) => void;
+}) {
+  const locale = useLocale();
+  // Use the next occurrence for seasonal offsets, even when editing a future date.
+  const day = Math.floor(at / 86400);
+  const options = useMemo(() => {
+    const instant = new Date(at * 1000);
+    return Array.from(new Set([...zones, value])).map((z) => {
+      function name(lang: string, style: "longOffset" | "longGeneric") {
+        return (
+          new Intl.DateTimeFormat(lang, { timeZone: z, timeZoneName: style })
+            .formatToParts(instant)
+            .find((f) => f.type === "timeZoneName")?.value ?? ""
+        );
+      }
+      const offset = name("en", "longOffset").replace("GMT", "UTC");
+      const short = offset.replace(/([+-])0/, "$1").replace(/:00$/, "");
+      const label = z.split("/").at(-1)!.replaceAll("_", " ");
+      return {
+        value: z,
+        label,
+        detail: offset,
+        keywords: [
+          short,
+          offset.replace("UTC", "GMT"),
+          name(locale, "longGeneric"),
+        ].join(" "),
+      };
+    });
+  }, [locale, day, value]);
+  return (
+    <Choice
+      name="timezone"
+      options={options}
+      value={value}
+      search="findZone"
+      icon={<Globe2 />}
+      onChange={onChange}
+    />
+  );
+}
+
+const narrow = window.matchMedia("(max-width: 730px)");
+function subscribe(refresh: () => void) {
+  narrow.addEventListener("change", refresh);
+  return () => narrow.removeEventListener("change", refresh);
+}
+
+function Stepper({
+  label,
+  value,
+  min,
+  set,
+}: {
+  label: MessageKey;
+  value: number;
+  min: number;
+  set: (n: number) => void;
+}) {
+  return (
+    <div className="stepper">
+      <span>{t(label)}</span>
+      <div>
+        <button
+          type="button"
+          aria-label={"− " + t(label)}
+          disabled={value <= min}
+          onClick={() => set(value - 1)}
+        >
+          <Minus />
+        </button>
+        <input
+          aria-label={t(label)}
+          type="number"
+          min={min}
+          max={3650}
+          required
+          value={value || min === 0 ? value : ""}
+          onChange={(e) => set(Number(e.target.value))}
+        />
+        <button
+          type="button"
+          aria-label={"+ " + t(label)}
+          disabled={value >= 3650}
+          onClick={() => set(value + 1)}
+        >
+          <Plus />
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function Schedule({
   spec: s,
   change,
-  valid,
+  valid: validate,
   relative,
 }: {
   spec: Spec;
@@ -139,21 +284,17 @@ export function Schedule({
   valid: (ok: boolean) => void;
   relative?: string;
 }) {
+  useLocale();
+  const small = useSyncExternalStore(subscribe, () => narrow.matches);
   const now = new Date(),
     today = wallTime(now, s.timezone).slice(0, 10),
     labels = weekdays();
-  const locale = useLocale();
   const once = s.frequency === "once";
+  const exception = !once && !s.align;
   const date = s.firstAt.slice(0, 10);
-  const tzInfo = useMemo(
-    () =>
-      new Intl.DateTimeFormat(locale, {
-        timeZone: s.timezone,
-        timeZoneName: "longOffset",
-      })
-        .formatToParts(new Date())
-        .find((v) => v.type === "timeZoneName")?.value,
-    [locale, s.timezone],
+  const { runs, error } = usePreview(s, validate);
+  const marks = runs.map((at) =>
+    wallTime(new Date(at * 1000), s.timezone).slice(0, 10),
   );
   function pick(p: Partial<Spec>) {
     const n = { ...s, ...p };
@@ -185,176 +326,167 @@ export function Schedule({
   return (
     <>
       {!relative && (
-        <div className="quickGrid">
-          {(["soon", "tomorrow", "workdays", "eachMon"] as const).map((k) => (
+        <div className="scheduleShortcuts">
+          {(
+            [
+              ["soon", Timer],
+              ["tomorrow", Sunrise],
+              ["workdays", BriefcaseBusiness],
+              ["eachMon", CalendarRange],
+            ] as const
+          ).map(([k, Icon]) => (
             <button type="button" key={k} onClick={() => shortcut(k)}>
+              <Icon />
               {t(k)}
             </button>
           ))}
         </div>
       )}
-      <div className="pair">
+      <div className={"scheduleBody" + (relative ? " linkedSchedule" : "")}>
         {relative ? (
-          <Field label="beforeDays">
-            <Input
-              type="number"
+          <div className="linkedDates">
+            <div className="row">
+              <CalendarDays />
+              {t("due")}
+              <b>{dueDate(relative)}</b>
+            </div>
+            <Stepper
+              label="beforeDays"
               value={s.beforeDays ?? 0}
               min={0}
-              max={3650}
-              onChange={(e) => pick({ beforeDays: +e.target.value })}
+              set={(beforeDays) => pick({ beforeDays })}
             />
-          </Field>
-        ) : (
-          <Field label="frequency">
-            <select
-              aria-label={t("frequency")}
-              value={s.frequency}
-              onChange={(e) =>
-                pick({
-                  frequency: e.target.value as Spec["frequency"],
-                  interval: s.interval || 1,
-                  align: true,
-                  weekdays: s.weekdays.length ? s.weekdays : [1],
-                })
-              }
-            >
-              {(["once", "days", "weekly"] as const).map((k) => (
-                <option key={k} value={k}>
-                  {t(k)}
-                </option>
-              ))}
-            </select>
-          </Field>
-        )}
-        <Field label="pickTime">
-          <Input
-            type="time"
-            required
-            value={s.localTime}
-            onChange={(e) => pick({ localTime: e.target.value })}
-          />
-        </Field>
-      </div>
-      {s.frequency === "weekly" && (
-        <div className="weekGrid">
-          {[1, 2, 3, 4, 5, 6, 0].map((i) => (
-            <button
-              type="button"
-              key={i}
-              aria-label={labels[i]}
-              aria-pressed={s.weekdays.includes(i)}
-              onClick={() =>
-                pick({
-                  weekdays: s.weekdays.includes(i)
-                    ? s.weekdays.filter((d) => d !== i)
-                    : [...s.weekdays, i].sort(),
-                })
-              }
-            >
-              {labels[i]}
-            </button>
-          ))}
-        </div>
-      )}
-      {s.frequency === "days" && (
-        <Field label="interval">
-          <Input
-            value={s.interval || ""}
-            type="number"
-            min="1"
-            max="3650"
-            required
-            onChange={(e) => pick({ interval: +e.target.value })}
-          />
-        </Field>
-      )}
-      <div className="quickGrid clocks">
-        {["09:00", "12:00", "15:00", "18:00"].map((time) => (
-          <button
-            type="button"
-            key={time}
-            aria-pressed={time === s.localTime}
-            onClick={() => pick({ localTime: time })}
-          >
-            {time}
-          </button>
-        ))}
-      </div>
-      {!relative && once && (
-        <div className="dateStrip">
-          {[0, 1, 2, 3, 4].map((n) => {
-            const day = plus(today, n),
-              dt = new Date(day + "T12:00Z");
-            return (
-              <button
-                type="button"
-                key={day}
-                aria-pressed={date === day}
-                onClick={() => pick({ firstAt: day + "T" + s.localTime })}
-              >
-                <span>{labels[dt.getUTCDay()]}</span>
-                {dt.getUTCMonth() + 1}/{dt.getUTCDate()}
-              </button>
-            );
-          })}
-        </div>
-      )}
-      <div className="pair">
-        {relative ? (
-          <div className="field">
-            {t("due")}
-            <b>{relative}</b>
           </div>
-        ) : !s.align && !once ? (
-          <Field label="first">
-            <Input
-              type="datetime-local"
-              required
-              value={s.firstAt}
-              onChange={(e) => change({ firstAt: e.target.value })}
-            />
-          </Field>
         ) : (
-          <Field label="startDay">
-            <Input
-              required
-              type="date"
-              value={date}
-              onChange={(e) =>
-                pick({ firstAt: e.target.value + "T" + s.localTime })
-              }
-            />
-          </Field>
-        )}
-        <Field label="timezone">
-          <select
-            aria-label={t("timezone")}
-            value={s.timezone}
-            onChange={(e) => change({ timezone: e.target.value })}
-          >
-            {zones.map((z) => (
-              <option key={z} value={z}>
-                {z === s.timezone ? tzInfo + " · " : ""}
-                {(z === s.timezone ? z.split("/").at(-1)! : z).replaceAll(
-                  "_",
-                  " ",
-                )}
-              </option>
-            ))}
-          </select>
-        </Field>
-      </div>
-      {!once && (
-        <label className="row">
-          <input
-            type="checkbox"
-            checked={!s.align}
-            onChange={(e) => pick({ align: !e.target.checked })}
+          <DateField
+            name={exception ? "firstRunDate" : "startDay"}
+            value={date}
+            required
+            inline={!small}
+            today={today}
+            marks={marks}
+            onChange={(d) => pick({ firstAt: d + "T" + s.firstAt.slice(11) })}
           />
-          {t("firstOnly")}
-        </label>
-      )}
-      <Preview spec={s} update={valid} />
+        )}
+        <div className="scheduleControls">
+          {!relative && (
+            <>
+              <div
+                className="segments"
+                role="group"
+                aria-label={t("frequency")}
+              >
+                {(
+                  [
+                    ["once", "once"],
+                    ["days", "shortInterval"],
+                    ["weekly", "shortWeekly"],
+                  ] as const
+                ).map(([freq, label]) => (
+                  <button
+                    type="button"
+                    key={freq}
+                    aria-pressed={s.frequency === freq}
+                    onClick={() => {
+                      if (s.frequency !== freq)
+                        pick({
+                          frequency: freq,
+                          align: true,
+                          interval: s.interval || 1,
+                          weekdays: s.weekdays.length ? s.weekdays : [1],
+                        });
+                    }}
+                  >
+                    {t(label)}
+                  </button>
+                ))}
+              </div>
+              {s.frequency === "weekly" && (
+                <div className="weekGrid" role="group" aria-label={t("weekly")}>
+                  {[1, 2, 3, 4, 5, 6, 0].map((i) => (
+                    <button
+                      type="button"
+                      key={i}
+                      aria-label={labels[i]}
+                      aria-pressed={s.weekdays.includes(i)}
+                      onClick={() =>
+                        pick({
+                          weekdays: s.weekdays.includes(i)
+                            ? s.weekdays.filter((d) => d !== i)
+                            : [...s.weekdays, i].sort(),
+                        })
+                      }
+                    >
+                      {labels[i]}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {s.frequency === "days" && (
+                <Stepper
+                  label="interval"
+                  value={s.interval}
+                  min={1}
+                  set={(interval) => pick({ interval })}
+                />
+              )}
+            </>
+          )}
+          <div className="timeBlock">
+            <div className="timeLine">
+              <b>{t(exception ? "local" : "pickTime")}</b>
+              <TimeField
+                name={exception ? "local" : "pickTime"}
+                value={s.localTime}
+                onChange={(localTime) => pick({ localTime })}
+              />
+            </div>
+            <div className="timePresets">
+              {["09:00", "12:00", "15:00", "18:00"].map((time) => (
+                <button
+                  key={time}
+                  type="button"
+                  aria-pressed={time === s.localTime}
+                  onClick={() => pick({ localTime: time })}
+                >
+                  {time}
+                </button>
+              ))}
+            </div>
+          </div>
+          <ZonePicker
+            value={s.timezone}
+            at={runs[0] ?? Math.floor(+now / 1000)}
+            onChange={(timezone) => change({ timezone })}
+          />
+          {!once && (
+            <Toggle
+              label="firstOnly"
+              checked={exception}
+              onChange={(checked) => pick({ align: !checked })}
+            />
+          )}
+          {exception && (
+            <div className="timeLine">
+              <b>{t("firstTime")}</b>
+              <TimeField
+                name="firstTime"
+                value={s.firstAt.slice(11)}
+                onChange={(time) => change({ firstAt: date + "T" + time })}
+              />
+            </div>
+          )}
+        </div>
+      </div>
+      <Preview
+        runs={runs}
+        error={
+          s.frequency === "weekly" && !s.weekdays.length
+            ? t("noRecurrence")
+            : error
+        }
+        timezone={s.timezone}
+      />
     </>
   );
 }

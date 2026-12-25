@@ -457,9 +457,7 @@ test.describe("English and Chinese preferences", () => {
     expect(cli("overview")).toContain("Test results approved");
     await button(page, "Reminders").click();
     await button(page, "New reminder").click();
-    await page
-      .getByRole("combobox", { name: "Repeat", exact: true })
-      .selectOption("days");
+    await button(page, "Daily").click();
     await page.getByLabel("Title", { exact: true }).fill("Read test results");
     await button(page, "Save").click();
     await expect(page.getByText(/Every day/)).toBeVisible();
