@@ -26,7 +26,7 @@ The browser imports the JSON files through [strings.ts](../web/src/strings.ts). 
 
 ## Calendar and time zone labels
 
-[Date fields](../web/src/ui/calendar.tsx) store calendar dates without applying the browser offset. Weekday and month labels use the selected locale. [Time zone choices](../web/src/schedule.tsx) use localized city names for common locations and retain the IANA identifier for search and storage. Other cities use the final part of that identifier. The display offset is evaluated at the next scheduled run. The [picker styles](../web/src/pickers.css) define light, dark and high-contrast states.
+[Date fields](../web/src/ui/calendar.tsx) store calendar dates without applying the browser offset. Weekday, month and collapsed date labels use the selected locale. Shared [property pickers](../web/src/ui/property.tsx) use message keys for button labels and announce the current selection. Date and time fields accept numeric input independently of display language. [Time zone choices](../web/src/schedule.tsx) use localized city names for common locations and retain the IANA identifier for search and storage. Other cities use the final part of that identifier. The display offset is evaluated at the next scheduled run. The [picker styles](../web/src/pickers.css) define light, dark and high-contrast states.
 
 ## Progress titles and stored records
 

@@ -61,11 +61,11 @@ When a claim succeeds, the CLI stores its credential under `TRACKER_DATA/claims`
 
 ### Task and date selection
 
-Select a category, choose a recent assignee or enter a new name. Search prerequisites by name or ID and filter by status. The board filter shows status counts, category and assignee. In **Display**, adjust the column width and choose which card details to show.
+Select a task property to edit it. **Assignee** accepts a new name or a recent assignee. Open **Prerequisites** to search by name or task ID, narrow the list by status and select multiple tasks. On the board, open **Filter → Status** to see counts for each state. The category and assignee filters work independently. In **Display**, adjust the column width and choose which card details to show.
 
-[Task editor](docs/task-editor.png) · [Board filter](docs/board-filter.png)
+[Task editor](docs/task-editor.png) · [Prerequisite search](docs/prerequisites.png) · [Board filter](docs/board-filter.png)
 
-Date fields accept `YYYY-MM-DD`. Open the calendar and use the arrow keys to move by day or week. Page Up and Page Down change the month. Hold Shift to change the year. Enter selects a date. Escape closes the active picker. On narrow screens the reminder calendar opens from the date field.
+Open a date row to select a day, use a shortcut or type `YYYY-MM-DD` and press Enter. In the calendar, the arrow keys move by day or week. Page Up and Page Down change the month. Hold Shift to change the year. Enter selects the highlighted day. Escape dismisses the current picker and returns focus to the row. On small screens, the calendar and clock open in their own dialogs.
 
 ## CLI examples
 
@@ -130,15 +130,22 @@ export TRACKER_URL="https://tracker.example.net"
 
 ## Reminder scheduling and delivery
 
-Choose **In 15 min**, **Tomorrow at 9**, **Mon–Fri** or **Mondays**, or select a day on the calendar. Switch between **Once**, **Daily** and **Weekly**. For daily schedules, set the number of days between runs. For weekly schedules, select one or more weekdays.
+Open **Reminders → New reminder**. Enter a title and review the current schedule and destinations. **Presets** offers **In 15 min**, **Tomorrow at 9**, **Mon–Fri** and **Mondays**. The two weekly presets start at 09:00 in the selected time zone.
 
-Use a time preset, enter a 24-hour time such as `09:30`, or open the clock to choose hours and minutes separately. Search for a city, an IANA zone name or a UTC offset. The calendar marks the next three runs calculated by the server. The preview shows local times alongside the scheduled times when the zones differ.
+![Reminder editor with a weekday schedule in Los Angeles and delivery to the inbox](docs/reminder-preview.png)
 
-![English reminder editor showing weekdays, time choices, three upcoming runs and the inbox destination](docs/reminder-preview.png)
+- **Start date** opens the calendar. Dots mark upcoming runs calculated by the server.
+- **Time** opens a 24-hour clock. Select a preset, use the hour and minute columns or type `09:30` or `0930`. Confirm a custom time with the checkmark or Enter in the text field.
+- **Repeat** offers **Once**, **Daily** and **Weekly**. Set an interval in days or select weekdays. Enable **Use a different first run** to set the first time separately.
+- **Time zone** accepts a city, an IANA zone name or a UTC offset.
+- **Notify via** shows the saved channels. Select the inbox or named destinations there.
+- **Next run** expands to show up to three occurrences for recurring schedules. If the selected time zone differs from the browser time zone, the preview displays both dates and times side by side.
 
-[Dark theme with two time zones](docs/reminder-dark.png) · [Hour and minute picker](docs/time-picker.png)
+![Selecting a start date beside the reminder editor](docs/reminder-calendar.png)
 
-The start date is the earliest eligible calendar day. Choose **Use a different first run** for an explicit exception. Existing exceptions survive the upgrade. Recurrences skip nonexistent local times and fire once for a repeated wall-clock time. Editing a schedule or resuming a rule schedules future occurrences. A server restart still catches up the latest missed event.
+[Weekday selection](docs/reminder-repeat.png) · [Time picker](docs/time-picker.png) · [Two time zones in dark mode](docs/reminder-dark.png)
+
+The start date is the earliest eligible calendar day. An explicit first run overrides the recurring time for that occurrence. Recurrences skip nonexistent local times and fire once for a repeated wall-clock time. Editing a schedule or resuming a rule schedules future occurrences. A server restart still catches up the latest missed event.
 
 For a deadline reminder, open a dated task and choose **New reminder**. Select the number of calendar days before its deadline, with zero for the due date. Moving the deadline updates the reminder. Clearing the date, cancelling or completing the task suspends it. Reopening offers a choice to restore eligible reminders.
 

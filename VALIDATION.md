@@ -1,12 +1,22 @@
 # QuestCounter validation and resource measurements
 
+## Version 1.2.2 reminder and task pickers
+
+The same weekly reminder in desktop Chrome measured 496 × 398 CSS pixels with all pickers closed, down from 748 × 742 in 1.2.1. The date, time, repeat, time zone and notification rows open independently. The measurements use synthetic data and the same English title.
+
+The TypeScript and Vite build, all 18 Chrome scenarios and all 22 Go tests under the race detector passed. The new cases check switching between open pickers, incomplete date and time input, keyboard focus, invalid recipients, and a Traditional Chinese touch screen at 320 × 568. The clock and calendar fit that viewport without scrolling their outer panels. The browser tests also cover Simplified Chinese, English, light and dark themes.
+
+Module verification, static analysis and the restart test passed. A local receiver returned HTTP 503, then HTTP 204 on retry with the original event ID. The database remains at schema version 5.
+
+[Reminder editor](docs/reminder-preview.png) · [Calendar](docs/reminder-calendar.png) · [Weekly schedule](docs/reminder-repeat.png) · [Local and scheduled times](docs/reminder-dark.png) · [Task properties](docs/task-editor.png)
+
 ## Version 1.2.1 selection controls
 
 The production TypeScript and Vite build passed. All 16 Chrome scenarios passed with synthetic project data. The selection tests exercise calendar navigation over February 29, recent assignees, searchable task references, keyboard selection, hour and minute columns, localized city and UTC offset search, a separate first run, and persisted rule values. Screens included 320 and 360 CSS pixel viewports in Chrome. The tests also cover switching languages and themes.
 
 All 22 Go tests passed under the race detector. Static analysis, module verification and the loopback retry test passed. The SQLite schema remains at version 5.
 
-[Reminder calendar](docs/reminder-preview.png) · [Dark theme](docs/reminder-dark.png) · [Task editor](docs/task-editor.png) · [Board filter](docs/board-filter.png)
+[Reminder calendar](docs/reminder-calendar.png) · [Dark theme](docs/reminder-dark.png) · [Task editor](docs/task-editor.png) · [Board filter](docs/board-filter.png)
 
 ## Version 1.2.0 workflows and SQLite upgrade
 
