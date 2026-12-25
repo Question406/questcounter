@@ -16,6 +16,7 @@ type taskInput struct {
 }
 type verification struct{ Name, Result, Detail string }
 type args struct {
+	RequestID                                                                      string
 	ProjectID, TaskID, KnowledgeID, ExpectedRevision, RuleID, DeliveryID           int64
 	ProjectName, Name, Title, Kind, Content, CreatedBy, SourceCommit               string
 	Description, Category, Assignee, Due                                           *string
@@ -74,7 +75,7 @@ func hash(token string) string  { return fmt.Sprintf("%x", sha256.Sum256([]byte(
 func (q query) audit(id int64, from, to, note string) {
 	q.exec("INSERT INTO task_log(task_id,from_status,to_status,note,created_at) VALUES(?,?,?,?,?)", id, from, to, note, now())
 }
-func (q query) command(op string, a args, localHooks bool) row {
+func (q query) execute(op string, a args, localHooks bool) row {
 	_, ok := operations[op]
 	require(ok, 404, "tool")
 	if op == "create_project" || op == "update_project" {

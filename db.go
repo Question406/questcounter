@@ -51,13 +51,13 @@ func openDB(path string, init bool) (*sql.DB, error) {
 	db.SetMaxOpenConns(1)
 	var v int
 	err = db.QueryRow("PRAGMA user_version").Scan(&v)
-	if err == nil && v != 1 && !(init && v == 0) {
+	if err == nil && (v < 1 || v > len(upgrades)) && !(init && v == 0) {
 		err = fmt.Errorf("unknown schema version %d", v)
 	}
 	if err == nil && init {
 		_, err = db.Exec("PRAGMA journal_mode=WAL")
 		if err == nil {
-			_, err = db.Exec(schema)
+			err = upgrade(db, v)
 		}
 	}
 	if err != nil {
