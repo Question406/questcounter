@@ -285,10 +285,16 @@ export async function call(
     claimToken = localStorage.getItem(key) || undefined;
   set({ pending: true, optimistic: move });
   try {
-    const res = await fetch("/api/call/" + op, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-Tracker": "1" },
-      body: JSON.stringify({ ...params, claimToken }),
+    const send = () =>
+      fetch("/api/call/" + op, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Tracker": "1" },
+        body: JSON.stringify({ ...params, claimToken }),
+      });
+    // Only replay idempotent creation requests if the response was lost.
+    const res = await send().catch((e) => {
+      if (params.requestId) return send();
+      throw e;
     });
     const out = await res.json();
     if (!res.ok) throw new Error(out.error);

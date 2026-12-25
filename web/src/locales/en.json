@@ -198,5 +198,14 @@
   "droppedAt": "Dropped {label}, {place}.",
   "cancelled": "Move cancelled. {label} is back in place.",
   "cancelledAt": "Move cancelled. {label} returned to {place}.",
-  "dragHint": "Use the arrow keys to move, Space or Enter to drop, or Escape to cancel."
+  "dragHint": "Use the arrow keys to move, Space or Enter to drop, or Escape to cancel.",
+  "discard": "Discard unsaved changes?",
+  "mine": "My draft",
+  "original": "Original",
+  "merge": "Merge changes",
+  "request_id": "This request has changed. Refresh and check the saved entry.",
+  "copyRef": "Copy reference",
+  "viewTask": "View task",
+  "yes": "Yes",
+  "no": "No"
 }

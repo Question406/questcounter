@@ -540,3 +540,41 @@ test.describe("English and Chinese preferences", () => {
     await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
   });
 });
+
+test("lost creation responses are retried once and a title edit preserves a concurrent deadline", async ({
+  page,
+}) => {
+  const projectId = call("create_project", { name: "Concurrent editing" }).id;
+  await open(page, projectId);
+  await button(page, "新建任务").click();
+  await page.getByLabel("标题", { exact: true }).fill("Receipt");
+  await page.route(
+    "**/api/call/create_tasks",
+    async (route) => {
+      expect((await route.fetch()).ok()).toBe(true);
+      await route.abort("failed");
+    },
+    { times: 1 },
+  );
+  await button(page, "创建").click();
+  await expect(page.locator("[data-task]")).toHaveCount(1);
+  const taskId = Number(
+    await page.locator("[data-task]").getAttribute("data-task"),
+  );
+  await card(page, taskId).click();
+  await button(page, "编辑任务").click();
+  await page.getByLabel("标题", { exact: true }).fill("Local");
+  call("update_task_details", {
+    taskId,
+    expectedVersion: 1,
+    due: "2099-03-18",
+    description: "Remote",
+  });
+  await button(page, "合并修改").click();
+  await button(page, "保存").click();
+  await expect(card(page, taskId)).toContainText("Local");
+  const task = JSON.parse(
+    cli("get", "/api/projects/" + projectId + "/tasks/" + taskId),
+  );
+  expect([task.description, task.due]).toEqual(["Remote", "2099-03-18"]);
+});

@@ -198,5 +198,14 @@
   "droppedAt": "已放下「{label}」，{place}。",
   "cancelled": "已取消移動，「{label}」已回到原位。",
   "cancelledAt": "已取消移動，「{label}」已回到{place}。",
-  "dragHint": "用方向鍵移動，空白鍵或 Enter 放下，Esc 取消。"
+  "dragHint": "用方向鍵移動，空白鍵或 Enter 放下，Esc 取消。",
+  "discard": "捨棄尚未儲存的變更？",
+  "mine": "我的變更",
+  "original": "原值",
+  "merge": "合併變更",
+  "request_id": "請求已變更，請重新整理並確認儲存結果。",
+  "copyRef": "複製參照",
+  "viewTask": "檢視任務",
+  "yes": "是",
+  "no": "否"
 }

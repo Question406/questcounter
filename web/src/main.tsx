@@ -1,3 +1,4 @@
+import { Links } from "./editor";
 import { lazy, Suspense, useLayoutEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { toast, Toaster } from "sonner";
@@ -491,7 +492,7 @@ function Workspace({ board }: { board: Board }) {
         {board.description && (
           <div className="desc row">
             <pre className={expanded ? "" : "truncate"}>
-              {board.description}
+              <Links value={board.description} />
             </pre>
             {(board.description.length > 48 ||
               board.description.includes("\n")) && (

@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from "react";
+import { Merge, same, canClose, useCreate, Links, Reference } from "./editor";
+import { useRef, useState, type ReactNode } from "react";
 import {
   Check,
   Link2,
@@ -52,14 +53,15 @@ export function Modal({
   close: () => void;
   children: ReactNode;
 }) {
+  const ref = useRef<HTMLDivElement>(null);
   return (
     <Dialog
       open
       onOpenChange={(open) => {
-        if (!open) close();
+        if (!open && canClose(ref.current)) close();
       }}
     >
-      <DialogContent aria-describedby={undefined} className="modal">
+      <DialogContent ref={ref} aria-describedby={undefined} className="modal">
         <DialogTitle>{title}</DialogTitle>
         {children}
       </DialogContent>
@@ -92,37 +94,18 @@ export function Actions({
   const busy = useApp((s) => s.pending);
   return (
     <div className="actions">
-      <Button type="button" variant="outline" onClick={close}>
+      <Button
+        type="button"
+        variant="outline"
+        onClick={(e) => {
+          if (canClose(e.currentTarget.closest('[role="dialog"]'))) close();
+        }}
+      >
         {t("cancel")}
       </Button>
       <Button disabled={busy || disabled} type="submit">
         {t(submit)}
       </Button>
-    </div>
-  );
-}
-function Conflict({
-  latest,
-  rebase,
-  load,
-}: {
-  latest: string;
-  rebase: () => void;
-  load: () => void;
-}) {
-  return (
-    <div className="notice" role="alert">
-      <b>{t("conflict")}</b>
-      <p>{t("current")}</p>
-      <pre>{latest}</pre>
-      <div className="row wrap">
-        <Button type="button" variant="outline" size="sm" onClick={load}>
-          {t("reload")}
-        </Button>
-        <Button type="button" size="sm" onClick={rebase}>
-          {t("useDraft")}
-        </Button>
-      </div>
     </div>
   );
 }
@@ -133,17 +116,22 @@ export function ProjectForm({
   project?: Project;
   close: () => void;
 }) {
+  const create = useCreate();
+  const [original, remember] = useState(project);
   const [base, setBase] = useState(project?.version),
     [name, setName] = useState(project?.name || ""),
     [desc, setDesc] = useState(project?.description || "");
   const stale = base !== project?.version;
   async function save() {
-    const p = await call(project ? "update_project" : "create_project", {
-      projectId: project?.id,
-      version: base,
-      name,
-      description: desc,
-    });
+    const p = await (project ? call : create)(
+      project ? "update_project" : "create_project",
+      {
+        projectId: project?.id,
+        version: base,
+        name,
+        description: desc,
+      },
+    );
     close();
     if (!project) go(p.id);
     toast.success(t("saved"), { id: "saved", duration: 1400 });
@@ -151,6 +139,10 @@ export function ProjectForm({
   return (
     <Modal title={t(project ? "editProject" : "newProject")} close={close}>
       <form
+        data-unsaved={
+          name !== (original?.name ?? "") ||
+          desc !== (original?.description ?? "")
+        }
         onSubmit={(e) => {
           e.preventDefault();
           void save().catch(ignore);
@@ -172,13 +164,22 @@ export function ProjectForm({
           />
         </Field>
         {stale && project && (
-          <Conflict
-            latest={project.name + "\n" + (project.description || "")}
-            rebase={() => setBase(project.version)}
-            load={() => {
-              setName(project.name);
-              setDesc(project.description || "");
+          <Merge
+            key={project.version}
+            base={{
+              name: original?.name || "",
+              description: original?.description || "",
+            }}
+            mine={{ name, description: desc }}
+            latest={{
+              name: project.name,
+              description: project.description || "",
+            }}
+            apply={(v) => {
               setBase(project.version);
+              remember(project);
+              setName(v.name);
+              setDesc(v.description);
             }}
           />
         )}
@@ -210,6 +211,8 @@ export function TaskForm({
   task?: Task;
   close: () => void;
 }) {
+  const create = useCreate();
+  const [original, remember] = useState(draft(task));
   const [base, setBase] = useState(task?.version),
     [values, change] = useState(draft(task));
   const stale = task?.version !== base;
@@ -221,11 +224,14 @@ export function TaskForm({
   const tasks = allTasks(board).filter((i) => i.id !== task?.id);
   async function save() {
     const { prerequisiteTaskIds, ...input } = values;
+    let created = 0;
     if (!task)
-      await call("create_tasks", {
-        projectId: board.id,
-        tasks: [{ ...input, dependsOnTaskIds: prerequisiteTaskIds }],
-      });
+      created = (
+        await create("create_tasks", {
+          projectId: board.id,
+          tasks: [{ ...input, dependsOnTaskIds: prerequisiteTaskIds }],
+        })
+      ).ids[0];
     else
       await call("update_task_details", {
         projectId: board.id,
@@ -234,10 +240,17 @@ export function TaskForm({
         ...values,
       });
     close();
-    toast.success(t("saved"), { id: "saved", duration: 1400 });
+    toast.success(t("saved"), {
+      id: "saved",
+      duration: created ? 4000 : 1400,
+      action: created
+        ? { label: t("viewTask"), onClick: () => go(board.id, created) }
+        : undefined,
+    });
   }
   const form = (
     <form
+      data-unsaved={!same(original, values)}
       onSubmit={(e) => {
         e.preventDefault();
         void save().catch(ignore);
@@ -302,22 +315,16 @@ export function TaskForm({
         </fieldset>
       )}
       {stale && task && (
-        <Conflict
-          latest={[
-            task.title,
-            task.description,
-            task.category,
-            task.assignee,
-            task.due,
-            task.prerequisites.map((id) => "#" + id).join(" "),
-            t(task.status),
-          ]
-            .filter(Boolean)
-            .join("\n")}
-          rebase={() => setBase(task.version)}
-          load={() => {
+        <Merge
+          key={task.version}
+          base={original}
+          mine={values}
+          latest={draft(task)}
+          labels={{ assignee: "owner", prerequisiteTaskIds: "deps" }}
+          apply={(v) => {
+            remember(draft(task));
             setBase(task.version);
-            change(draft(task));
+            change(v);
           }}
         />
       )}
@@ -407,6 +414,15 @@ export function MoveForm({ move, close }: { move: Move; close: () => void }) {
         #{task.id} · {task.title}
       </div>
       <form
+        data-unsaved={
+          !!(
+            reason ||
+            summary ||
+            result ||
+            link ||
+            person !== (task.assignee || "")
+          )
+        }
         onSubmit={(e) => {
           e.preventDefault();
           void submit().catch((e) => setError(e.message));
@@ -493,6 +509,7 @@ export function QuestDetail({
   task: Task;
   request: (m: Move) => void;
 }) {
+  const sheet = useRef<HTMLDivElement>(null);
   const [editing, edit] = useState(false);
   const { data, view } = useApp();
   const detail = data?.detail;
@@ -505,10 +522,11 @@ export function QuestDetail({
     <Sheet
       open
       onOpenChange={(v) => {
-        if (!v) close();
+        if (!v && canClose(sheet.current)) close();
       }}
     >
       <SheetContent
+        ref={sheet}
         aria-describedby={undefined}
         className="details"
         onCloseAutoFocus={(e) => {
@@ -558,7 +576,9 @@ export function QuestDetail({
                 </Button>
               )}
             </div>
-            <pre>{task.description}</pre>
+            <pre>
+              <Links value={task.description} />
+            </pre>
             <div className="row wrap muted">
               <UserRound />
               {task.assignee || t("unassigned")}
@@ -650,15 +670,18 @@ export function QuestDetail({
           detail.evidence.map((e) => (
             <article key={e.id}>
               <small>{stamp(e.completedAt)}</small>
-              <pre>{e.summary}</pre>
+              <pre>
+                <Links value={e.summary} />
+              </pre>
               {e.verificationResults.map((v, i) => (
                 <p key={i}>
                   {t(v.result)} · {v.name} {v.detail}
                 </p>
               ))}
               <pre>
-                {e.changedFiles} {e.commitRef}
+                <Links value={e.changedFiles} />
               </pre>
+              <Reference value={e.commitRef} />
             </article>
           ))
         ) : (
