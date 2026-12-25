@@ -319,8 +319,10 @@ test("keyboard crosses empty lanes and Escape cancels; filters and layout persis
   await open(page, pid);
   await order(page, [one, two, three]);
   await button(page, "筛选").click();
-  await page.locator(".menuForm select").nth(1).selectOption("DOC");
-  await page.locator(".menuForm select").nth(2).selectOption("A");
+  await button(page, "类别").click();
+  await page.getByRole("option", { name: "文档", exact: true }).click();
+  await button(page, "负责人").click();
+  await page.getByRole("option", { name: "A", exact: true }).click();
   await page.keyboard.press("Escape");
   await order(page, [one, three]);
   await drag(page, one, three);

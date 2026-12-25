@@ -1,5 +1,14 @@
 import { useState } from "react";
-import { ChevronRight, CalendarDays } from "lucide-react";
+import {
+  ChevronRight,
+  CalendarDays,
+  CalendarClock,
+  AlarmClock,
+  GitFork,
+  CalendarOff,
+  ListTodo,
+  CalendarRange,
+} from "lucide-react";
 import {
   useApp,
   localDate,
@@ -21,6 +30,14 @@ const groups = [
   "allActive",
 ] as const;
 export type Group = Status | (typeof groups)[number] | "active" | "";
+const groupIcons = {
+  overdue: AlarmClock,
+  nextWeek: CalendarRange,
+  reviews: CalendarClock,
+  blocking: GitFork,
+  noDate: CalendarOff,
+  allActive: ListTodo,
+};
 export function Agenda({
   filter,
   choose,
@@ -78,18 +95,22 @@ export function Agenda({
         <h2>{t("agenda")}</h2>
       </div>
       <div className="row wrap choicesBar">
-        {groups.map((k) => (
-          <button
-            key={k}
-            aria-pressed={filter === k}
-            onClick={() => {
-              choose(filter === k ? "" : k);
-              find("");
-            }}
-          >
-            {t(k)} <b>{buckets[k].length}</b>
-          </button>
-        ))}
+        {groups.map((k) => {
+          const Icon = groupIcons[k];
+          return (
+            <button
+              key={k}
+              aria-pressed={filter === k}
+              onClick={() => {
+                choose(filter === k ? "" : k);
+                find("");
+              }}
+            >
+              <Icon />
+              {t(k)} <b>{buckets[k].length}</b>
+            </button>
+          );
+        })}
       </div>
       {filter && filter !== "active" && (
         <div className="agendaList">

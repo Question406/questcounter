@@ -1,6 +1,10 @@
 import { useMemo, useRef, useState, type CSSProperties } from "react";
 import {
   Circle,
+  Tag,
+  AlignLeft,
+  AlignJustify,
+  MessageSquare,
   CircleDotDashed,
   CircleCheck,
   Ban,
@@ -24,11 +28,8 @@ import {
   KanbanItem,
   KanbanOverlay,
 } from "./ui/kanban";
-import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-} from "./ui/dropdown-menu";
+import { Popover } from "radix-ui";
+import { Choice, Toggle } from "./ui/choices";
 import { Input } from "./ui/input";
 import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
@@ -48,7 +49,6 @@ import {
 } from "./store";
 import { Cancelled } from "./taskTools";
 import { t, categoryLabel, dueDate } from "./strings";
-import { Field } from "./forms";
 export const icons = {
   TODO: Circle,
   IN_PROGRESS: CircleDotDashed,
@@ -78,106 +78,160 @@ function Filters({ board, create }: { board: Board; create: () => void }) {
           }
         />
       </div>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
+      <Popover.Root>
+        <Popover.Trigger asChild>
           <Button size="sm" variant="outline">
             <ListFilter />
             {t("filter")}
             {count > 0 && <Badge>{count}</Badge>}
           </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="menuForm">
-          <label className="row">
-            <input
-              type="checkbox"
-              checked={!!filter.body}
-              onChange={(e) =>
-                set({ filter: { ...filter, body: e.target.checked } })
-              }
-            />
-            {t("searchBody")}
-          </label>
-          {Object.entries(controls).map(([key, values]) => (
-            <Field key={key} label={key as keyof typeof controls}>
-              <select
-                value={filter[key as keyof typeof controls]}
-                onChange={(e) =>
-                  set({ filter: { ...filter, [key]: e.target.value } })
-                }
-              >
-                <option value="">{t("all")}</option>
-                {values.map((s) => (
-                  <option value={s} key={s}>
-                    {s === "~"
-                      ? t("unassigned")
-                      : key === "status"
-                        ? t(s as Status)
-                        : key === "category"
-                          ? categoryLabel(s)
-                          : s}
-                  </option>
-                ))}
-              </select>
-            </Field>
-          ))}
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => set({ filter: blank })}
+        </Popover.Trigger>
+        <Popover.Portal>
+          <Popover.Content
+            align="start"
+            sideOffset={7}
+            collisionPadding={10}
+            className="menuForm"
+            aria-label={t("filter")}
           >
-            {t("reset")}
-          </Button>
-        </DropdownMenuContent>
-      </DropdownMenu>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
+            <div className="row">
+              <b>{t("filter")}</b>
+              <span className="grow" />
+              <button
+                type="button"
+                className="link"
+                disabled={!count}
+                onClick={() => set({ filter: blank })}
+              >
+                {t("reset")}
+              </button>
+            </div>
+            <div
+              className="statusOptions"
+              role="group"
+              aria-label={t("status")}
+            >
+              {controls.status.map((k) => {
+                const Icon = icons[k];
+                return (
+                  <button
+                    type="button"
+                    key={k}
+                    aria-pressed={filter.status === k}
+                    onClick={() =>
+                      set({
+                        filter: {
+                          ...filter,
+                          status: filter.status === k ? "" : k,
+                        },
+                      })
+                    }
+                  >
+                    <Icon className={k} />
+                    {t(k)}
+                    <small>{board.columns[k].length}</small>
+                  </button>
+                );
+              })}
+            </div>
+            {(["category", "owner"] as const).map((k) => (
+              <Choice
+                key={k}
+                name={k}
+                icon={k === "category" ? <Tag /> : <UserRound />}
+                value={filter[k]}
+                onChange={(v) => set({ filter: { ...filter, [k]: v } })}
+                options={[
+                  { value: "", label: t("all") },
+                  ...controls[k].map((value) => ({
+                    value,
+                    label:
+                      k === "category"
+                        ? categoryLabel(value)
+                        : value === "~"
+                          ? t("unassigned")
+                          : value,
+                  })),
+                ]}
+              />
+            ))}
+            <Toggle
+              label="searchBody"
+              icon={<AlignLeft />}
+              checked={!!filter.body}
+              onChange={(body) => set({ filter: { ...filter, body } })}
+            />
+          </Popover.Content>
+        </Popover.Portal>
+      </Popover.Root>
+      <Popover.Root>
+        <Popover.Trigger asChild>
           <Button size="sm" variant="outline">
             <SlidersHorizontal />
             {t("layout")}
             <ChevronDown />
           </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="center" className="menuForm">
-          <div className="field">
-            <div className="row">
-              <label htmlFor="lane-width">{t("width")}</label>
-              <span className="grow" />
-              {prefs.width && (
-                <button
-                  type="button"
-                  className="link"
-                  onClick={() => prefer({ width: undefined })}
-                >
-                  {t("resetWidth")}
-                </button>
-              )}
+        </Popover.Trigger>
+        <Popover.Portal>
+          <Popover.Content
+            align="center"
+            sideOffset={7}
+            collisionPadding={10}
+            className="menuForm layoutMenu"
+            aria-label={t("layout")}
+          >
+            <div className="field">
+              <div className="row">
+                <label htmlFor="lane-width">{t("width")}</label>
+                <span className="grow" />
+                {prefs.width && (
+                  <button
+                    type="button"
+                    className="link"
+                    onClick={() => prefer({ width: undefined })}
+                  >
+                    {t("resetWidth")}
+                  </button>
+                )}
+              </div>
+              <div className="row">
+                <input
+                  id="lane-width"
+                  style={
+                    {
+                      "--fill": ((prefs.width ?? 265) - 220) / 2 + "%",
+                    } as CSSProperties
+                  }
+                  aria-valuetext={widthLabel}
+                  type="range"
+                  min={220}
+                  max={420}
+                  step="5"
+                  value={prefs.width ?? 265}
+                  onChange={(e) => prefer({ width: +e.target.value })}
+                />
+                <output htmlFor="lane-width">{widthLabel}</output>
+              </div>
             </div>
-            <div className="row">
-              <input
-                id="lane-width"
-                aria-valuetext={widthLabel}
-                type="range"
-                min={220}
-                max={420}
-                step="5"
-                value={prefs.width ?? 265}
-                onChange={(e) => prefer({ width: +e.target.value })}
-              />
-              {widthLabel}
-            </div>
-          </div>
-          {(["compact", "owner", "due", "reasonLabel"] as const).map((k) => (
-            <label className="row" key={k}>
-              <input
-                type="checkbox"
+            {(
+              [
+                ["compact", AlignJustify],
+                ["owner", UserRound],
+                ["due", CalendarDays],
+                ["reasonLabel", MessageSquare],
+              ] as const
+            ).map(([k, Icon]) => (
+              <Toggle
+                key={k}
+                label={k}
+                icon={<Icon />}
                 checked={prefs[k]}
-                onChange={(e) => prefer({ [k]: e.target.checked })}
+                onChange={(v) => prefer({ [k]: v })}
               />
-              {t(k)}
-            </label>
-          ))}
-        </DropdownMenuContent>
-      </DropdownMenu>
+            ))}
+          </Popover.Content>
+        </Popover.Portal>
+      </Popover.Root>
       {count > 0 && (
         <Button
           variant="ghost"
