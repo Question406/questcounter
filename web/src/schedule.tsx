@@ -1,4 +1,10 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import {
   CalendarClock,
   Sunrise,
@@ -21,7 +27,7 @@ import {
 import { type Spec } from "./store";
 import { DateField, plus } from "./ui/calendar";
 import { TimeField } from "./ui/time";
-import { Choice, Toggle } from "./ui/choices";
+import { Choice, Toggle, type Option } from "./ui/choices";
 export { plus } from "./ui/calendar";
 
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -173,6 +179,23 @@ function Preview({
   );
 }
 
+const cityNames: Record<string, MessageKey> = {
+  "Asia/Shanghai": "zoneShanghai",
+  "Asia/Taipei": "zoneTaipei",
+  "Asia/Hong_Kong": "zoneHongKong",
+  "Asia/Singapore": "zoneSingapore",
+  "Asia/Tokyo": "zoneTokyo",
+  "Australia/Sydney": "zoneSydney",
+  "Pacific/Honolulu": "zoneHonolulu",
+  "America/Los_Angeles": "zoneLosAngeles",
+  "America/New_York": "zoneNewYork",
+  "America/Chicago": "zoneChicago",
+  "America/Vancouver": "zoneVancouver",
+  "America/Toronto": "zoneToronto",
+  "Europe/London": "zoneLondon",
+  "Europe/Berlin": "zoneBerlin",
+  "Europe/Paris": "zoneParis",
+};
 function ZonePicker({
   value,
   at,
@@ -183,37 +206,52 @@ function ZonePicker({
   onChange: (z: string) => void;
 }) {
   const locale = useLocale();
-  // Use the next occurrence for seasonal offsets, even when editing a future date.
-  const day = Math.floor(at / 86400);
-  const options = useMemo(() => {
-    const instant = new Date(at * 1000);
-    return Array.from(new Set([...zones, value])).map((z) => {
-      function name(lang: string, style: "longOffset" | "longGeneric") {
-        return (
-          new Intl.DateTimeFormat(lang, { timeZone: z, timeZoneName: style })
-            .formatToParts(instant)
-            .find((f) => f.type === "timeZoneName")?.value ?? ""
-        );
-      }
-      const offset = name("en", "longOffset").replace("GMT", "UTC");
-      const short = offset.replace(/([+-])0/, "$1").replace(/:00$/, "");
-      const label = z.split("/").at(-1)!.replaceAll("_", " ");
-      return {
+  const options = useMemo(
+    () =>
+      Array.from(new Set([...zones, value])).map((z) => ({
         value: z,
-        label,
+        label: cityNames[z]
+          ? t(cityNames[z])
+          : z.split("/").at(-1)!.replaceAll("_", " "),
+        keywords:
+          z === "Asia/Shanghai"
+            ? t("zoneBeijing")
+            : z === "Pacific/Honolulu"
+              ? t("zoneHawaii")
+              : "",
+      })),
+    [locale, value],
+  );
+  // Evaluate offsets at the actual next instant, including a DST change on the same day.
+  const describe = useCallback(
+    (option: Option) => {
+      const offset =
+        new Intl.DateTimeFormat("en", {
+          timeZone: option.value,
+          timeZoneName: "longOffset",
+        })
+          .formatToParts(at * 1000)
+          .find((f) => f.type === "timeZoneName")
+          ?.value.replace("GMT", "UTC") ?? "";
+      const short = offset.replace(/([+-])0/, "$1").replace(/:00$/, "");
+      return {
+        ...option,
         detail: offset,
         keywords: [
+          option.keywords,
           short,
           offset.replace("UTC", "GMT"),
-          name(locale, "longGeneric"),
+          short.replace("UTC", "GMT"),
         ].join(" "),
       };
-    });
-  }, [locale, day, value]);
+    },
+    [at],
+  );
   return (
     <Choice
       name="timezone"
       options={options}
+      describe={describe}
       value={value}
       search="findZone"
       icon={<Globe2 />}

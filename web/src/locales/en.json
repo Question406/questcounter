@@ -345,5 +345,22 @@
   "allRules": "All reminders",
   "firstRunDate": "First run date",
   "noRecurrence": "Select at least one weekday.",
-  "noOptions": "No matching options"
+  "noOptions": "No matching options",
+  "zoneShanghai": "Shanghai",
+  "zoneBeijing": "Beijing",
+  "zoneTaipei": "Taipei",
+  "zoneHongKong": "Hong Kong",
+  "zoneSingapore": "Singapore",
+  "zoneTokyo": "Tokyo",
+  "zoneSydney": "Sydney",
+  "zoneHonolulu": "Honolulu",
+  "zoneHawaii": "Hawaii",
+  "zoneLosAngeles": "Los Angeles",
+  "zoneNewYork": "New York",
+  "zoneChicago": "Chicago",
+  "zoneLondon": "London",
+  "zoneBerlin": "Berlin",
+  "zoneParis": "Paris",
+  "zoneVancouver": "Vancouver",
+  "zoneToronto": "Toronto"
 }

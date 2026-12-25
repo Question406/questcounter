@@ -588,18 +588,24 @@ test("named defaults, weekly preview, small screens and a concurrent pause", asy
   await button(page, "提醒").click();
   await button(page, "渠道设置").click();
   await button(page, "添加渠道").click();
-  await page.getByLabel("渠道名称").fill("研究组");
+  await page.getByLabel("渠道名称").fill("Field team");
   await page
     .getByLabel("Webhook 地址", { exact: true })
     .fill("http://127.0.0.1:1/example-private");
   await button(page, "保存").click();
-  await page.getByLabel("研究组", { exact: true }).check();
+  await page.getByLabel("Field team", { exact: true }).check();
   await button(page, "保存").click();
   await button(page, "添加提醒").click();
-  await expect(page.getByLabel("研究组", { exact: true })).toBeChecked();
+  await expect(page.getByLabel("Field team", { exact: true })).toBeChecked();
   await page.getByLabel("标题", { exact: true }).fill("Weekly");
   await button(page, "每周一").click();
   await page.getByLabel("起始日期").fill("2099-01-07");
+  await button(page, "时区").click();
+  await page
+    .getByRole("combobox", { name: "搜索城市或 UTC 偏移" })
+    .fill("北京");
+  await page.getByRole("option", { name: /上海/ }).click();
+  await expect(button(page, "时区")).toContainText("UTC+08:00");
   const preview = page.locator(".runPreview");
   await expect(preview.locator("time")).toHaveCount(3);
   await expect(preview.locator("time").first()).toContainText("周一");
@@ -919,6 +925,8 @@ test.describe("Selection controls", () => {
       "Mar 6, 2028",
     );
     await expect(page.locator(".dayGrid [data-mark=true]")).toHaveCount(3);
+    await page.getByLabel("Start date").blur();
+    await capture(page, ".modal", "calendar-preview");
     await button(page, "Choose time").click();
     const unit = (name: string) =>
       page.getByRole("listbox", { name, exact: true });

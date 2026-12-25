@@ -1,4 +1,11 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { Popover } from "radix-ui";
 import { Check, ChevronDown, Search, UserRound } from "lucide-react";
 import { t, type MessageKey } from "../strings";
@@ -20,7 +27,8 @@ function match(text: string, q: string) {
 
 export function Choice({
   name,
-  options,
+  options: entries,
+  describe,
   value,
   onChange,
   icon,
@@ -30,6 +38,7 @@ export function Choice({
 }: {
   name: MessageKey;
   options: Option[];
+  describe?: (option: Option) => Option;
   value: string;
   onChange: (value: string) => void;
   icon?: ReactNode;
@@ -41,6 +50,14 @@ export function Choice({
   const [query, find] = useState("");
   const [active, highlight] = useState(0);
   const list = useId();
+  // Large lists can defer expensive per-item details until the menu opens.
+  const options = useMemo(
+    () =>
+      !describe
+        ? entries
+        : entries.map((o) => (open || o.value === value ? describe(o) : o)),
+    [entries, describe, open, value],
+  );
   const current = options.find((o) => o.value === value);
   const filtered = query
     ? options.filter((o) =>

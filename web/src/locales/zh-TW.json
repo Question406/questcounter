@@ -345,5 +345,22 @@
   "allRules": "全部提醒",
   "firstRunDate": "首次執行日期",
   "noRecurrence": "請至少選擇一個星期。",
-  "noOptions": "沒有符合的選項"
+  "noOptions": "沒有符合的選項",
+  "zoneShanghai": "上海",
+  "zoneBeijing": "北京",
+  "zoneTaipei": "臺北",
+  "zoneHongKong": "香港",
+  "zoneSingapore": "新加坡",
+  "zoneTokyo": "東京",
+  "zoneSydney": "雪梨",
+  "zoneHonolulu": "檀香山",
+  "zoneHawaii": "夏威夷",
+  "zoneLosAngeles": "洛杉磯",
+  "zoneNewYork": "紐約",
+  "zoneChicago": "芝加哥",
+  "zoneLondon": "倫敦",
+  "zoneBerlin": "柏林",
+  "zoneParis": "巴黎",
+  "zoneVancouver": "溫哥華",
+  "zoneToronto": "多倫多"
 }

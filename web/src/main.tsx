@@ -1,4 +1,4 @@
-import { Agenda, type Group } from "./agenda";
+import { type Group } from "./agenda";
 import { checkClaim } from "./taskTools";
 import { Links } from "./editor";
 import { lazy, Suspense, useLayoutEffect, useState } from "react";
@@ -38,6 +38,9 @@ import {
 } from "./ui/dropdown-menu";
 import { Input } from "./ui/input";
 import { Sheet, SheetContent, SheetTitle } from "./ui/sheet";
+const Agenda = lazy(() =>
+  import("./agenda").then((m) => ({ default: m.Agenda })),
+);
 const QuestBoard = lazy(() =>
   import("./QuestBoard").then((m) => ({ default: m.QuestBoard })),
 );
@@ -463,7 +466,9 @@ function Overview({
               );
             })}
           </div>
-          <Agenda key={group} filter={group} choose={choose} />
+          <Suspense fallback={<div className="agenda" aria-busy="true" />}>
+            <Agenda key={group} filter={group} choose={choose} />
+          </Suspense>
           <div className="row">
             <h2>{t(group === "active" ? "active" : "overviewAll")}</h2>
             <span className="count">{filtered.length}</span>
