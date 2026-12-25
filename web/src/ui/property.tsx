@@ -1,4 +1,10 @@
-import { useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import { Dialog, Popover } from "radix-ui";
 import { ChevronDown, X } from "lucide-react";
 import { t, type MessageKey } from "../strings";
@@ -28,6 +34,35 @@ export function usePlacement(property = true) {
         align: property ? ("end" as const) : ("start" as const),
         sideOffset: 5,
       };
+}
+
+// Focus can move into a new portal before Radix switches the document's
+// Escape handler away from its parent dialog. Only the focused picker owns it.
+export function usePickerContent(open: boolean, setOpen: (v: boolean) => void) {
+  const content = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (!open) return;
+    function escape(e: KeyboardEvent) {
+      if (
+        e.key !== "Escape" ||
+        e.defaultPrevented ||
+        e.isComposing ||
+        e.keyCode === 229
+      )
+        return;
+      if (
+        !content.current ||
+        !(e.target instanceof Element) ||
+        e.target.closest('[role="dialog"]') !== content.current
+      )
+        return;
+      e.preventDefault();
+      setOpen(false);
+    }
+    window.addEventListener("keydown", escape, true);
+    return () => window.removeEventListener("keydown", escape, true);
+  }, [open, setOpen]);
+  return content;
 }
 
 export function Property({
@@ -73,8 +108,8 @@ export function Picker({
   focus?: string;
   description?: string;
 }) {
-  const content = useRef<HTMLDivElement>(null);
   const [open, show] = useState(false);
+  const content = usePickerContent(open, show);
   const placement = usePlacement(!plain);
   const compact = useSyncExternalStore(subscribeSmall, () => small.matches);
   const useDialog = tall && compact;

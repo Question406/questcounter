@@ -6,7 +6,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { Property, usePlacement } from "./property";
+import { Property, usePlacement, usePickerContent } from "./property";
 import { Popover } from "radix-ui";
 import { Check, ChevronDown, Search, UserRound } from "lucide-react";
 import { t, type MessageKey } from "../strings";
@@ -51,6 +51,7 @@ export function Choice({
 }) {
   const placement = usePlacement(property);
   const [open, setOpen] = useState(false);
+  const content = usePickerContent(open, setOpen);
   const [query, find] = useState("");
   const [active, highlight] = useState(0);
   const list = useId();
@@ -161,6 +162,7 @@ export function Choice({
         </Popover.Trigger>
         <Popover.Portal>
           <Popover.Content
+            ref={content}
             {...placement}
             collisionPadding={10}
             aria-label={t(name)}

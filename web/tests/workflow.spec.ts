@@ -1023,6 +1023,48 @@ test.describe("Selection controls", () => {
     expect(spec.firstAt).toBe("2099-04-07T12:00");
     expect(spec.weekdays).toEqual([3]);
   });
+  test("Escape on the first focused frame dismisses only the active picker", async ({
+    page,
+  }) => {
+    const id = call("create_project", { name: "Quick edit" }).id;
+    await page.setViewportSize({ width: 375, height: 744 });
+    await page.goto(url + "/?project=" + id + "&view=reminders");
+    await button(page, "New reminder").click();
+    await expect(page.locator(".ruleForm .runPreview time")).toBeVisible();
+    for (const name of [
+      "Start date",
+      "Time",
+      "Repeat",
+      "Time zone",
+      "Notify via",
+    ]) {
+      // Dispatch Escape as focus enters the portal, before deferred effects run.
+      await page.evaluate(() => {
+        const onFocus = (e: FocusEvent) => {
+          if (
+            !(e.target instanceof HTMLElement) ||
+            !e.target.closest(".pickPanel")
+          )
+            return;
+          window.removeEventListener("focusin", onFocus);
+          e.target.dispatchEvent(
+            new KeyboardEvent("keydown", {
+              key: "Escape",
+              bubbles: true,
+              cancelable: true,
+            }),
+          );
+        };
+        window.addEventListener("focusin", onFocus);
+      });
+      await button(page, name).click();
+      await expect(page.locator(".pickPanel")).toHaveCount(0);
+      await expect(page.locator(".ruleForm")).toBeVisible();
+      await expect(button(page, name)).toBeFocused();
+    }
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".modal")).toHaveCount(0);
+  });
   test("time columns, zone search, exception, switches and live preview", async ({
     page,
   }) => {
