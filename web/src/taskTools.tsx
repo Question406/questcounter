@@ -1,11 +1,13 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Textarea } from "./ui/textarea";
 import { Actions, Field, ignore, Modal } from "./forms";
 import { t, dueDate } from "./strings";
 import { type Task, type Board, call, useApp, allTasks, go } from "./store";
-import { RuleForm } from "./reminders";
+const RuleForm = lazy(() =>
+  import("./reminders").then((m) => ({ default: m.RuleForm })),
+);
 import { plus } from "./schedule";
 
 export async function checkClaim(task: Task) {
@@ -33,9 +35,11 @@ export function useClaim(task: Task) {
           if (live) set(undefined);
         });
     refresh();
+    window.addEventListener("online", refresh);
     window.addEventListener("storage", refresh);
     return () => {
       live = false;
+      window.removeEventListener("online", refresh);
       window.removeEventListener("storage", refresh);
     };
   }, [task.version, task.id, task.status]);
@@ -182,7 +186,11 @@ export function TaskTools({
         </button>
       ))}
       {modal === "handoff" && <Handoff task={task} close={() => open("")} />}
-      {modal === "rule" && <RuleForm task={task} close={() => open("")} />}
+      {modal === "rule" && (
+        <Suspense fallback={null}>
+          <RuleForm task={task} close={() => open("")} />
+        </Suspense>
+      )}
     </>
   );
 }

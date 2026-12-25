@@ -87,7 +87,6 @@ func (q query) validateChannels(s *ruleSpec, old ruleSpec, local bool) {
 		id := q.channelFor(raw)
 		require(!slices.Contains(s.ChannelIDs, id), 422, "hookDuplicate")
 		s.ChannelIDs = append(s.ChannelIDs, id)
-
 	}
 	s.Webhooks = nil
 	require(s.Board || len(s.ChannelIDs) > 0, 422, "noTarget")

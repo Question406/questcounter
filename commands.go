@@ -16,6 +16,7 @@ type taskInput struct {
 }
 type verification struct{ Name, Result, Detail string }
 type args struct {
+	FutureOnly                                                                     bool
 	ProgressDate                                                                   string
 	Supersedes                                                                     *int64
 	RestoreRules                                                                   bool
@@ -55,16 +56,16 @@ var operations = map[string]string{
 	"update_task_details":    "taskId, expectedVersion, title?, description?, category?, assignee?, due?, prerequisiteTaskIds?",
 	"set_task_dependencies":  "taskId, expectedVersion, prerequisiteTaskIds",
 	"move_task":              "projectId, taskId, version, boardVersion, status, beforeId? or afterId?, assignee? (claim), detail? (block), summary? + verificationResults? (finish)",
-	"update_task_status":     "taskId, status, note?, expectedVersion? (claim auto)",
+	"update_task_status":     "taskId, status, note?, expectedVersion?, restoreRules? (claim auto)",
 	"reset_task_claim":       "taskId, note, expectedVersion?",
-	"block_task":             "taskId, reasonType, detail, blockingTaskIds?, expectedVersion?",
+	"block_task":             "taskId, reasonType, detail, blockingTaskIds?, reviewDate?, expectedVersion?",
 	"report_implementation":  "taskId, summary, verificationResults: [{name,result,detail?}], changedFiles?, commitRef?, expectedVersion?",
 	"complete_task":          "taskId, summary, verificationResults: [{name,result,detail?}], changedFiles?, commitRef?, expectedVersion?",
 	"project_state":          "projectId, version, status: ACTIVE or ARCHIVED",
 	"update_draft":           "projectId, knowledgeId, expectedRevision, kind, title, content, progressDate?, reviewDate?, sourceTaskId?, supersedes?",
 	"submit_knowledge_draft": "projectName or projectId, kind, title, content, progressDate?, reviewDate?, supersedes?, tags?, sourceTaskId?, sourceCommit?, createdBy?",
 	"review_knowledge":       "projectName or projectId, knowledgeId, expectedRevision, status: ACTIVE or DEPRECATED",
-	"save_rule":              "projectId, ruleId? + version?, enabled, rule: {title,firstAt,frequency,interval,weekdays,localTime,timezone,align,board,channelIds?,webhooks?}",
+	"save_rule":              "projectId, ruleId? + version?, enabled, taskVersion?, futureOnly?, rule: {title,firstAt,frequency,interval,weekdays,localTime,timezone,align,board,channelIds?,webhooks?,taskId?,beforeDays?}",
 	"save_channel":           "name, url?, enabled, channelId? + version?",
 	"test_channel":           "channelId, version",
 	"save_defaults":          "projectId, version, rule: {board,channelIds}",

@@ -76,3 +76,16 @@ func TestRemovedTargetAndPauseDuringDispatch(t *testing.T) {
 	want(t, requests.Load(), int32(1))
 	count(t, db, "SELECT count(*) FROM delivery WHERE status='cancelled'", 2)
 }
+
+// A deliberately different first run may be in the past. Creation from the
+// editor must use the same future occurrence shown by preview_rule.
+func TestPreviewMatchesNewScheduleWithFirstException(t *testing.T) {
+	db := fresh(t)
+	cmd(t, db, "create_project", args{Name: "Test"})
+	s := ruleSpec{Title: "Monday", Frequency: "weekly", FirstAt: "2020-01-01T14:00", LocalTime: "09:00", Timezone: "UTC", Weekdays: []int{1}, Board: true}
+	runs := s.preview(time.Now().Unix())
+	cmd(t, db, "save_rule", args{ProjectID: 1, Enabled: true, Rule: &s, FutureOnly: true})
+	var at int64
+	must(t, db.QueryRow("SELECT next_at FROM rule").Scan(&at))
+	want(t, at, runs[0])
+}

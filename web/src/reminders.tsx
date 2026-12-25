@@ -139,7 +139,22 @@ export function RuleForm({
     if (!targets || stale || missing) return;
     if (!valid && !past && (!base || changed)) return;
     if (past) {
-      if (!confirm(t("oneOffNow"))) return;
+      if (
+        !confirm(
+          t("oneOffNow") +
+            "\n" +
+            s.title +
+            " · " +
+            (s.board ? [t("inbox")] : [])
+              .concat(
+                channels
+                  .filter((c) => s.channelIds.includes(c.id))
+                  .map((c) => c.name),
+              )
+              .join(", "),
+        )
+      )
+        return;
       spec.align = false;
     }
     try {
@@ -148,6 +163,7 @@ export function RuleForm({
         ruleId: base?.id,
         version: base?.version,
         taskVersion: linked?.version,
+        futureOnly: !past,
         enabled,
         rule: spec,
       });
@@ -253,7 +269,14 @@ export function RuleForm({
           />
         </div>
       </form>
-      {settings && <ChannelSettings close={() => manage(false)} />}
+      {settings && (
+        <ChannelSettings
+          onSaved={(v) => {
+            if (!base && !copy) set({ ...draft, ...v });
+          }}
+          close={() => manage(false)}
+        />
+      )}
     </Modal>
   );
 }
@@ -265,7 +288,13 @@ export function Reminders() {
   } = useApp((s) => s.data!);
   const [editing, edit] = useState<{ rule?: Rule; copy?: Rule }>();
   const [settings, manage] = useState(false),
-    [archive, show] = useState(false),
+    [archive, show] = useState(
+      () =>
+        !!rules.find(
+          (r) =>
+            r.id === Number(new URLSearchParams(location.search).get("rule")),
+        )?.archived,
+    ),
     [failed, only] = useState(false);
   const [filter, select] = useState(
     () => Number(new URLSearchParams(location.search).get("rule")) || 0,

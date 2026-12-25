@@ -144,9 +144,10 @@ func (q query) saveRule(pid int64, a args, local bool) row {
 
 	var old ruleSpec
 	var next any = first.Unix()
-	if s.Align && a.RuleID == 0 {
-		next = s.occurrence(time.Now().Unix(), true)
-		require(next.(*int64) != nil, 422, "past")
+	if (s.Align || a.FutureOnly) && a.RuleID == 0 {
+		upcoming := s.occurrence(time.Now().Unix(), true)
+		require(upcoming != nil, 422, "past")
+		next = *upcoming
 	}
 	changed := false
 	if a.RuleID > 0 {
@@ -185,7 +186,9 @@ func (q query) reminders(pid int64) row {
 		s.Webhooks = nil
 		r["spec"] = s
 	}
-	logs := q.rows("SELECT d.* FROM delivery d JOIN rule r ON d.rule_id=r.id WHERE project_id=? ORDER BY d.id DESC LIMIT 200", pid)
+	// Keep outstanding retries actionable even after the normal history window.
+	logs := q.rows(`WITH recent AS (SELECT d.id FROM delivery d JOIN rule r ON d.rule_id=r.id WHERE r.project_id=? ORDER BY d.id DESC LIMIT 200)
+ SELECT d.* FROM delivery d JOIN rule r ON d.rule_id=r.id WHERE r.project_id=? AND (d.id IN recent OR d.status IN ('pending','sending')) ORDER BY d.id DESC`, pid, pid)
 	for _, d := range logs {
 		if d["target"] != "board" {
 			u, _ := url.Parse(d.str("target"))

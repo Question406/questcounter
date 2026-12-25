@@ -164,7 +164,13 @@ function EditChannel({
     </Modal>
   );
 }
-export function ChannelSettings({ close }: { close: () => void }) {
+export function ChannelSettings({
+  close,
+  onSaved,
+}: {
+  close: () => void;
+  onSaved?: (v: Targets) => void;
+}) {
   const {
     board,
     notifications: { channels, available },
@@ -225,7 +231,10 @@ export function ChannelSettings({ close }: { close: () => void }) {
             version: base.defaultsVersion,
             rule: value,
           })
-            .then(close)
+            .then(() => {
+              onSaved?.(value);
+              close();
+            })
             .catch(ignore);
         }}
       >
@@ -237,7 +246,14 @@ export function ChannelSettings({ close }: { close: () => void }) {
         )}
         <Actions
           close={close}
-          disabled={base.defaultsVersion !== board?.defaultsVersion}
+          disabled={
+            base.defaultsVersion !== board?.defaultsVersion ||
+            (!value.board &&
+              !channels.some(
+                (c) =>
+                  value.channelIds.includes(c.id) && c.enabled && c.allowed,
+              ))
+          }
         />
       </form>
       {editing && (

@@ -48,7 +48,9 @@ const icons = {
   DONE: CircleCheck,
 };
 import { Notes } from "./records";
-import { Reminders } from "./reminders";
+const Reminders = lazy(() =>
+  import("./reminders").then((m) => ({ default: m.Reminders })),
+);
 import {
   QuestDetail,
   TaskForm,
@@ -630,7 +632,9 @@ function Workspace({ board }: { board: Board }) {
       ) : view === "notes" ? (
         <Notes board={board} />
       ) : (
-        <Reminders key={location.search} />
+        <Suspense fallback={<p className="welcome">…</p>}>
+          <Reminders key={location.search} />
+        </Suspense>
       )}
       {dialog === "edit" && (
         <ProjectForm project={board} close={() => show("")} />
@@ -727,7 +731,12 @@ function App() {
             ) : !data ? (
               <div className="welcome">…</div>
             ) : !pid ? (
-              <Overview projects={data.projects} create={() => create(true)} />
+              data.agenda && (
+                <Overview
+                  projects={data.projects}
+                  create={() => create(true)}
+                />
+              )
             ) : (
               data.board?.id === pid && (
                 <Workspace key={pid} board={data.board} />
