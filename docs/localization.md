@@ -24,6 +24,10 @@ The CLI reads `TRACKER_LANG`, then `LC_ALL`, `LC_MESSAGES` and `LANG` for `./boa
 
 The browser imports the JSON files through [strings.ts](../web/src/strings.ts). Go embeds the same catalogs for [CLI summaries](../locale.go). Rebuild the web bundle and executable after editing a translation.
 
+## Calendar and time zone labels
+
+[Date fields](../web/src/ui/calendar.tsx) store calendar dates without applying the browser offset. Weekday and month labels use the selected locale. [Time zone choices](../web/src/schedule.tsx) use localized city names for common locations and retain the IANA identifier for search and storage. Other cities use the final part of that identifier. The display offset is evaluated at the next scheduled run. The [picker styles](../web/src/pickers.css) define light, dark and high-contrast states.
+
 ## Progress titles and stored records
 
 The new-entry form uses `progressPrefix` and a local ISO date for the title. The editor stores a separate `progressDate` for each progress entry. The overview orders published `CONVENTION` entries by this date, then ID. Upgrades and undated CLI submissions can infer the date from the original English and Chinese title formats. Drafts and decisions do not enter the progress summary.

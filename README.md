@@ -59,6 +59,14 @@ The task panel checks whether this browser holds the claim. Use **Transfer claim
 
 When a claim succeeds, the CLI stores its credential under `TRACKER_DATA/claims`, scoped to the service URL. The browser stores claims per origin. The database stores a digest. If you lose access to the client that claimed a task, check its current status and owner first. Use `./board call reset_task_claim '{"taskId":1,"note":"Handed over to a new client"}'` to return it to the backlog before claiming it again.
 
+### Task and date selection
+
+Select a category, choose a recent assignee or enter a new name. Search prerequisites by name or ID and filter by status. The board filter shows status counts, category and assignee. In **Display**, adjust the column width and choose which card details to show.
+
+[Task editor](docs/task-editor.png) · [Board filter](docs/board-filter.png)
+
+Date fields accept `YYYY-MM-DD`. Open the calendar and use the arrow keys to move by day or week. Page Up and Page Down change the month. Hold Shift to change the year. Enter selects a date. Escape closes the active picker. On narrow screens the reminder calendar opens from the date field.
+
 ## CLI examples
 
 Run `./board tools` to list operations or `./board tools <name>` to inspect parameters. These examples assume an empty database. For an existing project, read its actual IDs, versions and revisions first. Omit the JSON argument to read it from stdin.
@@ -122,9 +130,13 @@ export TRACKER_URL="https://tracker.example.net"
 
 ## Reminder scheduling and delivery
 
-Use a shortcut such as **In 15 min**, **Tomorrow at 9**, **Mon–Fri** or **Mondays**. Pick a start date, time, daily interval or specific weekdays. The editor previews up to three runs using the server's scheduler. If the selected zone differs from the browser's zone, both times are shown.
+Choose **In 15 min**, **Tomorrow at 9**, **Mon–Fri** or **Mondays**, or select a day on the calendar. Switch between **Once**, **Daily** and **Weekly**. For daily schedules, set the number of days between runs. For weekly schedules, select one or more weekdays.
+
+Use a time preset, enter a 24-hour time such as `09:30`, or open the clock to choose hours and minutes separately. Search for a city, an IANA zone name or a UTC offset. The calendar marks the next three runs calculated by the server. The preview shows local times alongside the scheduled times when the zones differ.
 
 ![English reminder editor showing weekdays, time choices, three upcoming runs and the inbox destination](docs/reminder-preview.png)
+
+[Dark theme with two time zones](docs/reminder-dark.png) · [Hour and minute picker](docs/time-picker.png)
 
 The start date is the earliest eligible calendar day. Choose **Use a different first run** for an explicit exception. Existing exceptions survive the upgrade. Recurrences skip nonexistent local times and fire once for a repeated wall-clock time. Editing a schedule or resuming a rule schedules future occurrences. A server restart still catches up the latest missed event.
 

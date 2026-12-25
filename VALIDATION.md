@@ -1,5 +1,13 @@
 # QuestCounter validation and resource measurements
 
+## Version 1.2.1 selection controls
+
+The production TypeScript and Vite build passed. All 16 Chrome scenarios passed with synthetic project data. The selection tests exercise calendar navigation over February 29, recent assignees, searchable task references, keyboard selection, hour and minute columns, localized city and UTC offset search, a separate first run, and persisted rule values. Screens included 320 and 360 CSS pixel viewports in Chrome. The tests also cover switching languages and themes.
+
+All 22 Go tests passed under the race detector. Static analysis, module verification and the loopback retry test passed. The SQLite schema remains at version 5.
+
+[Reminder calendar](docs/reminder-preview.png) · [Dark theme](docs/reminder-dark.png) · [Task editor](docs/task-editor.png) · [Board filter](docs/board-filter.png)
+
 ## Version 1.2.0 workflows and SQLite upgrade
 
 The December 2026 release was built with Go 1.26.12 and the production TypeScript and Vite build. All application tests used isolated storage. Webhook tests targeted loopback receivers.
