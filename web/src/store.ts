@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { toast } from "sonner";
-import { t } from "./strings";
+import { errorText } from "./strings";
 export const statuses = ["TODO", "IN_PROGRESS", "BLOCKED", "DONE"] as const;
 export type Status = (typeof statuses)[number];
 export type Task = {
@@ -21,10 +21,10 @@ export type Task = {
 export type Columns = Record<Status, Task[]>;
 export type Note = {
   id: number;
-  status: string;
+  status: "ACTIVE" | "DRAFT" | "DEPRECATED";
   title: string;
   content: string;
-  kind: string;
+  kind: "CONVENTION" | "DECISION" | "PITFALL" | "TROUBLESHOOTING";
   revision: number;
   sourceTaskId: number;
   sourceCommit: string;
@@ -45,7 +45,7 @@ export type Log = {
   id: number;
   createdAt: string;
   note: string;
-  fromStatus: string;
+  fromStatus: Status | "";
   toStatus: Status;
 };
 export type Detail = {
@@ -57,7 +57,11 @@ export type Detail = {
     commitRef: string;
     completedAt: string;
     changedFiles: string;
-    verificationResults: { name: string; result: string; detail: string }[];
+    verificationResults: {
+      name: string;
+      result: "PASSED" | "FAILED" | "NOT_RUN";
+      detail: string;
+    }[];
   }[];
   blocks: {
     id: number;
@@ -70,7 +74,7 @@ export type Detail = {
 export type Spec = {
   title: string;
   firstAt: string;
-  frequency: string;
+  frequency: "once" | "days" | "weekly";
   interval: number;
   localTime: string;
   timezone: string;
@@ -91,7 +95,7 @@ export type Delivery = {
   projectId: number;
   target: string;
   due: number;
-  status: string;
+  status: "pending" | "sent" | "skipped";
   attempts: number;
   eventId: string;
   lastResult: string;
@@ -149,25 +153,36 @@ type State = Route & {
   online: boolean;
   pending: boolean;
   optimistic?: Move;
-  lang: number;
   auth: boolean;
   error: string;
 };
+function readLayout(): Prefs {
+  const defaults: Prefs = {
+    compact: false,
+    owner: true,
+    reasonLabel: true,
+    due: true,
+    dark: window.matchMedia("(prefers-color-scheme: dark)").matches,
+  };
+  try {
+    const saved = JSON.parse(localStorage.getItem("layout") || "{}");
+    return {
+      ...defaults,
+      ...saved,
+      dark: typeof saved.dark === "boolean" ? saved.dark : defaults.dark,
+    };
+  } catch {
+    return defaults;
+  }
+}
+
 export const useApp = create<State>(() => ({
   ...route(),
   filter: {
     ...blank,
     search: new URLSearchParams(location.search).get("taskQuery") || "",
   },
-  prefs: {
-    compact: false,
-    owner: true,
-    reasonLabel: true,
-    due: true,
-    dark: false,
-    ...JSON.parse(localStorage.getItem("layout") || "{}"),
-  },
-  lang: Number(localStorage.getItem("lang") || 0),
+  prefs: readLayout(),
   online: false,
   pending: false,
   auth: false,
@@ -180,10 +195,9 @@ export function prefer(p: Partial<Prefs>) {
   localStorage.setItem("layout", JSON.stringify(prefs));
   set({ prefs });
 }
-export function language(lang: number) {
-  localStorage.setItem("lang", String(lang));
-  set({ lang });
-}
+window.addEventListener("storage", (event) => {
+  if (event.key === "layout") set({ prefs: readLayout() });
+});
 export function go(pid = 0, tid = 0, view = "board", replace = false) {
   const q = new URLSearchParams();
   if (pid) q.set("project", String(pid));
@@ -266,7 +280,7 @@ export async function call(
   params: Record<string, unknown>,
   move?: Move,
 ) {
-  if (get().pending) throw new Error(t("saving"));
+  if (get().pending) throw new Error("saving");
   const key = "claim-" + params.taskId,
     claimToken = localStorage.getItem(key) || undefined;
   set({ pending: true, optimistic: move });
@@ -285,17 +299,7 @@ export async function call(
     return out;
   } catch (e) {
     const code = e instanceof Error ? e.message : "server";
-    toast.error(
-      t(
-        code === "timezone"
-          ? "tz"
-          : code === "frequency"
-            ? "invalid_week"
-            : code === "Failed to fetch"
-              ? "server"
-              : code,
-      ),
-    );
+    toast.error(errorText(code));
     throw e;
   } finally {
     await refresh();
@@ -303,12 +307,6 @@ export async function call(
   }
 }
 export const allTasks = (b: Board) => statuses.flatMap((s) => b.columns[s]);
-export function stamp(v: string | number) {
-  return new Date(typeof v === "string" ? v : v * 1000).toLocaleString(
-    ["zh-CN", "zh-TW", "en-GB"][get().lang],
-    { dateStyle: "medium", timeStyle: "short" },
-  );
-}
 export function localDate(at = new Date()) {
   return new Date(+at - at.getTimezoneOffset() * 60000)
     .toISOString()

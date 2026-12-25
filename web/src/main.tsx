@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useLayoutEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { toast, Toaster } from "sonner";
 import {
@@ -54,7 +54,15 @@ import {
   transitions,
   moveTask,
 } from "./forms";
-import { t, langs } from "./strings";
+import {
+  t,
+  catalogs,
+  errorText,
+  language,
+  locales,
+  stamp,
+  useLocale,
+} from "./strings";
 import {
   type Board,
   type Move,
@@ -63,10 +71,8 @@ import {
   go,
   useApp,
   prefer,
-  language,
   connect,
   call,
-  stamp,
   statuses,
 } from "./store";
 import { AboutQuestCounter, Wordmark, QuestMark } from "./brand";
@@ -139,6 +145,62 @@ function Navigation({
     </nav>
   );
 }
+function Appearance() {
+  const lang = useLocale();
+  const dark = useApp((s) => s.prefs.dark);
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            type="button"
+            className="language-trigger"
+            variant="ghost"
+            size="sm"
+            aria-label={t("language")}
+            title={t("language")}
+          >
+            <Globe2 />
+            <span lang={lang}>{t("selfName")}</span>
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="language-menu">
+          {locales.map((locale) => (
+            <DropdownMenuItem
+              key={locale}
+              lang={locale}
+              onSelect={() => language(locale)}
+            >
+              {catalogs[locale].selfName}
+              <span className="grow" />
+              {locale === lang && <Check />}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <div className="theme-switch" role="group" aria-label={t("theme")}>
+        {(
+          [
+            ["light", Sun],
+            ["dark", Moon],
+          ] as const
+        ).map(([mode, Icon]) => (
+          <button
+            key={mode}
+            type="button"
+            title={t(mode)}
+            aria-label={t(mode)}
+            aria-pressed={dark === (mode === "dark")}
+            onClick={() => prefer({ dark: mode === "dark" })}
+          >
+            <Icon />
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
+
 function Header({
   open,
   collapse,
@@ -146,7 +208,7 @@ function Header({
   open: () => void;
   collapse: () => void;
 }) {
-  const { data, prefs, lang, pid } = useApp();
+  const { data, pid } = useApp();
   const [inbox, setInbox] = useState(false);
   const p = data?.projects.find((p) => p.id === pid);
   return (
@@ -200,30 +262,7 @@ function Header({
           <Bell />
           {!!data?.inbox.length && <span className="dot" />}
         </Button>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon-sm" aria-label={t("language")}>
-              <Globe2 />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            {langs.map((l, i) => (
-              <DropdownMenuItem key={l} onSelect={() => language(i)}>
-                {l}
-                <span className="grow" />
-                {i === lang && <Check />}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label={t("theme")}
-          onClick={() => prefer({ dark: !prefs.dark })}
-        >
-          {prefs.dark ? <Sun /> : <Moon />}
-        </Button>
+        <Appearance />
       </div>
       <Sheet open={inbox} onOpenChange={setInbox}>
         <SheetContent aria-describedby={undefined} className="details">
@@ -327,7 +366,7 @@ function Overview({
       ) : (
         <>
           <div className="metrics">
-            {["active", ...statuses].map((s) => {
+            {(["active", ...statuses] as const).map((s) => {
               const Icon =
                 s === "active" ? Folder : icons[s as keyof typeof icons];
               return (
@@ -474,7 +513,7 @@ function Workspace({ board }: { board: Board }) {
               onClick={() => go(board.id, 0, key)}
             >
               <Icon />
-              {t(key)}
+              {t(key as "board" | "notes" | "reminders")}
               {key === "board" && (
                 <span className="count">{allTasks(board).length}</span>
               )}
@@ -521,25 +560,35 @@ function Login() {
         const res = await fetch("/api/session", {
           method: "POST",
           headers: { Authorization: "Bearer " + token, "X-Tracker": "1" },
-        });
-        if (res.ok) connect();
-        else toast.error(t("auth"));
+        }).catch(() => null);
+        if (res?.ok) connect();
+        else toast.error(t(res?.status === 401 ? "invalidToken" : "server"));
       }}
     >
+      <div className="row controls">
+        <Appearance />
+      </div>
       <Wordmark />
-      <Input type="password" name="token" required placeholder={t("auth")} />
+      <Input
+        aria-label={t("auth")}
+        type="password"
+        name="token"
+        required
+        placeholder={t("auth")}
+      />
       <Button>{t("login")}</Button>
     </form>
   );
 }
 function App() {
-  const { data, pid, prefs, lang, auth, error } = useApp();
+  const { data, pid, prefs, auth, error } = useApp();
+  const lang = useLocale();
   const [show, create] = useState(false),
     [mobile, open] = useState(false),
     [hide, collapse] = useState(false);
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.classList.toggle("dark", prefs.dark);
-    document.documentElement.lang = ["zh-CN", "zh-TW", "en"][lang];
+    document.documentElement.lang = lang;
     document.title = (data?.board?.name || t("overview")) + " · QuestCounter";
   }, [prefs.dark, lang, data?.board?.name]);
   const nav = (
@@ -548,6 +597,7 @@ function App() {
   return (
     <>
       <Toaster
+        containerAriaLabel={t("notifications")}
         theme={prefs.dark ? "dark" : "light"}
         position="bottom-center"
         richColors
@@ -571,7 +621,7 @@ function App() {
             <Header open={() => open(true)} collapse={() => collapse(!hide)} />
             {error ? (
               <div className="welcome">
-                <p>{t(error)}</p>
+                <p>{errorText(error)}</p>
                 <Button variant="outline" onClick={() => go()}>
                   {t("overview")}
                 </Button>

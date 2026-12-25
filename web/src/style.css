@@ -420,6 +420,9 @@ main:first-child .workspace-name {
 main:first-child .compact-brand {
   display: inline-flex;
 }
+.compact-brand {
+  flex-shrink: 0;
+}
 .compact-brand img {
   width: 34px;
   height: 34px;
@@ -438,6 +441,56 @@ main:first-child .compact-brand {
 .controls {
   gap: 7px;
   color: var(--soft);
+  flex-shrink: 0;
+}
+.login .controls {
+  justify-content: flex-end;
+}
+button.language-trigger[data-size="sm"] {
+  padding-inline: 8px;
+  gap: 6px;
+}
+.language-menu {
+  min-width: 9.5rem;
+}
+.language-menu [data-slot="dropdown-menu-item"] {
+  cursor: pointer;
+  padding: 8px 10px;
+}
+.theme-switch {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--wash);
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+.theme-switch button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 26px;
+  border-radius: inherit;
+}
+.theme-switch button:hover {
+  color: var(--accent);
+  background: var(--hover);
+}
+.theme-switch button[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--bg);
+  box-shadow:
+    0 1px 3px #18221424,
+    0 0 0 1px var(--edge);
+}
+.dark .theme-switch button[aria-pressed="true"] {
+  background: var(--tint);
+}
+.theme-switch button[aria-pressed="true"] svg {
+  stroke-width: 2.3;
+}
+.meta time {
+  flex-shrink: 0;
 }
 .dot {
   position: absolute;
@@ -1124,6 +1177,7 @@ form,
   .controls {
     gap: 0;
   }
+  header .language-trigger span,
   header:has(.truncate) .compact-brand .logo > span,
   header > .muted {
     display: none;
@@ -1226,6 +1280,17 @@ form,
   }
 }
 
+@media (max-width: 370px) {
+  header .compact-brand .logo > span {
+    display: none;
+  }
+  .tabs svg {
+    display: none;
+  }
+  .overview h1 {
+    font-size: 17px;
+  }
+}
 @media (max-width: 480px) {
   .metric {
     justify-items: center;

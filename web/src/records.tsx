@@ -18,14 +18,13 @@ import {
   type Rule,
   type Spec,
   type Board,
-  stamp,
   allTasks,
   go,
   useApp,
   call,
   localDate,
 } from "./store";
-import { t } from "./strings";
+import { t, deliveryResult, stamp, weekdays } from "./strings";
 export function Notes({ board }: { board: Board }) {
   const [add, setAdd] = useState(false);
   const notes = useApp((s) => s.data!.notes);
@@ -85,7 +84,7 @@ export function Notes({ board }: { board: Board }) {
 }
 function NoteForm({ board, close }: { board: Board; close: () => void }) {
   const [kind, choose] = useState("CONVENTION");
-  const first = "项目进展 · " + localDate().slice(0, 10);
+  const first = t("progressPrefix") + " · " + localDate().slice(0, 10);
   const [title, setTitle] = useState(first),
     [content, setContent] = useState(t("snapshot")),
     [source, setSource] = useState("");
@@ -123,13 +122,13 @@ function NoteForm({ board, close }: { board: Board; close: () => void }) {
                 );
             }}
           >
-            {["CONVENTION", "DECISION", "PITFALL", "TROUBLESHOOTING"].map(
-              (v) => (
-                <option key={v} value={v}>
-                  {t(v)}
-                </option>
-              ),
-            )}
+            {(
+              ["CONVENTION", "DECISION", "PITFALL", "TROUBLESHOOTING"] as const
+            ).map((v) => (
+              <option key={v} value={v}>
+                {t(v)}
+              </option>
+            ))}
           </select>
         </Field>
         <Field label="title">
@@ -232,7 +231,7 @@ function RuleForm({ rule, close }: { rule?: Rule; close: () => void }) {
         <div className="pair">
           <Field label="frequency">
             <select {...bind("frequency")}>
-              {["once", "days", "weekly"].map((k) => (
+              {(["once", "days", "weekly"] as const).map((k) => (
                 <option value={k} key={k}>
                   {t(k)}
                 </option>
@@ -259,26 +258,24 @@ function RuleForm({ rule, close }: { rule?: Rule; close: () => void }) {
         )}
         {s.frequency === "weekly" && (
           <div className="row wrap">
-            {t("weekday")
-              .split(" ")
-              .map((d, i) => (
-                <Button
-                  type="button"
-                  key={i}
-                  size="sm"
-                  aria-pressed={s.weekdays.includes(i)}
-                  variant={s.weekdays.includes(i) ? "default" : "outline"}
-                  onClick={() =>
-                    update({
-                      weekdays: s.weekdays.includes(i)
-                        ? s.weekdays.filter((v) => v !== i)
-                        : [...s.weekdays, i].sort(),
-                    })
-                  }
-                >
-                  {d}
-                </Button>
-              ))}
+            {weekdays().map((d, i) => (
+              <Button
+                type="button"
+                key={i}
+                size="sm"
+                aria-pressed={s.weekdays.includes(i)}
+                variant={s.weekdays.includes(i) ? "default" : "outline"}
+                onClick={() =>
+                  update({
+                    weekdays: s.weekdays.includes(i)
+                      ? s.weekdays.filter((v) => v !== i)
+                      : [...s.weekdays, i].sort(),
+                  })
+                }
+              >
+                {d}
+              </Button>
+            ))}
           </div>
         )}
         <Field label="webhooks">
@@ -322,6 +319,7 @@ function RuleForm({ rule, close }: { rule?: Rule; close: () => void }) {
   );
 }
 export function Reminders() {
+  const days = weekdays();
   const { rules, deliveries } = useApp((s) => s.data!.reminders);
   const [editing, edit] = useState<Rule | "new">();
   return (
@@ -353,22 +351,20 @@ export function Reminders() {
               </Button>
             </div>
             <p>
-              {t(s.frequency).replace("N", String(s.interval))}{" "}
+              {s.frequency === "days"
+                ? s.interval === 1
+                  ? t("everyDay")
+                  : t("everyDays", { count: s.interval })
+                : t(s.frequency)}{" "}
               {s.frequency === "weekly" &&
-                s.weekdays
-                  .map((i) => t("weekday").split(" ")[i])
-                  .join(", ")}{" "}
+                s.weekdays.map((i) => days[i]).join(", ")}{" "}
               {s.frequency !== "once" && s.localTime} · {s.timezone}
             </p>
             <p className="muted">
               {t("next")} ·{" "}
               {r.enabled
                 ? r.nextAt
-                  ? new Date(r.nextAt * 1000).toLocaleString(undefined, {
-                      timeZone: s.timezone,
-                    }) +
-                    " " +
-                    s.timezone
+                  ? stamp(r.nextAt, s.timezone) + " " + s.timezone
                   : t("done")
                 : t("off")}
             </p>
@@ -401,7 +397,8 @@ export function Reminders() {
             <b>{d.title}</b>
             {d.target === "board" ? t("inbox") : d.target}
             <span className="grow" />
-            {t(d.status)} · {d.lastResult}
+            {t(d.status)}
+            {d.lastResult && " · " + deliveryResult(d.lastResult)}
           </div>
           <small>
             {stamp(d.due)} · {d.eventId} · {t("attempts")} {d.attempts}{" "}

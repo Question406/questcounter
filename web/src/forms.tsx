@@ -30,9 +30,17 @@ import {
   useApp,
   go,
   allTasks,
-  stamp,
 } from "./store";
-import { t } from "./strings";
+import {
+  t,
+  stamp,
+  categories,
+  categoryLabel,
+  dueDate,
+  errorText,
+  historyNote,
+  type MessageKey,
+} from "./strings";
 import { QuestMark } from "./brand";
 export const ignore = () => {};
 export function Modal({
@@ -62,7 +70,7 @@ export function Field({
   label,
   children,
 }: {
-  label: string;
+  label: MessageKey;
   children: ReactNode;
 }) {
   return (
@@ -78,7 +86,7 @@ export function Actions({
   disabled = false,
 }: {
   close: () => void;
-  submit?: string;
+  submit?: MessageKey;
   disabled?: boolean;
 }) {
   const busy = useApp((s) => s.pending);
@@ -247,17 +255,11 @@ export function TaskForm({
         </Field>
         <datalist id="categories">
           {Array.from(
-            new Set([
-              "OTHER",
-              "TEST",
-              "DOC",
-              "BACKEND",
-              "FRONTEND",
-              "INFRA",
-              ...tasks.map((i) => i.category),
-            ]),
+            new Set([...categories, ...tasks.map((i) => i.category)]),
           ).map((c) => (
-            <option key={c}>{c}</option>
+            <option key={c} value={c}>
+              {categoryLabel(c)}
+            </option>
           ))}
         </datalist>
         <Field label="owner">
@@ -334,7 +336,10 @@ export function TaskForm({
     </Modal>
   );
 }
-export const transitions: Record<Status, Partial<Record<Status, string>>> = {
+export const transitions: Record<
+  Status,
+  Partial<Record<Status, MessageKey>>
+> = {
   TODO: { IN_PROGRESS: "claimAction" },
   IN_PROGRESS: { DONE: "finish", BLOCKED: "block", TODO: "release" },
   BLOCKED: { IN_PROGRESS: "resume", TODO: "release" },
@@ -387,7 +392,7 @@ export function MoveForm({ move, close }: { move: Move; close: () => void }) {
       commitRef: link,
     });
     if (status === "DONE") {
-      toast(t("questComplete").replace("{id}", String(task.id)), {
+      toast(t("questComplete", { id: task.id }), {
         description: task.title,
         icon: <QuestMark size={32} />,
         className: "quest-complete",
@@ -446,7 +451,7 @@ export function MoveForm({ move, close }: { move: Move; close: () => void }) {
         )}
         {error && !stale && (
           <div className="notice" role="alert">
-            {t(error)}
+            {errorText(error)}
           </div>
         )}
         {stale && latest && current && (
@@ -533,7 +538,9 @@ export function QuestDetail({
         </div>
         <div className="row wrap">
           <Badge variant="secondary">{t(task.status)}</Badge>
-          <span className="mono">{task.category}</span>
+          <span className="mono" title={task.category}>
+            {categoryLabel(task.category)}
+          </span>
           <span className="muted">
             {t("priority")} {task.sortOrder}
           </span>
@@ -556,7 +563,11 @@ export function QuestDetail({
               <UserRound />
               {task.assignee || t("unassigned")}
               <CalendarDays />
-              {task.due || "—"}
+              {task.due ? (
+                <time dateTime={task.due}>{dueDate(task.due)}</time>
+              ) : (
+                "—"
+              )}
             </div>
             <div className="row wrap">
               {Object.entries(transitions[task.status]).map(
@@ -642,7 +653,7 @@ export function QuestDetail({
               <pre>{e.summary}</pre>
               {e.verificationResults.map((v, i) => (
                 <p key={i}>
-                  {v.result} · {v.name} {v.detail}
+                  {t(v.result)} · {v.name} {v.detail}
                 </p>
               ))}
               <pre>
@@ -684,7 +695,7 @@ function QuestLog({ entries }: { entries: Log[] }) {
                 </b>
                 <small>{stamp(h.createdAt)}</small>
               </div>
-              <pre>{h.note}</pre>
+              <pre>{historyNote(h.note)}</pre>
             </div>
           ))}
       </div>

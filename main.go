@@ -388,13 +388,17 @@ func client(a []string) error {
 		if err = json.Unmarshal(data, &list); err != nil {
 			return err
 		}
-		fmt.Println("# QuestCounter 项目总览")
+		messages, err := overviewMessages()
+		if err != nil {
+			return err
+		}
+		fmt.Println("# QuestCounter " + messages.Overview)
 		for _, p := range list {
 			fmt.Printf("\n## [%s](%s/?project=%d)\n%s\n", p.Name, base(), p.ID, p.Description)
 			if p.Latest != nil {
 				fmt.Printf("\n%s\n\n%s\n", p.Latest.Title, p.Latest.Content)
 			}
-			fmt.Printf("\n任务完成 %d/%d，受阻 %d\n", p.Counts["DONE"], p.Total, p.Counts["BLOCKED"])
+			fmt.Printf("\n%s\n", messages.counts(p.Counts["DONE"], p.Total, p.Counts["BLOCKED"]))
 		}
 		return nil
 	}

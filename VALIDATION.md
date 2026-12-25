@@ -1,68 +1,84 @@
-# QuestCounter 构建和验收记录
+# QuestCounter validation and resource measurements
 
-## 1.1.0 品牌与升级验证
+## Language packs and theme controls
 
-2026-12-23 在 macOS 27.2（Apple M5 Pro）使用下文的工具链和构建参数复测。新图标、名称由来、空状态和任务完成反馈均已纳入验证。点击侧栏标识可以查看命名说明。
+Verification on 2026-12-24 used an isolated checkout, synthetic records and separate data directories. The production web build passed TypeScript and Vite checks with Go 1.26.12, Node.js 26.15.1 and npm 11.21.3 available.
 
-- Go 竞态检测下的 9 项测试、静态检查和依赖校验通过。新增测试覆盖旧数据目录复用、全新安装、端口文件和环境变量优先级。
-- Chrome 下 5 个 Playwright 场景通过，含看板拖拽、任务编辑、并发冲突、实时同步、提醒、窄屏、主题与品牌交互。
-- 从 1.0.0 升级前用 `./board backup` 备份，替换可执行文件后在原端口重启。升级前后 12 张业务表逐行一致，完整性、外键、CLI 总览和调度状态均已核对。通过 HTTP 读回的 5 个静态文件与生产构建逐字节相符。
-- macOS arm64 和 Linux amd64（下文的 Ubuntu 22.04.5 LTS 主机）均通过两项目、四目标、重启与备份恢复测试。临时 Linux 部署校验了传输前后的 SHA-256。首次返回 HTTP 503 的目标恢复后用同一事件 ID 重试成功，其他三个目标只投递一次。
-- 前端生产资源合计 560,012 字节，逐文件 gzip 合计 172,686 字节。内存采样方法与 1.0.0 相同。
-
-| 平台 | 可执行文件字节 | 空闲 RSS | 一次提醒期间最高采样 RSS |
-| --- | ---: | ---: | ---: |
-| macOS arm64 | 11,886,994 | 16,736 KiB | 17,376 KiB（37 次采样） |
-| macOS amd64 | 12,475,776 | 交叉构建 | 检查 Mach-O 架构 |
-| Linux amd64 | 12,468,386 | 12,688 KiB | 13,144 KiB（24 次采样） |
-| Linux arm64 | 11,927,714 | 交叉构建 | 检查静态 ELF 架构 |
-
-## 1.0.0 首版验收与 H2 迁移演练
-
-测试日期为 2026-12-23。所有运行使用隔离数据目录。测试接收端只监听回环地址。旧看板只执行只读查询，导入从已有的一致性备份开始。
-
-### 构建产物和运行环境
-
-| 平台 | 可执行文件字节 | 运行验证 |
-| --- | ---: | --- |
-| macOS arm64 | 11,886,994 | macOS 27.2，Apple M5 Pro，完整验证 |
-| macOS amd64 | 12,471,664 | 交叉构建，检查 Mach-O 架构 |
-| Linux amd64 | 12,464,290 | Ubuntu 22.04.5 LTS，Linux 6.8.0-124-generic，AMD Ryzen Threadripper PRO 3955WX，实际部署验证 |
-| Linux arm64 | 11,862,178 | 交叉构建，检查静态 ELF 架构 |
-
-Go 1.26.12、Node 26.15.1、npm 11.21.3、Vite 8.4.5。所有平台使用 CGO_ENABLED=0、-buildvcs=false、-trimpath 和 -ldflags="-s -w"。前端使用 npm ci 和生产构建。HTML、SVG、CSS、两个 JS 文件共 **555,137 字节**，逐文件 gzip 合计 170,847 字节。gzip 为压缩参考值。Linux 隧道逐文件读回与本地构建完全一致。Linux amd64 包在传输前后校验一致。
-
-### 进程内存
-
-| 机器 | 空闲 RSS | 一次提醒期间的最高采样 RSS |
-| --- | ---: | ---: |
-| macOS arm64 | 16,368 KiB（15.98 MiB） | 16,896 KiB（16.50 MiB） |
-| Linux amd64 | 12,624 KiB（12.33 MiB） | 13,068 KiB（12.76 MiB） |
-
-用 `python3 scripts/measure.py` 启动独立进程，创建一个合成项目。没有打开浏览器。静置 5 秒后取 5 次 ps RSS 的中位数。保存一条已到期的单次规则，目标为站内提醒和本机 HTTP 接收端。接收端等待 250 ms 再返回 204。每次间隔约 20 ms 加 ps 运行时间，直到接收完成并于 150 ms 后补测一次，分别取得 41 和 23 个样本。读回两个目标均已送达。采样最高值不能代表所有规模和负载下的峰值。
-
-### 功能验证
-
-| 项目 | 结果 |
+| Check | Observed result |
 | --- | --- |
-| Go 测试 | `go test -race -count=1 -v ./...` 8 项通过，`go vet ./...` 和 `go mod verify` 通过。包含依赖环、事务回滚、优先级、认领令牌、证据校验、乐观并发、同源限制、认证 Cookie、夏令时、投递、导入和恢复。 |
-| 浏览器测试 | Chrome 159.0.8154.113 和 Playwright 1.66.1，5 个场景通过。含创建、编辑、列内和跨列、空列、按键移动与取消、筛选排序、刷新、显示字段、列宽及紧凑模式。 |
-| 异常与同步 | 未完成前置、非法跳转、缺少阻塞原因或完成证据均有反馈。两页同时编辑保留草稿，断网后读回 CLI 更新。另在拖拽已发起时注入真实并发写入，服务器返回 409，界面恢复最新顺序。 |
-| 导航与语言 | 桌面 1536×940、窄屏 390×844。任务深链接刷新、关闭侧栏后恢复水平滚动和筛选、简繁英切换与深色持久化通过。 |
-| 进展与提醒 | 网页提交草稿和发布后由 CLI 总览读回。站内提醒触发、投递记录和已读状态通过。 |
-| 独立进程 | macOS 和 Linux 均运行 `python3 scripts/restart_test.py`。两项目分别每两日和指定星期，停机期间各补一个最近事件。4 个目标中 1 个先返回 503，在线备份后停止并恢复到新目录。成功 Webhook 收到 1 次，失败端收到 2 次且事件 ID 一致。 |
-| 跨机访问 | Linux amd64 临时部署只提供单个 Go 程序和数据目录。启用令牌，使用 SSH 回环转发。匿名 API 返回 401。Mac 的 Chrome 与 CLI 在同一 Linux 实例完成创建、深链接、SSE 冲突提示、保留草稿并保存、CLI 再读和刷新。停止后检查 SQLite 完整性与外键并清理测试目录。 |
+| `go test -race -count=1 -v ./...` | All 12 tests passed, including catalog parity, CLI language selection, mixed-language progress dates and same-day tie breaking. |
+| `go vet ./...` and `go mod verify` | Both passed. |
+| `cd web && npm test` | Nine Chrome scenarios passed. They cover board operations, keyboard and pointer moves, conflicts, reconnection, publishing, reminders, layout controls, sign-in preferences and switching tabs without losing a draft. |
+| Browser preferences | The browser chose English and dark mode on first use in an English dark-mode context. Explicit light and dark choices survived reloads. Numeric preferences and malformed settings were exercised. |
+| Layout and dates | English board previews were checked at 1480, 390 and 320 CSS pixels. The header, tabs and toolbar fit their containers. A January 10 deadline remained on January 10 in the Los Angeles time zone. |
+| CLI examples | The README workflow ran against an empty temporary database. All three locale settings showed the same published evidence and completion counts. |
+| `python3 scripts/restart_test.py` | Two projects, two recent events and four targets. A retry after HTTP 503 reused the original event ID and succeeded. |
 
-### H2 迁移演练
+[Light board](docs/questboard.png) · [Dark board](docs/questboard-dark.png) · [Translation checks](docs/localization.md)
 
-JDK 27 和 H2 2.5.252 从旧版 ZIP 备份的隔离副本生成 tracker-h2-v1，按白名单导入 SQLite。对每行按原始 ID 读回全部导出字段。备份并恢复到另一个空目录，运行完整性及外键检查，暂停调度后通过两端 API 比较。
+## Version 1.1.0 branding and upgrade
 
-| 记录 | H2 导出 | SQLite 恢复后 | 核验 |
+The 2026-12-23 retest used macOS 27.2 on an Apple M5 Pro and the build settings below. It covered the new icon, the name origin dialog, the empty state and completion feedback.
+
+- Nine Go race tests, static analysis and dependency verification passed. The new cases covered reuse of the legacy data directory, fresh installations, the port file and environment overrides.
+- Five Chrome scenarios covered dragging, task editing, concurrent conflicts, live updates, reminders, narrow screens, themes and branding.
+- The upgrade from 1.0.0 used `./board backup` and an executable replacement on the existing port. All 12 application tables matched row by row. Integrity, foreign keys, CLI output and scheduler state were checked. All five files served over HTTP matched the production build byte for byte.
+- macOS arm64 and Linux amd64 passed the two-project, four-target restart and recovery test. The Linux executable matched its SHA-256 checksum after transfer. The target returning HTTP 503 initially succeeded on retry with the same event ID. The other three targets received one delivery each.
+- The production frontend totaled 560,012 bytes, or 172,686 bytes when compressing files individually with gzip. RSS sampling used the 1.0.0 procedure.
+
+| Platform | Executable bytes | Idle RSS | Highest sample during a reminder |
+| --- | ---: | ---: | ---: |
+| macOS arm64 | 11,886,994 | 16,736 KiB | 17,376 KiB (37 samples) |
+| macOS amd64 | 12,475,776 | Cross-compiled | Mach-O format checked |
+| Linux amd64 | 12,468,386 | 12,688 KiB | 13,144 KiB (24 samples) |
+| Linux arm64 | 11,927,714 | Cross-compiled | Static ELF format checked |
+
+## Version 1.0.0 build and H2 migration rehearsal
+
+The 2026-12-23 tests used isolated directories and loopback receivers. The legacy board was read-only. Import started from an existing consistent backup.
+
+### Build environment and artifacts
+
+| Platform | Executable bytes | Verification |
+| --- | ---: | --- |
+| macOS arm64 | 11,886,994 | Full run on macOS 27.2, Apple M5 Pro |
+| macOS amd64 | 12,471,664 | Cross-compiled, Mach-O checked |
+| Linux amd64 | 12,464,290 | Deployed on Ubuntu 22.04.5 LTS, Linux 6.8.0-124-generic, AMD Ryzen Threadripper PRO 3955WX |
+| Linux arm64 | 11,862,178 | Cross-compiled, static ELF checked |
+
+The toolchain used Go 1.26.12, Node.js 26.15.1, npm 11.21.3 and Vite 8.4.5. Every build used `CGO_ENABLED=0`, `-buildvcs=false`, `-trimpath` and `-ldflags="-s -w"`. The web build used `npm ci` and production settings. HTML, SVG, CSS and two JS files totaled **555,137 bytes**. The sum of individually gzipped sizes was 170,847 bytes. The files fetched through the Linux tunnel matched the local build. The Linux amd64 executable checksum matched after transfer.
+
+### Process memory
+
+| Host | Idle RSS | Highest sample during a reminder |
+| --- | ---: | ---: |
+| macOS arm64 | 16,368 KiB (15.98 MiB) | 16,896 KiB (16.50 MiB) |
+| Linux amd64 | 12,624 KiB (12.33 MiB) | 13,068 KiB (12.76 MiB) |
+
+`python3 scripts/measure.py` started an isolated process with one synthetic project and no browser. After five idle seconds, the measurement used the median of five `ps` RSS readings. A past-due one-time rule targeted the inbox and a local HTTP receiver. The receiver waited 250 ms and returned 204. Samples were taken about every 20 ms plus the time to run `ps`, with a final reading 150 ms after receipt. The two hosts produced 41 and 23 readings respectively. Both targets reported delivery. These maxima describe only the sampled workload.
+
+### Functional coverage
+
+| Area | Results |
+| --- | --- |
+| Go | Eight tests passed with the race detector, plus vet and module verification. Coverage included cycles, rollback, priority, claim tokens, evidence, concurrent writes, origin checks, cookies, daylight saving time, delivery, import and restore. |
+| Browser | Five scenarios passed with Chrome 159.0.8154.113 and Playwright 1.66.1. They covered creation, editing, reordering, cross-column moves, empty columns, keyboard cancellation, filters, refresh, visible fields, column widths and compact mode. |
+| Concurrency | Incomplete dependencies, invalid transitions and missing evidence or blockers produced feedback. Concurrent edits retained drafts. Reconnecting fetched CLI changes. A concurrent write during a drag returned HTTP 409 and restored server ordering. |
+| Navigation and language | At 1536×940 and 390×844, deep links survived reload. Closing details preserved filters and horizontal scrolling. Both Chinese variants, English and persisted dark mode passed. |
+| Progress and reminders | A draft published from the web appeared in the CLI overview. Inbox scheduling, delivery history and read state passed. |
+| Restart | macOS and Linux ran `scripts/restart_test.py`. Two projects used alternate-day and weekday schedules. Each recovered its latest missed event. One of four targets first returned 503. After online backup and recovery into a fresh directory, the successful webhook had one request and the retried webhook had two with the same event ID. |
+| Remote access | The temporary Linux amd64 instance used one executable, a private directory, a token and SSH forwarding. Unauthenticated API requests returned 401. Chrome and CLI on the Mac exercised creation, links, SSE conflict feedback, draft recovery, saving, rereading and refresh. Integrity and foreign keys were verified after shutdown. |
+
+### H2 import and recovery
+
+JDK 27 and H2 2.5.252 generated `tracker-h2-v1` from an isolated ZIP copy. The importer used a column allowlist and checked every exported field against its original row ID. A backup was restored to another empty directory. After integrity and foreign key checks, the APIs were compared with scheduling paused.
+
+| Record type | H2 export | Restored SQLite | Compared fields |
 | --- | ---: | ---: | --- |
-| 项目 | 7 | 7 | ID、名称、状态、描述 |
-| 任务 | 10 | 10 | ID、标题、说明、状态、版本、负责人、类别、优先级 |
-| 前置依赖 | 1 | 1 | 任务与前置任务 ID、等待列表 |
-| 已发布进展 | 7 | 7 | ID、类型、标题、正文、来源、修订号 |
-| 任务历史 | 10 | 10 | ID、任务关联、前后状态与记录 |
+| Projects | 7 | 7 | ID, name, state, description |
+| Tasks | 10 | 10 | ID, title, description, state, version, assignee, category, priority |
+| Prerequisites | 1 | 1 | Task and prerequisite IDs, waiting lists |
+| Published progress | 7 | 7 | ID, kind, title, content, source, revision |
+| Task history | 10 | 10 | ID, task reference, previous and new state, note |
 
-备份里不含决定、完成证据、核验记录或阻塞事件。用合成数据额外核对决定与来源任务、完成证据与核验、阻塞事件与所等待任务的关联，并验证拒绝孤立外键和重复导入。没有切换正式实例。
+The source backup contained no decisions, completion evidence, checks or blocks. Synthetic records verified decision sources, evidence and check relationships, blockers and blocking tasks. Orphaned references and repeated imports were rejected. The rehearsal left the live instance unchanged.

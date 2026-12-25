@@ -1,175 +1,131 @@
-export const langs = ["简体中文", "繁體中文", "English"];
-const words: Record<string, string> = {
-  about: "关于 QuestCounter|關於 QuestCounter|About QuestCounter",
-  counterOrigin: "名称由来|名稱由來|Name origin",
-  purpose:
-    "开发者与 AI 智能体在这里创建、认领和跟进任务，一起核对交付成果。|開發者與 AI 助理在這裡建立、認領和追蹤任務，一起核對交付成果。|Developers and AI agents can create, claim and track tasks here, then review the results together.",
-  originStory:
-    "名字取自《怪物猎人》里的任务柜台。猎人在柜台接下委托、召集同伴，完成后再回来交付。这里的每张任务卡也记录着目标、过程和成果。|名字取自《魔物獵人》裡的任務櫃檯。獵人在櫃檯接下委託、召集夥伴，完成後再回來交付。這裡的每張任務卡也記錄著目標、過程和成果。|The name comes from the quest counter in Monster Hunter, where hunters accept assignments, gather companions and report back. Each task here keeps its goal, progress and results together.",
-  questComplete: "任务 #{id} 已完成|任務 #{id} 已完成|Quest complete · #{id}",
-  overview: "项目总览|專案總覽|Project overview",
-  projects: "项目|專案|Projects",
-  board: "任务看板|任務看板|Board",
-  notes: "进展与决定|進展與決策|Progress & decisions",
-  reminders: "提醒|提醒|Reminders",
-  inbox: "站内提醒|站內提醒|Inbox",
-  newProject: "新建项目|新增專案|New project",
-  editProject: "编辑项目|編輯專案|Edit project",
-  newTask: "新建任务|新增任務|New task",
-  editTask: "编辑任务|編輯任務|Edit task",
-  title: "标题|標題|Title",
-  name: "项目名称|專案名稱|Project name",
-  description: "说明|說明|Description",
-  goal: "目标、验收标准与链接|目標、驗收條件與連結|Goals, acceptance criteria and links",
-  save: "保存|儲存|Save",
-  cancel: "取消|取消|Cancel",
-  close: "关闭|關閉|Close",
-  create: "创建|建立|Create",
-  edit: "编辑|編輯|Edit",
-  language: "语言|語言|Language",
-  theme: "切换主题|切換主題|Change theme",
-  overviewAll: "全部项目|所有專案|All projects",
-  active: "活跃项目|進行中專案|Active projects",
-  tasks: "任务|任務|Tasks",
-  progress: "完成进度|完成進度|Progress",
-  latest: "最新进展|最新進展|Latest progress",
-  none: "暂无记录|暫無紀錄|No entries yet",
-  empty: "还没有项目|尚無專案|No projects yet",
-  intro:
-    "写下项目目标，再添加你或 AI 可以认领的任务。|寫下專案目標，再新增你或 AI 可以認領的任務。|Create a project, set a goal and add the first task for you or an AI agent to claim.",
-  synced: "已连接|已連線|Connected",
-  connecting: "正在重连|正在重新連線|Reconnecting",
-  saving: "保存中…|儲存中…|Saving…",
-  menu: "项目导航|專案導覽|Project navigation",
-  searchProject: "搜索项目|搜尋專案|Search projects",
-  noProjects: "没有匹配的项目|沒有符合的專案|No matching projects",
-  search: "搜索标题或编号|搜尋標題或編號|Search title or #ID",
-  filter: "筛选|篩選|Filter",
-  reset: "清除筛选|清除篩選|Clear filters",
-  layout: "显示|顯示|Display",
-  compact: "紧凑模式|精簡模式|Compact cards",
-  resetWidth: "恢复自动列宽|恢復自動欄寬|Reset to auto",
-  autoWidth: "自动|自動|Auto",
-  width: "列宽|欄寬|Column width",
-  owner: "负责人|負責人|Assignee",
-  due: "截止日|截止日|Due date",
-  reasonLabel: "阻塞原因|阻塞原因|Block reason",
-  status: "状态|狀態|Status",
-  category: "类别|類別|Category",
-  all: "全部|全部|All",
-  unassigned: "未分配|未指派|Unassigned",
-  TODO: "待办|待辦|To do",
-  IN_PROGRESS: "进行中|進行中|In progress",
-  BLOCKED: "受阻|受阻|Blocked",
-  DONE: "已完成|已完成|Done",
-  ARCHIVED: "已归档|已封存|Archived",
-  emptyLane: "暂无任务|暫無任務|No tasks",
-  drop: "放到这里|放至此處|Drop here",
-  drag: "移动任务|移動任務|Move task",
-  keys: "空格拿起，方向键移动，再按空格放下，Esc 取消|空白鍵拿起，方向鍵移動，再按空白鍵放下，Esc 取消|Space to pick up, arrow keys to move, Space to drop, Esc to cancel",
-  downstream: "后续任务|後續任務|Dependent tasks",
-  deps: "前置任务|前置任務|Prerequisites",
-  wait: "等待|等待|Waiting for",
-  history: "历史记录|歷史紀錄|History",
-  proof: "验证记录与证据|驗證紀錄與證據|Verification & evidence",
-  blockLog: "阻塞记录|受阻紀錄|Block history",
-  priority: "认领顺序|認領順序|Claim order",
-  claimAction: "认领任务|認領任務|Claim task",
-  resume: "继续任务|繼續任務|Resume",
-  release: "退回待办|退回待辦|Return to backlog",
-  finish: "完成任务|完成任務|Complete task",
-  block: "记录阻塞|記錄阻塞|Block task",
-  reopen: "重新认领|重新認領|Reopen and claim",
-  summary: "交付摘要|交付摘要|Delivery summary",
-  verification:
-    "已通过的核验与结果|已通過的驗證與結果|Passing check and result",
-  link: "链接或提交号|連結或提交號|Link or commit",
-  copy: "复制链接|複製連結|Copy link",
-  copied: "链接已复制|已複製連結|Link copied",
-  saved: "已保存|已儲存|Saved",
-  task: "任务详情|任務詳情|Task details",
-  newNote: "添加记录|新增紀錄|New entry",
-  CONVENTION: "项目进展|專案進展|Progress",
-  DECISION: "决定|決策|Decision",
-  PITFALL: "注意事项|注意事項|Pitfall",
-  TROUBLESHOOTING: "问题排查|疑難排解|Troubleshooting",
-  DRAFT: "草稿|草稿|Draft",
-  ACTIVE: "已发布|已發佈|Published",
-  DEPRECATED: "已停用|已停用|Deprecated",
-  publish: "发布|發佈|Publish",
-  draft: "保存草稿|儲存草稿|Save draft",
-  source: "来源任务|來源任務|Source task",
-  content: "内容|內容|Content",
-  snapshot:
-    "阶段\n推进状态\n硬截止\n当前里程碑\n最新证据\n待做决定\n下一步\n负责人\n等待与跟进\n下次检查|階段\n推進狀態\n硬截止\n目前里程碑\n最新證據\n待做決策\n下一步\n負責人\n等待與跟進\n下次檢查|Stage\nStatus\nDeadline\nMilestone\nLatest evidence\nOpen decisions\nNext step\nOwner\nFollow-up\nNext review",
-  decisionTemplate:
-    "日期\n决定\n理由\n证据链接\n下一步|日期\n決策\n理由\n證據連結\n下一步|Date\nDecision\nRationale\nEvidence links\nNext step",
-  addRule: "添加提醒|新增提醒|New reminder",
-  editRule: "编辑提醒|編輯提醒|Edit reminder",
-  next: "下次触发|下次觸發|Next run",
-  rules: "提醒规则|提醒規則|Reminder rules",
-  results: "投递记录|傳送紀錄|Delivery log",
-  enabled: "启用|啟用|Enabled",
-  paused: "调度已暂停|排程已暫停|Scheduler paused",
-  off: "已停用|已停用|Disabled",
-  done: "已结束|已結束|Finished",
-  first:
-    "首次执行（所选时区）|首次執行（所選時區）|First run in selected timezone",
-  frequency: "重复|重複|Repeat",
-  timezone: "IANA 时区|IANA 時區|IANA timezone",
-  local: "重复时刻|重複時間|Repeat at",
-  once: "单次|單次|Once",
-  days: "每 N 天|每 N 天|Every N days",
-  weekly: "指定星期|指定星期|Weekly",
-  weekday:
-    "日 一 二 三 四 五 六|日 一 二 三 四 五 六|Sun Mon Tue Wed Thu Fri Sat",
-  interval: "间隔天数|間隔天數|Days between runs",
-  webhooks:
-    "Webhook 地址（每行一个）|Webhook 位址（每行一個）|Webhook URLs, one per line",
-  sent: "已送达|已送達|Sent",
-  skipped: "已跳过过期提醒|已跳過過期提醒|Superseded",
-  pending: "等待投递|等待傳送|Pending",
-  read: "标为已读|標記已讀|Mark read",
-  attempts: "尝试|嘗試|Attempts",
-  retry: "下次重试|下次重試|Retry at",
-  auth: "输入访问令牌|輸入存取權杖|Enter access token",
-  login: "连接看板|連線看板|Connect",
-  conflict:
-    "版本冲突。草稿已保留，请核对最新内容。|版本衝突。草稿已保留，請核對最新內容。|Version conflict. Your draft is safe. Review the latest values.",
-  current: "服务器最新内容|伺服器最新內容|Latest on server",
-  useDraft:
-    "按当前版本继续编辑|依目前版本繼續編輯|Keep draft on latest version",
-  reload: "载入最新内容|載入最新內容|Load latest",
-  dependency:
-    "前置任务未完成、依赖无效或存在进行中的后续任务|前置任務未完成、相依無效或已有後續任務進行中|Check prerequisites and active dependents.",
-  transition:
-    "不允许这样变更状态，请先认领或恢复任务。|無法這樣變更狀態，請先認領或恢復任務。|Invalid transition. Claim or resume the task first.",
-  locked:
-    "仅待办和受阻任务可编辑|僅待辦和受阻任務可編輯|Only to-do and blocked tasks are editable.",
-  claim:
-    "请使用认领此任务的客户端，或通过 CLI 重置认领。|請使用認領此任務的用戶端，或透過 CLI 重設認領。|Use the claiming client or reset the claim via CLI.",
-  evidence:
-    "请填写交付摘要和通过的验证结果。|請填寫交付摘要和通過的驗證結果。|Provide a summary and a passing check.",
-  reason:
-    "请说明卡点、等待对象和解除条件。|請說明卡點、等待對象和解除條件。|Describe the blocker and how to resolve it.",
-  invalid_text:
-    "内容不能为空或超长|內容不能空白或過長|A required value is empty or too long.",
-  target:
-    "请选择目标并检查 Webhook 主机白名单和地址。|請選擇目標並檢查 Webhook 主機白名單和位址。|Select a target and check the Webhook URL and host allowlist.",
-  duplicate: "项目名称重复|專案名稱重複|Project name already exists.",
-  date: "时间或日期无效|時間或日期無效|Invalid time or date.",
-  cycle: "不能形成循环依赖|不可形成循環相依|Circular dependency.",
-  not_found: "找不到项目或任务|找不到專案或任務|Project or task not found.",
-  server:
-    "连接或保存失败，请核对最新内容|連線或儲存失敗，請核對最新內容|Request failed. Check the latest state.",
-  invalid_week: "请选择星期|請選擇星期|Choose weekdays",
-  tz: "时区无效|時區無效|Invalid timezone.",
-  more: "展开说明|展開說明|View description",
-  hide: "收起|收起|Collapse",
-  noMatches: "没有匹配的任务|沒有符合的任務|No matching tasks",
-  fields: "卡片字段|卡片欄位|Card fields",
-  unnamed: "个人工作区|個人工作區|Personal workspace",
-};
-export function t(k: string) {
-  return words[k]?.split("|")[Number(localStorage.getItem("lang") || 0)] || k;
+import { create } from "zustand";
+import en from "./locales/en.json";
+import simplified from "./locales/zh-CN.json";
+import traditional from "./locales/zh-TW.json";
+
+export type MessageKey = keyof typeof en;
+export const catalogs = {
+  en,
+  "zh-CN": simplified,
+  "zh-TW": traditional,
+} satisfies Record<string, typeof en>;
+export type Locale = keyof typeof catalogs;
+export const locales = Object.keys(catalogs) as Locale[];
+
+/** Read the original numeric preferences as well as named locales. */
+function resolveLocale(saved: string | null): Locale {
+  if (saved && Object.hasOwn(catalogs, saved)) return saved as Locale;
+  if (saved === "0") return "zh-CN";
+  if (saved === "1") return "zh-TW";
+  if (saved === "2") return "en";
+  for (const tag of navigator.languages) {
+    if (/^en\b/i.test(tag)) return "en";
+    if (/^zh\b/i.test(tag)) {
+      return /-(Hant|TW|HK|MO)\b/i.test(tag) ? "zh-TW" : "zh-CN";
+    }
+  }
+  return "en";
+}
+
+export const useLocale = create<Locale>(() =>
+  resolveLocale(localStorage.getItem("lang")),
+);
+
+export function language(locale: Locale) {
+  localStorage.setItem("lang", locale);
+  useLocale.setState(locale);
+}
+window.addEventListener("storage", (e) => {
+  if (e.key === "lang") useLocale.setState(resolveLocale(e.newValue));
+});
+
+/** Replace named tokens in one pass, leaving user-supplied text intact. */
+export function t(key: MessageKey, values?: Record<string, string | number>) {
+  const text = catalogs[useLocale.getState()][key] ?? en[key];
+  return values
+    ? text.replace(/\{(\w+)\}/g, (token, name) =>
+        Object.hasOwn(values, name) ? String(values[name]) : token,
+      )
+    : text;
+}
+
+export function errorText(code: string) {
+  if (code === "timezone") return t("tz");
+  if (code === "frequency") return t("errorFrequency");
+  return Object.hasOwn(en, code) ? t(code as MessageKey) : t("server");
+}
+
+export const categories = [
+  "OTHER",
+  "TEST",
+  "DOC",
+  "BACKEND",
+  "FRONTEND",
+  "INFRA",
+] as const;
+export function categoryLabel(code: string) {
+  const key = categories.find((k) => k === code);
+  return key ? t(key) : code;
+}
+
+export function historyNote(note: string) {
+  switch (note) {
+    case "create_tasks":
+    case "update_task_details":
+    case "set_task_dependencies":
+    case "claim_task":
+    case "claim_next_task":
+    case "move_task":
+    case "update_task_status":
+      return t(note);
+    default:
+      return note;
+  }
+}
+
+export function deliveryResult(result: string) {
+  switch (result) {
+    case "OK":
+      return t("deliveryOK");
+    case "target disabled":
+      return t("targetDisabled");
+    case "invalid URL":
+      return t("invalidURL");
+    case "network error":
+      return t("networkError");
+    default:
+      return result;
+  }
+}
+
+/** A calendar deadline is independent of the viewer's time zone. */
+export function dueDate(iso: string) {
+  const day = new Date(iso + "T00:00:00Z");
+  return Number.isNaN(+day)
+    ? iso
+    : day.toLocaleDateString(useLocale.getState(), {
+        dateStyle: "medium",
+        timeZone: "UTC",
+      });
+}
+
+export function stamp(value: string | number, timeZone?: string) {
+  return new Date(
+    typeof value === "string" ? value : value * 1000,
+  ).toLocaleString(useLocale.getState(), {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone,
+  });
+}
+
+/** The reminder API numbers weekdays from Sunday (zero). */
+export function weekdays() {
+  const format = new Intl.DateTimeFormat(useLocale.getState(), {
+    weekday: "short",
+    timeZone: "UTC",
+  });
+  return Array.from({ length: 7 }, (_, i) =>
+    format.format(Date.UTC(2023, 0, 1 + i)),
+  );
 }

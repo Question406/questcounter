@@ -47,6 +47,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS, isKeyboardEvent } from "@dnd-kit/utilities";
+import { t } from "../strings";
 import { cn } from "../lib/utils";
 import * as React from "react";
 import * as ReactDOM from "react-dom";
@@ -76,11 +77,20 @@ const coordinateGetter: KeyboardCoordinateGetter = (event, { context }) => {
     const current = context.over?.id ?? active.id;
     const entry = droppableContainers.get(current);
     const sortable = entry?.data.current?.sortable;
-    if (sortable && (event.code === KeyboardCode.Down || event.code === KeyboardCode.Up)) {
-      const next = sortable.items[sortable.index + (event.code === KeyboardCode.Down ? 1 : -1)];
+    if (
+      sortable &&
+      (event.code === KeyboardCode.Down || event.code === KeyboardCode.Up)
+    ) {
+      const next =
+        sortable.items[
+          sortable.index + (event.code === KeyboardCode.Down ? 1 : -1)
+        ];
       const rect = droppableRects.get(next);
       if (!rect) return;
-      return {x: rect.left, y: rect.top + (rect.height-collisionRect.height)/2};
+      return {
+        x: rect.left,
+        y: rect.top + (rect.height - collisionRect.height) / 2,
+      };
     }
     const filteredContainers: DroppableContainer[] = [];
 
@@ -596,10 +606,20 @@ function Kanban<T>({
       };
     }
 
-    function getPlace(id: UniqueIdentifier, position: KanbanPosition) {
-      const place = `position ${position.index + 1} of ${position.total}`;
-      if (id in value) return place;
-      return `${getColumnLabel(position.column)}, ${place}`;
+    function getPlace(
+      id: UniqueIdentifier,
+      position: KanbanPosition,
+      sameColumn = false,
+    ) {
+      const place = t("position", {
+        index: position.index + 1,
+        total: position.total,
+      });
+      if (id in value || sameColumn) return place;
+      return t("inColumn", {
+        column: getColumnLabel(position.column),
+        position: place,
+      });
     }
 
     return {
@@ -609,10 +629,11 @@ function Kanban<T>({
         announcedPositionRef.current = position;
         const label = getLabel(active.id);
         const message = position
-          ? `Grabbed ${label}, ${getPlace(active.id, position)}.`
-          : `Grabbed ${label}.`;
-        if (!isKeyboardDragRef.current) return message;
-        return `${message} Use the arrow keys to move it, Space or Enter to drop it, or Escape to cancel.`;
+          ? t("pickedUpAt", { label, place: getPlace(active.id, position) })
+          : t("pickedUp", { label });
+        return isKeyboardDragRef.current
+          ? message + " " + t("dragHint")
+          : message;
       },
       onDragOver({ active, over }) {
         const position = getPosition(active, over);
@@ -625,28 +646,26 @@ function Kanban<T>({
           return undefined;
         }
         announcedPositionRef.current = position;
-        const place =
-          active.id in value || announced?.column === position.column
-            ? `position ${position.index + 1} of ${position.total}`
-            : getPlace(active.id, position);
-        return `${getLabel(active.id)}, ${place}.`;
+        const place = getPlace(
+          active.id,
+          position,
+          announced?.column === position.column,
+        );
+        return t("moving", { label: getLabel(active.id), place });
       },
       onDragEnd({ active, over }) {
         const position = getPosition(active, over);
         const label = getLabel(active.id);
-        if (!position) return `Dropped ${label}.`;
-        const place = `position ${position.index + 1} of ${position.total}`;
-        if (active.id in value) return `Dropped ${label} at ${place}.`;
-        return `Dropped ${label} in ${getColumnLabel(position.column)} at ${place}.`;
+        return position
+          ? t("droppedAt", { label, place: getPlace(active.id, position) })
+          : t("dropped", { label });
       },
       onDragCancel({ active }) {
         const position = startPositionRef.current;
         const label = getLabel(active.id);
-        if (!position) return `Cancelled. ${label} is back in place.`;
-        const place = `position ${position.index + 1} of ${position.total}`;
-        if (active.id in value)
-          return `Cancelled. ${label} is back at ${place}.`;
-        return `Cancelled. ${label} is back in ${getColumnLabel(position.column)} at ${place}.`;
+        return position
+          ? t("cancelledAt", { label, place: getPlace(active.id, position) })
+          : t("cancelled", { label });
       },
     };
   }, [value, getColumn, getItemValue, getItemLabelProp, getColumnLabelProp]);
@@ -695,8 +714,7 @@ function Kanban<T>({
         accessibility={{
           announcements,
           screenReaderInstructions: {
-            draggable:
-              "To pick up an item or column, press Space or Enter. Use the arrow keys to move it, Space or Enter to drop it, or Escape to cancel.",
+            draggable: t("keys"),
           },
           ...accessibility,
         }}
@@ -900,9 +918,7 @@ function KanbanColumn({
 
   return (
     <KanbanColumnContext.Provider value={columnContext}>
-      <SortableContext
-        items={items} strategy={context.strategy}
-      >
+      <SortableContext items={items} strategy={context.strategy}>
         {element}
       </SortableContext>
     </KanbanColumnContext.Provider>

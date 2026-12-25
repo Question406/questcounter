@@ -46,7 +46,7 @@ import {
   type Task,
   useApp,
 } from "./store";
-import { t } from "./strings";
+import { t, categoryLabel, dueDate } from "./strings";
 import { Field } from "./forms";
 export const icons = {
   TODO: Circle,
@@ -69,6 +69,7 @@ function Filters({ board, create }: { board: Board; create: () => void }) {
       <div className="search">
         <Search />
         <Input
+          aria-label={t("search")}
           placeholder={t("search")}
           value={filter.search}
           onChange={(e) =>
@@ -86,7 +87,7 @@ function Filters({ board, create }: { board: Board; create: () => void }) {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="menuForm">
           {Object.entries(controls).map(([key, values]) => (
-            <Field key={key} label={key}>
+            <Field key={key} label={key as keyof typeof controls}>
               <select
                 value={filter[key as keyof typeof filter]}
                 onChange={(e) =>
@@ -96,7 +97,13 @@ function Filters({ board, create }: { board: Board; create: () => void }) {
                 <option value="">{t("all")}</option>
                 {values.map((s) => (
                   <option value={s} key={s}>
-                    {s === "~" ? t("unassigned") : key === "status" ? t(s) : s}
+                    {s === "~"
+                      ? t("unassigned")
+                      : key === "status"
+                        ? t(s as Status)
+                        : key === "category"
+                          ? categoryLabel(s)
+                          : s}
                   </option>
                 ))}
               </select>
@@ -186,7 +193,9 @@ function Face({ task }: { task: Task }) {
         <GripVertical className="grip" />
         <span className="mono">#{task.id}</span>
         <span className="grow" />
-        <span className="tag">{task.category}</span>
+        <span className="tag" title={task.category}>
+          {categoryLabel(task.category)}
+        </span>
       </div>
       <div className="card-title">{task.title}</div>
       {task.waitingFor.length > 0 && (
@@ -216,7 +225,7 @@ function Face({ task }: { task: Task }) {
           {prefs.due && task.due && (
             <>
               <CalendarDays />
-              {task.due}
+              <time dateTime={task.due}>{dueDate(task.due)}</time>
             </>
           )}
         </div>
@@ -387,7 +396,7 @@ export function QuestBoard({
           value={visible}
           getItemValue={(i) => i.id}
           getItemLabel={(i) => i.title}
-          getColumnLabel={(c) => t(String(c))}
+          getColumnLabel={(c) => t(c as Status)}
           onDragStart={({ active }) => {
             const task = allTasks(board).find((i) => i.id === active.id);
             if (task && !pending)
