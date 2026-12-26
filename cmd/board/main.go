@@ -1,10 +1,11 @@
 package main
 
 import (
-	"github.com/Question406/questcounter/internal/cli"
 	"log"
 	"os"
 	"syscall"
+
+	"github.com/Question406/questcounter/internal/cli"
 )
 
 func main() {

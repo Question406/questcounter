@@ -1,0 +1,95 @@
+package cli
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"io"
+	"log"
+	"net"
+	"net/http"
+	"os"
+	"os/signal"
+	"path/filepath"
+	"strconv"
+	"syscall"
+	"time"
+
+	"github.com/Question406/questcounter/internal/tracker"
+)
+
+func serve(db *sql.DB, local, paused bool, assignee, sharedOwner string) error {
+	host, _, err := net.SplitHostPort(addr)
+	if err != nil {
+		return err
+	}
+	if (!tracker.Loopback(host) || token != "") && len(token) < 24 {
+		return errors.New("set TRACKER_TOKEN (at least 24 characters)")
+	}
+	ln, err := net.Listen("tcp", addr)
+	if err != nil {
+		return err
+	}
+	defer ln.Close()
+	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer cancel()
+	control := filepath.Join(dir, "control.sock")
+	if f, e := os.Lstat(control); e == nil && f.Mode()&os.ModeSocket != 0 {
+		os.Remove(control)
+	}
+	sock, err := net.Listen("unix", control)
+	if err != nil {
+		return err
+	}
+	defer sock.Close()
+	done := make(chan struct{})
+	defer close(done)
+	go func() {
+		for {
+			conn, e := sock.Accept()
+			if e != nil {
+				return
+			}
+			conn.SetReadDeadline(time.Now().Add(time.Second))
+			buf := make([]byte, 5)
+			if _, e = io.ReadFull(conn, buf); e == nil && string(buf) == "stop\n" {
+				cancel()
+				<-done
+				conn.Close()
+				return
+			}
+			conn.Close()
+		}
+	}()
+	s := tracker.NewServer(db, tracker.Config{Token: token, LocalHooks: local, Paused: paused, DefaultAssignee: assignee, SharedDetailsOwner: sharedOwner})
+	srv := http.Server{Handler: s.Handler(), ReadHeaderTimeout: 5 * time.Second, BaseContext: func(net.Listener) context.Context { return ctx }}
+	pidFile := filepath.Join(dir, "server.pid")
+	if err = os.WriteFile(pidFile, []byte(strconv.Itoa(os.Getpid())), 0600); err != nil {
+		return err
+	}
+	defer os.Remove(pidFile)
+	ended := make(chan struct{})
+	go func() {
+		defer close(ended)
+		if !paused {
+			s.RunScheduler(ctx)
+		}
+	}()
+	shutdown := make(chan struct{})
+	go func() {
+		<-ctx.Done()
+		timeout, stop := context.WithTimeout(context.Background(), 8*time.Second)
+		defer stop()
+		srv.Shutdown(timeout)
+		close(shutdown)
+	}()
+	log.Printf("%s %s · %s, reminders paused=%v", tracker.Product, tracker.Release, ln.Addr(), paused)
+	err = srv.Serve(ln)
+	cancel()
+	<-shutdown
+	<-ended
+	if errors.Is(err, http.ErrServerClosed) {
+		return nil
+	}
+	return err
+}
