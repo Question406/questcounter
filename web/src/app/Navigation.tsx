@@ -1,0 +1,117 @@
+import { undo, useUndo } from "@/state/mutations";
+import {
+  Undo2,
+  CalendarRange,
+  Activity,
+  CalendarCheck2,
+  MessagesSquare,
+  LayoutGrid,
+  Plus,
+} from "lucide-react";
+import { Button } from "@/ui/button";
+import { t } from "@/locales/strings";
+import { go } from "@/state/navigation";
+import { useApp } from "@/state/store";
+import { AboutQuestCounter } from "@/ui/brand";
+import { ProjectMark } from "@/features/projects/ProjectMark";
+
+export const personalPages = [
+  ["today", "dayPlan", CalendarCheck2],
+  ["waiting", "waitingList", MessagesSquare],
+  ["calendar", "calendar", CalendarRange],
+  ["health", "healthView", Activity],
+  ["weekly", "reportView", CalendarRange],
+] as const;
+
+export function Navigation({
+  create,
+  hide,
+}: {
+  create: () => void;
+  hide: () => void;
+}) {
+  const { data, pid, view, pending, online } = useApp();
+  const canUndo = useUndo((s) => s.length > 0);
+  function open(id = 0) {
+    go(id);
+    hide();
+  }
+  return (
+    <nav aria-label={t("menu")}>
+      <AboutQuestCounter />
+      {personalPages.map(([key, label, Icon]) => (
+        <button
+          key={key}
+          className="navlink"
+          aria-current={!pid && view === key ? "page" : undefined}
+          onClick={() => {
+            go(0, 0, key);
+            hide();
+          }}
+        >
+          <Icon />
+          {t(label)}
+        </button>
+      ))}
+      <button
+        className="navlink"
+        aria-current={!pid && view === "board" ? "page" : undefined}
+        onClick={() => open()}
+      >
+        <LayoutGrid />
+        {t("overview")}
+      </button>
+      <div className="navTitle row">
+        {t("projects")}
+        <span className="grow" />
+        <Button
+          variant="ghost"
+          size="icon-xs"
+          aria-label={t("newProject")}
+          onClick={() => {
+            hide();
+            create();
+          }}
+        >
+          <Plus />
+        </Button>
+      </div>
+      <div className="navList">
+        {data?.projects
+          .filter((p) => p.status === "ACTIVE" || p.id === pid)
+          .map((p) => (
+            <button
+              className="navlink"
+              aria-current={pid === p.id ? "page" : undefined}
+              key={p.id}
+              onClick={() => open(p.id)}
+            >
+              <ProjectMark id={p.id} />
+              <span className="truncate">{p.name}</span>
+            </button>
+          ))}
+      </div>
+      <div className="guild-scene" aria-hidden="true" />
+      <div className="connection row">
+        <span className={online ? "on" : ""} />
+        {t(pending ? "saving" : online ? "synced" : "connecting")}
+        {canUndo && (
+          <button
+            type="button"
+            className="undoAction"
+            aria-label={t("undo")}
+            title={t("undo") + " · ⌘Z / Ctrl+Z"}
+            disabled={pending}
+            onClick={() => {
+              hide();
+              void undo();
+            }}
+          >
+            <Undo2 />
+            {t("undo")}
+          </button>
+        )}
+      </div>
+    </nav>
+  );
+}
