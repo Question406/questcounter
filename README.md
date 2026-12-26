@@ -55,6 +55,10 @@ TRACKER_LANG=zh-CN ./board overview
 
 Use **Edit project → Archive project** to preserve a project in read-only form. Archiving pauses its rules and cancels pending deliveries. Open it from All projects to restore it. Resume each reminder explicitly.
 
+Set `TRACKER_DEFAULT_ASSIGNEE` on a personal server to prefill new tasks and progress templates for every client. For example, with the default `Alex`, omitting `assignee` in a `create_tasks` item assigns it to Alex. Provide another name to override it or use `"assignee": ""` to leave the task open. Assignment alone keeps the task in the backlog. An explicit claim is still required to start work.
+
+When no name is supplied, `claim_next_task` uses the server default and skips other planned assignees. `claim_task` can use the default on an unassigned task or one already assigned to that person. Returning work to the backlog restores the planned assignee, falling back to the server default when the plan is empty. Changing the default leaves existing records and active claims intact.
+
 The task panel checks whether this browser holds the claim. Use **Transfer claim here** after confirming the handoff with the previous owner. A reason and the current task version are required. The old credential becomes invalid and the task keeps its status, evidence and history.
 
 When a claim succeeds, the CLI stores its credential under `TRACKER_DATA/claims`, scoped to the service URL. The browser stores claims per origin. The database stores a digest. If you lose access to the client that claimed a task, check its current status and owner first. Use `./board call reset_task_claim '{"taskId":1,"note":"Handed over to a new client"}'` to return it to the backlog before claiming it again.
@@ -97,6 +101,7 @@ Pass flags after the subcommand and before file arguments. Explicit command-line
 | `TRACKER_ADDR` or `-addr` | Default `127.0.0.1:18728`. Provide the address and port together. A file named `port` in the data directory can override the default loopback port. |
 | `TRACKER_URL` | Client-only HTTP(S) base URL. Defaults to the address derived from `TRACKER_ADDR`. The CLI accepts HTTPS or loopback HTTP. |
 | `TRACKER_TOKEN` | Private access token of at least 24 characters. Required on non-loopback addresses. Supply it separately to the server and each CLI. |
+| `TRACKER_DEFAULT_ASSIGNEE` | Optional server-wide display name, up to 60 characters on one line. Restart the service to apply it. Leave unset to keep new tasks unassigned by default. |
 | `TRACKER_WEBHOOK_HOSTS` | Comma-separated HTTPS hosts without spaces. Explicit ports must match. External delivery is disabled by default. |
 | `-paused` | Pause the reminder scheduler during recovery checks. Browser and CLI writes are still possible. |
 | `-local-hooks` | Allow loopback HTTP receivers for tests. Restart without this flag afterward. |

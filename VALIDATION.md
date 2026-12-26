@@ -1,5 +1,11 @@
 # QuestCounter validation and resource measurements
 
+## Version 1.2.4 default assignees
+
+The browser and CLI used the same configured name with a fresh test database. A task created without an assignee inherited the name, an explicit replacement appeared on the board, and a new progress entry included the owner. The claim dialog kept an existing assignee and used the default for unassigned work. The template checks cover all three languages.
+
+The production web build, 20 Chrome scenarios, 25 Go tests under the race detector, static analysis and module verification passed. The tests include retries across configuration changes, compatibility with older creation receipts, explicit blanks and automatic claims that skip other owners. SQLite remains at schema version 5.
+
 ## Version 1.2.3 picker focus
 
 A Chrome regression test presses Escape as soon as focus enters each of the five reminder pickers. On 1.2.2 this could close the editor as well. The fix kept the editor open and returned focus to the appropriate row for the date, time, repeat, zone and notification settings. Five consecutive runs passed in a 375 × 744 viewport.
