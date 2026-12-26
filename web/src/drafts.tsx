@@ -38,6 +38,7 @@ export function useDraft<T extends object>(
     finished = useRef(false);
   const path = "/api/draft?key=" + encodeURIComponent(key);
   const [epoch, retry] = useState(0);
+  const loaded = useRef(false);
   useEffect(() => {
     let active = true;
     async function load() {
@@ -53,8 +54,9 @@ export function useDraft<T extends object>(
           next.version < current.current.version
         )
           return;
-        if (!next.content && current.current.version === 0) take(next.version);
-        if (next.version !== current.current.version || !remote) read(next);
+        if (!next.content && !loaded.current) take(next.version);
+        loaded.current = true;
+        read((before) => (before?.version === next.version ? before : next));
         current.current = next;
       } catch {
         if (active) fail(true);
@@ -93,8 +95,13 @@ export function useDraft<T extends object>(
         pending(false);
       });
   }
-  const locked = remote && own !== remote.version;
-  const waiting = !!remote && !locked && remote.content !== body;
+  const locked =
+    remote && own !== remote.version && (!!remote.content || !!body);
+  const waiting = !!remote && own === remote.version && remote.content !== body;
+  useEffect(() => {
+    if (remote && !remote.content && !body && own !== remote.version)
+      take(remote.version);
+  }, [remote, body, own]);
   useEffect(() => {
     if (!waiting || failure || busy || !remote) return;
     const timer = setTimeout(() => put(body, remote.version), 650);

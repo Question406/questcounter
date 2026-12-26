@@ -483,6 +483,12 @@ export async function call(
     if (!res.ok) throw new Error(out.error);
     if (out.undoKey)
       rememberUndo([...useUndo.getState().slice(-29), out.undoKey]);
+    // Do not let a shortcut skip over an irreversible action and undo an unrelated earlier edit.
+    else if (
+      op !== "undo" &&
+      !["check_claim", "preview_rule", "test_channel"].includes(op)
+    )
+      rememberUndo([]);
     if (out.claimToken)
       localStorage.setItem("claim-" + out.taskId, out.claimToken);
     if (out.taskId && ["DONE", "TODO"].includes(out.status))
