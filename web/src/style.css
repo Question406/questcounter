@@ -99,7 +99,7 @@ button[data-size="sm"] {
     0 1px 2px #38422112;
 }
 [data-slot="button"][data-variant="default"]:hover {
-  background: #455e35;
+  background: color-mix(in srgb, var(--brand) 90%, black);
 }
 button:disabled {
   cursor: default;
@@ -200,7 +200,7 @@ aside {
 }
 aside,
 .phoneNav {
-  background: linear-gradient(var(--rail) 60%, #fcf1dc);
+  background: var(--rail);
 }
 .dark aside,
 .dark .phoneNav {
@@ -229,7 +229,7 @@ nav {
   width: fit-content;
   border-radius: 10px;
   padding: 4px;
-  margin: 13px 0 20px;
+  margin: 11px 0 16px;
 }
 .about-trigger:hover {
   background: var(--hover);
@@ -275,25 +275,24 @@ nav {
   overflow: hidden;
 }
 .navlink {
-  padding: 10px 12px;
+  padding: 7px 10px;
   text-align: left;
-  border-radius: 9px;
-  font-size: 14px;
+  border-radius: 7px;
+  font-size: 13px;
   font-weight: 500;
   gap: 11px;
   width: 100%;
-  min-height: 39px;
+  min-height: 34px;
   line-height: 1.35;
-  margin-bottom: 4px;
+  margin-bottom: 2px;
 }
 .navlink:hover {
   background: color-mix(in srgb, var(--accent) 9%, var(--rail));
 }
 .navlink[aria-current] {
-  color: #fff9e7;
-  background: var(--brand);
+  color: var(--accent);
+  background: var(--tint);
   font-weight: 600;
-  box-shadow: var(--shadow);
 }
 .navlink[aria-current] .mark {
   color: inherit;
@@ -314,13 +313,15 @@ nav {
 }
 .guild-scene {
   flex: none;
+  opacity: 0.64;
+  filter: saturate(0.5);
   aspect-ratio: 1;
-  max-height: 34dvh;
+  max-height: 24dvh;
   margin-inline: -14px;
   background:
     linear-gradient(transparent 84%, #2b412b),
     url("./guild-camp.webp") center 42% / cover;
-  mask-image: linear-gradient(transparent, black 18%);
+  mask-image: linear-gradient(transparent, black 38%, black 64%, transparent);
 }
 .dark .guild-scene {
   filter: brightness(0.66) saturate(0.83);
@@ -329,12 +330,8 @@ nav {
 .connection {
   margin-inline: -14px;
   padding: 10px 24px 15px;
-  background: #2b412b;
-  color: #f5eed9;
+  color: var(--soft);
   font-size: 12px;
-}
-.dark .connection {
-  background: #1c2b1c;
 }
 .connection span {
   background: var(--gold);
@@ -343,7 +340,7 @@ nav {
   border-radius: 50%;
 }
 .connection .on {
-  background: #b3d998;
+  background: #4ea374;
   box-shadow: 0 0 0 3px #bbdd9e20;
 }
 .mark {
@@ -402,7 +399,7 @@ main {
   flex-direction: column;
 }
 header {
-  height: 56px;
+  height: 52px;
   background: var(--bg);
   padding: 0 20px;
   border-bottom: 1px solid var(--edge);
@@ -1505,13 +1502,114 @@ form,
   }
 }
 
-@media(max-width:760px){
- header .quickTrigger span{display:none}
- header .quickTrigger[data-size="sm"]{width:30px;padding:0}
+@media (max-width: 760px) {
+  header .quickTrigger span {
+    display: none;
+  }
+  header .quickTrigger[data-size="sm"] {
+    width: 30px;
+    padding: 0;
+  }
 }
 
-.cmdTrigger{display:flex;align-items:center;justify-content:center;gap:8px;min-height:30px;font-size:13px;color:var(--soft);border:1px solid var(--edge);border-radius:7px;padding-inline:9px 5px;background:var(--bg)}
-.cmdTrigger:hover{background:var(--wash)}
-.cmdTrigger kbd{font:inherit;font-size:11px;line-height:18px;padding:0 5px;margin-left:10px;border-radius:4px;background:var(--wash)}
-@media(max-width:1080px){.cmdTrigger{width:30px;padding:0;border:0}.cmdTrigger :is(span,kbd){display:none}}
-@media(max-width:480px){header .compact-brand .logo>span{display:none}header{gap:4px}}
+.cmdTrigger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 30px;
+  font-size: 13px;
+  color: var(--soft);
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+  padding-inline: 9px 5px;
+  background: var(--bg);
+}
+.cmdTrigger:hover {
+  background: var(--wash);
+}
+.cmdTrigger kbd {
+  font: inherit;
+  font-size: 11px;
+  line-height: 18px;
+  padding: 0 5px;
+  margin-left: 10px;
+  border-radius: 4px;
+  background: var(--wash);
+}
+@media (max-width: 1080px) {
+  .cmdTrigger {
+    width: 30px;
+    padding: 0;
+    border: 0;
+  }
+  .cmdTrigger :is(span, kbd) {
+    display: none;
+  }
+}
+@media (max-width: 480px) {
+  header .compact-brand .logo > span {
+    display: none;
+  }
+  header {
+    gap: 4px;
+  }
+}
+
+/* Match the navigation chrome to the property editors in both themes. */
+:is(aside, .phoneNav, header) {
+  --rail: #f8f8fa;
+  --fg: var(--ui-ink);
+  --bg: var(--ui-sheet);
+  --soft: var(--ui-muted);
+  --edge: var(--ui-line);
+  --wash: var(--ui-soft);
+  --hover: var(--ui-hover);
+  --tint: var(--ui-tint);
+  --brand: var(--ui-solid);
+  --accent: var(--ui-on);
+  color: var(--fg);
+  border-color: var(--edge);
+}
+.dark :is(aside, .phoneNav, header) {
+  --rail: #191a1f;
+}
+nav .logo {
+  font-family: inherit;
+  font-size: 17px;
+  letter-spacing: -0.65px;
+  gap: 9px;
+  font-weight: 640;
+}
+nav .logo img {
+  width: 31px;
+  height: 31px;
+}
+nav .logo .counter {
+  color: inherit;
+}
+nav .navTitle {
+  margin: 17px 4px 6px 10px;
+  font-size: 11.5px;
+}
+.navlink .mark svg {
+  width: 15px;
+  height: 15px;
+}
+header .quickTrigger[data-size="sm"] {
+  padding-inline: 8px;
+  gap: 5px;
+}
+header .quickTrigger svg {
+  color: var(--accent);
+}
+@media (max-width: 760px) {
+  header .quickTrigger[data-size="sm"] {
+    padding: 0;
+  }
+}
+@media (max-width: 370px) {
+  header .compact-brand {
+    display: none;
+  }
+}

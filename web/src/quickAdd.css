@@ -46,6 +46,10 @@
   padding-top: 10px;
   margin-top: 4px;
 }
+.captureForm .toggleRow span {
+  flex: 1;
+  color: var(--ui-muted);
+}
 .captureForm .toggleRow {
   margin-inline: 9px;
   min-height: 36px;

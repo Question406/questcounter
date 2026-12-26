@@ -15,7 +15,6 @@ import {
   MessagesSquare,
   Minus,
   Pin,
-  PinOff,
   Plus,
   Search,
   Sun,
@@ -206,7 +205,7 @@ function DayRow({
             active={pinned}
             click={() => void plan(task, day, { pinned: !pinned })}
           >
-            {pinned ? <PinOff /> : <Pin />}
+            <Pin />
           </ActionIcon>
           <ActionIcon
             label={day === today ? "planTomorrow" : "dayLater"}
