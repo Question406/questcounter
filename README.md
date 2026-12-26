@@ -288,6 +288,22 @@ The scheduler checks for due rules every second. A transaction records each uniq
 
 Each webhook POST sends JSON with `eventId`, `projectId`, `ruleId`, `title` and `due` in Unix seconds. The `Idempotency-Key` header carries the same event ID. Delivery is at least once. If the process stops after the receiver accepts a request but before the result is recorded, the receiver may see the same event again. Deduplicate by event ID before forwarding to Slack or a calendar.
 
+## Go packages and source layout
+
+| Source | Responsibility |
+| --- | --- |
+| [cmd/board](cmd/board/) | Executable entry point for the server and command line. |
+| [internal/cli](internal/cli/) | Flags, environment settings, process lifecycle, HTTP client and localized summaries. |
+| [internal/tracker](internal/tracker/) | Board operations, transactions, API routes and reminder delivery. |
+| [internal/tracker/schema](internal/tracker/schema/) | Numbered SQL migrations. Append the next version here and keep any required data backfill in [upgrade.go](internal/tracker/upgrade.go). |
+| [internal/storage](internal/storage/) | SQLite connections, integrity checks, backups and restores. |
+| [internal/schedule](internal/schedule/) | Recurrence calculations, time zones and previews shared by reminders and the calendar. |
+| [internal/httpapi](internal/httpapi/) | Host and origin checks, authentication, JSON responses and event streams. |
+| [internal/validation](internal/validation/) | Shared validation errors for request and scheduling rules. |
+| [web](web/) and [licenses](licenses/) | React sources, browser tests, translation catalogs and notices bundled into the executable. |
+
+Go tests live beside the packages they exercise. After building the frontend, run `go test ./...` from the repository root or target one package with `go test ./internal/schedule`.
+
 ## Building for macOS and Linux
 
 Use Go 1.26.12 or a compatible newer version, Node.js and npm. See the [tested versions](VALIDATION.md). The lockfiles are `go.mod`, `go.sum`, `web/package.json` and `web/package-lock.json`. Build the web assets before running Go commands in a fresh checkout.

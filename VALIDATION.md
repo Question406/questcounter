@@ -6,6 +6,10 @@ The feature build passed all 48 Go tests under the race detector, static analysi
 
 The upgrade fixture starts at schema 11 with a recorded experiment, pinned reference and weekly draft. Schema 14 preserves them. The backup test checks draft content, view settings and binary attachment bytes in the snapshot. The undo journal stays on the running connection.
 
+### Go package layout and build checks
+
+After moving the entry point to [cmd/board](cmd/board/), all 50 Go tests passed under the race detector, including new checks for backup destinations and loopback access. The full 40-scenario Chrome suite and both parser tests passed again. The `tools` and `licenses` outputs matched the feature build byte for byte. A clean `make build` and cross-compilation produced executables for macOS and Linux on arm64 and amd64. The native tests ran on macOS arm64.
+
 ## Version 1.4.0 research workspace
 
 The production build, all 39 Go tests under the race detector, static analysis and module verification passed. The browser suite passed 32 Chrome scenarios plus two deterministic parser tests. Chrome used an isolated Go HTTP test server, temporary SQLite data and local test receivers. The new scenarios cover source navigation, experiment revisions, archived runs, project-specific reports, concurrent draft edits, Markdown downloads, resource types and the six-view picker at 320 pixels.
