@@ -1440,3 +1440,30 @@ test.describe("Personal workspace", () => {
     await expect(row("Updated transcript")).toHaveCount(0);
   });
 });
+
+test("quick capture previews Chinese time, supports corrections and attaches one local reminder", async ({
+  page,
+}) => {
+  const projectId = call("create_project", { name: "Paper notes" }).id;
+  const other = call("create_project", { name: "Review group" }).id;
+  await open(page, projectId);
+  await button(page, "快速录入").click();
+  const raw = page.getByLabel("任务、时间和项目");
+  await raw.fill("明天下午三点跟 Alex 确认实验结果 #Review group");
+  await expect(page.getByLabel("任务标题", { exact: true })).toHaveValue(
+    "跟 Alex 确认实验结果",
+  );
+  await expect(button(page, "所属项目")).toContainText("Review group");
+  await expect(button(page, "提醒时间")).toContainText("15:00");
+  await page.getByLabel("任务标题", { exact: true }).fill("核对结论");
+  await button(page, "创建任务").click();
+  await expect(raw).toHaveCount(0);
+  const snap = JSON.parse(cli("get", "/api/snapshot?project=" + other));
+  const task = snap.board.columns.TODO[0];
+  expect(task.title).toBe("核对结论");
+  expect(task.due).toBe("");
+  expect(snap.reminders.rules).toHaveLength(1);
+  expect(snap.reminders.rules[0].spec.firstAt).toBe(task.planDate + "T15:00");
+  expect(snap.reminders.rules[0].spec.board).toBe(true);
+  expect(snap.reminders.rules[0].spec.channelIds).toEqual([]);
+});

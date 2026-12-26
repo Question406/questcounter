@@ -421,5 +421,19 @@
   "addPlan": "加入当天",
   "dueByPlan": "这天之前到期",
   "dayLater": "推迟一天",
-  "pickDone": "完成选择"
+  "pickDone": "完成选择",
+  "quickAdd": "快速录入",
+  "captureExample": "明天下午三点确认实验结果 #项目名",
+  "capturePrompt": "任务、时间和项目",
+  "captureProject": "所属项目",
+  "capturePick": "选择项目",
+  "captureAlarm": "站内提醒",
+  "capturePreview": "任务标题",
+  "captureAt": "提醒时间",
+  "captureHint": "用 #项目名 指定项目，时间按当前设备时区解析。",
+  "captureNoProject": "请先创建项目。",
+  "captureClear": "清空输入",
+  "captureCreate": "创建任务",
+  "captureBad": "请检查输入中的日期和时间。",
+  "captureLiteral": "保留原文"
 }

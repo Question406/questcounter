@@ -1,0 +1,209 @@
+import { useState } from "react";
+import { Bell, Folder, Plus, X, CornerDownLeft } from "lucide-react";
+import { toast } from "sonner";
+import { useApp, go, localDate } from "./store";
+import { Modal, Actions, ignore } from "./forms";
+import { Button } from "./ui/button";
+import { Choice, Toggle } from "./ui/choices";
+import { TimeField } from "./ui/time";
+import { DateField, plus } from "./ui/calendar";
+import { t } from "./strings";
+import { parseCapture } from "./capture";
+import { useCreate } from "./editor";
+import { capture } from "./launcher";
+import "./quickAdd.css";
+
+export default function QuickAdd({
+  seed,
+  createProject,
+}: {
+  seed: string;
+  createProject: () => void;
+}) {
+  const { pid, view, data, pending } = useApp();
+  const projects = data!.projects.filter((p) => p.status === "ACTIVE");
+  const [raw, write] = useState(seed);
+  const [now, reset] = useState(() => new Date());
+  const [chosen, select] = useState<number>();
+  const [edited, rename] = useState<string>();
+  const [date, choose] = useState<string>();
+  const [alarm, toggle] = useState<boolean>();
+  const [time, setTime] = useState<string>();
+  const [manual, force] = useState(false);
+  const create = useCreate();
+  const today = localDate(now).slice(0, 10);
+  const parsed = manual
+    ? { title: raw.trim(), projectId: 0, day: "", time: "", invalid: false }
+    : parseCapture(raw, projects, now);
+  const owner =
+    chosen ??
+    (parsed.projectId ||
+      projects.find((p) => p.id === pid)?.id ||
+      (projects.length === 1 ? projects[0].id : 0));
+  const active = projects.some((p) => p.id === owner);
+  const title = edited ?? parsed.title;
+  const day = date ?? (parsed.day || (view === "today" ? today : ""));
+  const notify = alarm ?? !!parsed.time;
+  const at = time ?? (parsed.time || "09:00");
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const firstAt = notify && day ? day + "T" + at : "";
+  const past = !!firstAt && new Date(firstAt).getTime() <= Date.now();
+  const disabled =
+    pending ||
+    !active ||
+    !title.trim() ||
+    title.length > 200 ||
+    parsed.invalid ||
+    (notify && (!day || past));
+  const close = () => capture(undefined);
+  function update(value: string) {
+    write(value);
+    reset(new Date());
+    rename(undefined);
+    force(false);
+    if (!value) {
+      choose(undefined);
+      setTime(undefined);
+      toggle(undefined);
+      select(undefined);
+    }
+  }
+  function remind(on: boolean) {
+    toggle(on);
+    if (on && !day) choose(at > localDate().slice(11) ? today : plus(today, 1));
+  }
+  async function save() {
+    if (disabled) return;
+    const out = await create("quick_add", {
+      projectId: owner,
+      title: title.trim(),
+      planDate: day,
+      ...(notify ? { firstAt, timezone: zone } : {}),
+    });
+    close();
+    toast.success(t("saved"), {
+      description: title,
+      action: { label: t("viewTask"), onClick: () => go(owner, out.id) },
+    });
+  }
+  return (
+    <Modal title={t("quickAdd")} icon={<Plus />} close={close}>
+      {!projects.length ? (
+        <>
+          <p className="muted">{t("captureNoProject")}</p>
+          <Button
+            onClick={() => {
+              close();
+              createProject();
+            }}
+          >
+            {t("newProject")}
+          </Button>
+        </>
+      ) : (
+        <form
+          className="captureForm"
+          data-unsaved={!!raw.trim()}
+          onSubmit={(e) => {
+            e.preventDefault();
+            void save().catch(ignore);
+          }}
+        >
+          <div className="captureEntry">
+            <input
+              autoFocus
+              maxLength={420}
+              value={raw}
+              aria-label={t("capturePrompt")}
+              placeholder={t("captureExample")}
+              onChange={(e) => update(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && e.nativeEvent.isComposing)
+                  e.preventDefault();
+              }}
+            />
+            {raw && (
+              <button
+                type="button"
+                aria-label={t("captureClear")}
+                onClick={() => update("")}
+              >
+                <X />
+              </button>
+            )}
+          </div>
+          {!raw && <small className="captureHelp">{t("captureHint")}</small>}
+          {raw && (
+            <label className="captureResult">
+              <CornerDownLeft />
+              <span>{t("capturePreview")}</span>
+              <input
+                aria-label={t("capturePreview")}
+                value={title}
+                maxLength={200}
+                onChange={(e) => rename(e.target.value)}
+              />
+            </label>
+          )}
+          {parsed.invalid && (
+            <div className="captureWarning" role="alert">
+              {t("captureBad")}{" "}
+              <button
+                type="button"
+                className="link"
+                onClick={() => {
+                  force(true);
+                  rename(undefined);
+                }}
+              >
+                {t("captureLiteral")}
+              </button>
+            </div>
+          )}
+          <div className="properties">
+            <Choice
+              property
+              name="captureProject"
+              icon={<Folder />}
+              options={[
+                { value: "0", label: t("capturePick") },
+                ...projects.map((p) => ({
+                  value: String(p.id),
+                  label: p.name,
+                })),
+              ]}
+              value={String(active ? owner : 0)}
+              search="searchProject"
+              onChange={(v) => select(Number(v))}
+            />
+            <DateField
+              property
+              name="planOn"
+              value={day}
+              onChange={(d) => {
+                choose(d);
+                if (!d) toggle(false);
+              }}
+            />
+            <Toggle
+              icon={<Bell />}
+              label="captureAlarm"
+              checked={notify}
+              onChange={remind}
+            />
+            {notify && (
+              <TimeField name="captureAt" value={at} onChange={setTime} />
+            )}
+          </div>
+          {notify && (
+            <small className={"captureHelp" + (past ? " captureWarning" : "")}>
+              {past ? t("past") + " · " : ""}
+              {zone}
+            </small>
+          )}
+          <Actions close={close} disabled={disabled} submit="captureCreate" />
+        </form>
+      )}
+    </Modal>
+  );
+}

@@ -1,0 +1,60 @@
+.captureForm {
+  gap: 10px;
+}
+.captureEntry,
+.captureResult {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.captureEntry input,
+.captureResult input {
+  color: var(--ui-ink);
+  flex: 1;
+  min-width: 0;
+  padding: 7px 0;
+  outline: none;
+}
+.captureEntry input {
+  font-size: 16px;
+  font-weight: 520;
+  letter-spacing: -0.2px;
+}
+.captureEntry button,
+.captureHelp,
+.captureResult {
+  color: var(--ui-muted);
+}
+.captureHelp,
+.captureResult,
+.captureWarning {
+  font-size: 12px;
+}
+.captureResult input {
+  font-size: 13px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+}
+.captureResult input:focus {
+  box-shadow: inset 0 -1px var(--ui-on);
+}
+.captureResult svg {
+  width: 14px;
+}
+.captureForm .properties {
+  border-top: 1px solid var(--ui-line);
+  padding-top: 10px;
+  margin-top: 4px;
+}
+.captureForm .toggleRow {
+  margin-inline: 9px;
+  min-height: 36px;
+  font-size: 13px;
+}
+.captureWarning {
+  color: var(--blocked);
+}
+.captureForm .actions {
+  border-top: 1px solid var(--ui-line);
+  padding-top: 14px;
+}

@@ -421,5 +421,19 @@
   "addPlan": "加入當天",
   "dueByPlan": "這天以前到期",
   "dayLater": "延後一天",
-  "pickDone": "完成選擇"
+  "pickDone": "完成選擇",
+  "quickAdd": "快速新增",
+  "captureExample": "明天下午三點確認實驗結果 #專案名",
+  "capturePrompt": "任務、時間與專案",
+  "captureProject": "所屬專案",
+  "capturePick": "選擇專案",
+  "captureAlarm": "站內提醒",
+  "capturePreview": "任務標題",
+  "captureAt": "提醒時間",
+  "captureHint": "用 #專案名 指定專案，時間依目前裝置時區解析。",
+  "captureNoProject": "請先建立專案。",
+  "captureClear": "清空輸入",
+  "captureCreate": "建立任務",
+  "captureBad": "請檢查輸入中的日期與時間。",
+  "captureLiteral": "保留原文"
 }

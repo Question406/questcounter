@@ -1504,3 +1504,8 @@ form,
     gap: 6px;
   }
 }
+
+@media(max-width:760px){
+ header .quickTrigger span{display:none}
+ header .quickTrigger[data-size="sm"]{width:30px;padding:0}
+}

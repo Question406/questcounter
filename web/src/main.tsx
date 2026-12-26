@@ -40,6 +40,8 @@ import {
 } from "./ui/dropdown-menu";
 import { Input } from "./ui/input";
 import { Sheet, SheetContent, SheetTitle } from "./ui/sheet";
+import { capture, useLauncher } from "./launcher";
+const QuickAdd = lazy(() => import("./quickAdd"));
 const Daily = lazy(() => import("./daily"));
 const Agenda = lazy(() =>
   import("./agenda").then((m) => ({ default: m.Agenda })),
@@ -284,6 +286,17 @@ function Header({
       <span className="grow" />
       {data?.paused && <small>{t("paused")}</small>}
       <div className="row controls">
+        <Button
+          className="quickTrigger"
+          aria-label={t("quickAdd")}
+          title={t("quickAdd")}
+          size="sm"
+          variant="ghost"
+          onClick={() => capture("")}
+        >
+          <Plus />
+          <span>{t("quickAdd")}</span>
+        </Button>
         <Button
           variant="ghost"
           size="icon-sm"
@@ -712,6 +725,7 @@ function Login() {
 function App() {
   const { data, pid, view, prefs, auth, error } = useApp();
   const daily = view === "today" || view === "waiting";
+  const seed = useLauncher((s) => s.capture);
   const lang = useLocale();
   const [show, create] = useState(false),
     [mobile, open] = useState(false),
@@ -783,6 +797,11 @@ function App() {
               )
             )}
           </main>
+          {data && seed !== undefined && (
+            <Suspense fallback={null}>
+              <QuickAdd seed={seed} createProject={() => create(true)} />
+            </Suspense>
+          )}
           {show && <ProjectForm close={() => create(false)} />}
         </div>
       )}

@@ -421,5 +421,19 @@
   "addPlan": "Add to this day",
   "dueByPlan": "Due by this date",
   "dayLater": "Move one day later",
-  "pickDone": "Done choosing"
+  "pickDone": "Done choosing",
+  "quickAdd": "Quick add",
+  "captureExample": "Review notes tomorrow at 3 pm #Project",
+  "capturePrompt": "Task, time and project",
+  "captureProject": "Project",
+  "capturePick": "Choose a project",
+  "captureAlarm": "Inbox reminder",
+  "capturePreview": "Task title",
+  "captureAt": "Remind at",
+  "captureHint": "Use #project to choose a project. Times follow your device.",
+  "captureNoProject": "Create a project before adding a task.",
+  "captureClear": "Clear input",
+  "captureCreate": "Create task",
+  "captureBad": "Check the date and time in the input.",
+  "captureLiteral": "Keep as text"
 }
