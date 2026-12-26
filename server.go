@@ -187,7 +187,9 @@ func (s *server) handler() http.Handler {
 			failure(w, e)
 			return
 		}
-		s.notify()
+		if r.PathValue("op") != "sync_draft" {
+			s.notify()
+		}
 		respond(w, 200, result)
 	})
 	mux.HandleFunc("GET /api/", func(w http.ResponseWriter, r *http.Request) {

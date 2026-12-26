@@ -1,3 +1,4 @@
+import { useDraft } from "./drafts";
 import { useState, useEffect } from "react";
 import { startReminder, useLauncher } from "./launcher";
 import {
@@ -99,6 +100,20 @@ export function RuleForm({
   );
   const create = useCreate();
   const [draft, set] = useState<Spec & { enabled: boolean }>(initial);
+  const cloud = useDraft(
+    "reminder:" +
+      board!.id +
+      ":" +
+      (rule?.id ?? 0) +
+      ":" +
+      (copy?.id ?? 0) +
+      ":" +
+      (task?.id ?? 0),
+    initial,
+    draft,
+    set,
+    base?.version,
+  );
   const latest = reminders.rules.find((r) => r.id === base?.id);
   const linked = allTasks(board!).find((t) => t.id === draft.taskId);
   const missing = !!draft.taskId && (!linked?.due || linked.status === "DONE");
@@ -169,6 +184,7 @@ export function RuleForm({
         enabled,
         rule: spec,
       });
+      cloud.done();
       close();
     } catch (e) {
       fail(errorText((e as Error).message));
@@ -182,12 +198,13 @@ export function RuleForm({
     >
       <form
         className="ruleForm"
-        data-unsaved={!same(draft, initial)}
+        data-unsaved={!cloud.synced && !same(draft, initial)}
         onSubmit={(e) => {
           e.preventDefault();
           void save();
         }}
       >
+        {cloud.banner}
         <Input
           aria-label={t("title")}
           className="editorTitle"

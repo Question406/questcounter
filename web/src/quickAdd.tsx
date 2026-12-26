@@ -1,3 +1,4 @@
+import { useDraft } from "./drafts";
 import { useState } from "react";
 import { Bell, Folder, Plus, X, CornerDownLeft } from "lucide-react";
 import { toast } from "sonner";
@@ -51,6 +52,28 @@ export default function QuickAdd({
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const firstAt = notify && day ? day + "T" + at : "";
   const past = !!firstAt && new Date(firstAt).getTime() <= Date.now();
+  const cloud = useDraft(
+    "capture:" + pid,
+    {
+      raw: seed,
+      chosen: undefined as number | undefined,
+      edited: undefined as string | undefined,
+      date: undefined as string | undefined,
+      alarm: undefined as boolean | undefined,
+      time: undefined as string | undefined,
+      manual: false,
+    },
+    { raw, chosen, edited, date, alarm, time, manual },
+    (v) => {
+      write(v.raw);
+      select(v.chosen);
+      rename(v.edited);
+      choose(v.date);
+      toggle(v.alarm);
+      setTime(v.time);
+      force(v.manual);
+    },
+  );
   const disabled =
     pending ||
     !active ||
@@ -83,6 +106,7 @@ export default function QuickAdd({
       planDate: day,
       ...(notify ? { firstAt, timezone: zone } : {}),
     });
+    cloud.done();
     close();
     toast.success(t("saved"), {
       description: title,
@@ -106,12 +130,13 @@ export default function QuickAdd({
       ) : (
         <form
           className="captureForm"
-          data-unsaved={!!raw.trim()}
+          data-unsaved={!cloud.synced && !!raw.trim()}
           onSubmit={(e) => {
             e.preventDefault();
             void save().catch(ignore);
           }}
         >
+          {cloud.banner}
           <div className="captureEntry">
             <input
               autoFocus

@@ -1,3 +1,4 @@
+import { useDraft } from "./drafts";
 import {
   useClaim,
   TaskTools,
@@ -142,6 +143,16 @@ export function ProjectForm({
     [name, setName] = useState(project?.name || ""),
     [desc, setDesc] = useState(project?.description || "");
   const stale = base !== project?.version;
+  const cloud = useDraft(
+    "project:" + (project?.id ?? 0),
+    { name: original?.name ?? "", desc: original?.description ?? "" },
+    { name, desc },
+    (v) => {
+      setName(v.name);
+      setDesc(v.desc);
+    },
+    base,
+  );
   async function save() {
     const p = await (project ? call : create)(
       project ? "update_project" : "create_project",
@@ -152,6 +163,7 @@ export function ProjectForm({
         description: desc,
       },
     );
+    cloud.done();
     close();
     if (!project) go(p.id);
     toast.success(t("saved"), { id: "saved", duration: 1400 });
@@ -160,14 +172,16 @@ export function ProjectForm({
     <Modal title={t(project ? "editProject" : "newProject")} close={close}>
       <form
         data-unsaved={
-          name !== (original?.name ?? "") ||
-          desc !== (original?.description ?? "")
+          !cloud.synced &&
+          (name !== (original?.name ?? "") ||
+            desc !== (original?.description ?? ""))
         }
         onSubmit={(e) => {
           e.preventDefault();
           void save().catch(ignore);
         }}
       >
+        {cloud.banner}
         <Field label="name">
           <Input
             required
@@ -273,6 +287,13 @@ export function TaskForm({
   const [base, setBase] = useState(task?.version),
     [values, change] = useState(original);
   const stale = task?.version !== base;
+  const cloud = useDraft(
+    "task:" + board.id + ":" + (task?.id ?? 0),
+    original,
+    values,
+    change,
+    base,
+  );
   const field = (k: keyof Omit<typeof values, "prerequisiteTaskIds">) => ({
     value: values[k],
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
@@ -306,6 +327,7 @@ export function TaskForm({
           ? { description: values.description, due: values.due }
           : values),
       });
+    cloud.done();
     close();
     toast.success(t("saved"), {
       id: "saved",
@@ -318,7 +340,7 @@ export function TaskForm({
   const form = (
     <form
       className="taskForm"
-      data-unsaved={!same(original, values)}
+      data-unsaved={!cloud.synced && !same(original, values)}
       onSubmit={(e) => {
         e.preventDefault();
         void save().catch(ignore);
@@ -341,6 +363,7 @@ export function TaskForm({
         rows={2}
         {...field("description")}
       />
+      {cloud.banner}
       <div className="properties">
         {!detailsOnly && (
           <>

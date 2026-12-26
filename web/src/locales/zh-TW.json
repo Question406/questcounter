@@ -587,5 +587,17 @@
   "calEmpty": "當天沒有計劃、截止日或提醒",
   "calAll": "全部專案",
   "calReminder": "提醒",
-  "calMore": "另有 {count} 項"
+  "calMore": "另有 {count} 項",
+  "draftCloud": "草稿已同步",
+  "draftResume": "繼續編輯草稿",
+  "draftAvailable": "有已同步的草稿",
+  "draftRemove": "刪除同步草稿",
+  "draftReplace": "用目前內容取代同步草稿？",
+  "draftMine": "保留此版本",
+  "draftRemote": "其他裝置修改了草稿。",
+  "draftGone": "其他裝置已提交或清除了草稿。",
+  "draftError": "草稿未同步",
+  "draftNewer": "原記錄已更新，請核對草稿後再儲存。",
+  "draftConfirm": "用同步草稿取代目前編輯內容？",
+  "draftDeleting": "從所有裝置刪除這份草稿？"
 }

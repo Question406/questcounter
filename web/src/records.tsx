@@ -1,3 +1,4 @@
+import { useDraft } from "./drafts";
 import { useEffect, useState } from "react";
 import { Choice, Toggle } from "./ui/choices";
 import { DateField } from "./ui/calendar";
@@ -195,6 +196,13 @@ function NoteForm({
     [v, set] = useState(initial);
   const latest = useApp((s) => s.data!.notes.find((n) => n.id === note?.id));
   const stale = base && latest && latest.revision !== base.revision;
+  const cloud = useDraft(
+    "note:" + board.id + ":" + (note?.id ?? 0) + ":" + (correction?.id ?? 0),
+    initial,
+    v,
+    set,
+    base?.revision,
+  );
   const create = useCreate();
   const [error, fail] = useState(false);
   const bind = (k: "title" | "content" | "progressDate" | "reviewDate") => ({
@@ -222,6 +230,7 @@ function NoteForm({
         supersedes: correction?.id ?? base?.supersedes,
       },
     );
+    cloud.done();
     close();
   }
   return (
@@ -231,12 +240,13 @@ function NoteForm({
       close={close}
     >
       <form
-        data-unsaved={!same(initial, v)}
+        data-unsaved={!cloud.synced && !same(initial, v)}
         onSubmit={(e) => {
           e.preventDefault();
           void save().catch(ignore);
         }}
       >
+        {cloud.banner}
         <Choice
           name="category"
           value={v.kind}

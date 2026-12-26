@@ -1,0 +1,33 @@
+.cloudLine {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
+  padding: 5px 8px;
+  font-size: 12px;
+  line-height: 1.45;
+  border-radius: 6px;
+  color: var(--ui-muted);
+  background: var(--ui-soft);
+}
+.cloudLine span {
+  flex: 1;
+  min-width: 85px;
+}
+.cloudLine button {
+  color: var(--ui-on);
+  padding: 3px 5px;
+  border-radius: 4px;
+}
+.cloudLine button:hover {
+  background: var(--ui-hover);
+}
+.cloudLine svg {
+  width: 14px;
+  height: 14px;
+}
+.cloudLine.synced {
+  background: none;
+  padding-block: 0;
+}

@@ -587,5 +587,17 @@
   "calEmpty": "No plans, deadlines or reminders",
   "calAll": "All projects",
   "calReminder": "Reminder",
-  "calMore": "+{count} more"
+  "calMore": "+{count} more",
+  "draftCloud": "Draft synced",
+  "draftResume": "Resume draft",
+  "draftAvailable": "Saved draft",
+  "draftRemove": "Discard synced draft",
+  "draftReplace": "Replace synced draft with this copy?",
+  "draftMine": "Keep this copy",
+  "draftRemote": "Another device changed the draft.",
+  "draftGone": "Another device submitted or cleared this draft.",
+  "draftError": "Draft not synced",
+  "draftNewer": "The original changed. Review the draft before saving.",
+  "draftConfirm": "Replace current edits with the synced draft?",
+  "draftDeleting": "Delete the draft from all devices?"
 }

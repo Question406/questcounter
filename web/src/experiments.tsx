@@ -1,3 +1,4 @@
+import { useDraft } from "./drafts";
 import { useState, useEffect, type ReactNode } from "react";
 import {
   Archive,
@@ -121,6 +122,13 @@ function ExperimentEditor({
   const showTask =
     v.sourceTaskId && !tasks.some((x) => x.id === v.sourceTaskId);
   const dirty = !same(v, base ? fields(base) : original);
+  const cloud = useDraft(
+    "experiment:" + board.id + ":" + (initial?.id ?? 0) + ":" + (copy?.id ?? 0),
+    base ? fields(base) : original,
+    v,
+    set,
+    base?.version,
+  );
   const filled = (...list: FieldKey[]) => list.some((k) => !!v[k]);
   function field(k: FieldKey, short = false) {
     const props = {
@@ -157,7 +165,10 @@ function ExperimentEditor({
         gpuHours: gpuHours === "" ? null : Number(gpuHours),
       },
     })
-      .then((r) => finish(r.id))
+      .then((r) => {
+        cloud.done();
+        finish(r.id);
+      })
       .catch(ignore);
   }
   return (
@@ -167,13 +178,14 @@ function ExperimentEditor({
       close={close}
     >
       <form
-        data-unsaved={dirty}
+        data-unsaved={dirty && !cloud.synced}
         className="labForm experimentForm"
         onSubmit={(e) => {
           e.preventDefault();
           save();
         }}
       >
+        {cloud.banner}
         <Input
           autoFocus
           required

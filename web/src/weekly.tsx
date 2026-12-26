@@ -1,3 +1,4 @@
+import { useDraft } from "./drafts";
 import { useState } from "react";
 import {
   CalendarRange,
@@ -211,6 +212,13 @@ function ReportEditor({
   const [base, change] = useState(seed),
     [content, edit] = useState(seed.content);
   const conflict = (latest?.version ?? 0) !== base.version;
+  const cloud = useDraft(
+    "weekly:" + scope + ":" + seed.endDay,
+    { content: base.content },
+    { content },
+    (v) => edit(v.content),
+    base.version,
+  );
   const save = () =>
     void call("save_weekly", {
       projectId: scope,
@@ -220,6 +228,7 @@ function ReportEditor({
     })
       .then((r) => {
         toast.success(t("saved"));
+        cloud.done();
         close(r.id);
       })
       .catch(ignore);
@@ -230,13 +239,14 @@ function ReportEditor({
       close={() => close()}
     >
       <form
-        data-unsaved={content !== seed.content}
+        data-unsaved={!cloud.synced && content !== seed.content}
         className="labForm weeklyEditor"
         onSubmit={(e) => {
           e.preventDefault();
           save();
         }}
       >
+        {cloud.banner}
         <Textarea
           autoFocus
           required

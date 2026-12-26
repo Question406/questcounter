@@ -1,3 +1,4 @@
+import { useDraft } from "./drafts";
 import { useState, useEffect } from "react";
 import {
   Library,
@@ -75,6 +76,13 @@ function ResourceEditor({
   };
   const [v, update] = useState(initial);
   const [manual, choose] = useState(!!base);
+  const cloud = useDraft(
+    "resource:" + projectId + ":" + (base?.id ?? 0),
+    initial,
+    v,
+    update,
+    base?.version,
+  );
   const create = useCreate();
   function change(url: string) {
     let kind = v.kind;
@@ -102,7 +110,10 @@ function ResourceEditor({
       resourceId: base?.id,
       expectedVersion: base?.version,
     })
-      .then(close)
+      .then(() => {
+        cloud.done();
+        close();
+      })
       .catch(ignore);
   }
   return (
@@ -113,12 +124,13 @@ function ResourceEditor({
     >
       <form
         className="labForm"
-        data-unsaved={!same(initial, v)}
+        data-unsaved={!cloud.synced && !same(initial, v)}
         onSubmit={(e) => {
           e.preventDefault();
           save();
         }}
       >
+        {cloud.banner}
         <Field label="resLabel">
           <Input
             autoFocus
