@@ -1,3 +1,4 @@
+import { statusIcons } from "@/ui/statusIcons";
 import { DesktopSettings } from "./desktop";
 import { undo, useUndo } from "@/state/mutations";
 import { Undo2 } from "lucide-react";
@@ -31,10 +32,6 @@ import {
   Plus,
   Search,
   Sun,
-  Circle,
-  CircleDotDashed,
-  CircleCheck,
-  Ban,
   PanelLeft,
   FlaskConical,
   Braces,
@@ -70,14 +67,8 @@ const Agenda = lazy(() =>
   import("./agenda").then((m) => ({ default: m.Agenda })),
 );
 const QuestBoard = lazy(() =>
-  import("./QuestBoard").then((m) => ({ default: m.QuestBoard })),
+  import("@/features/board/QuestBoard").then((m) => ({ default: m.QuestBoard })),
 );
-const icons = {
-  TODO: Circle,
-  IN_PROGRESS: CircleDotDashed,
-  BLOCKED: Ban,
-  DONE: CircleCheck,
-};
 const Notes = lazy(() =>
   import("./records").then((m) => ({ default: m.Notes })),
 );
@@ -518,7 +509,7 @@ function Overview({
           <div className="metrics">
             {(["active", ...statuses] as const).map((s) => {
               const Icon =
-                s === "active" ? Folder : icons[s as keyof typeof icons];
+                s === "active" ? Folder : statusIcons[s as keyof typeof statusIcons];
               return (
                 <button
                   key={s}
