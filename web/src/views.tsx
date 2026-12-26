@@ -9,15 +9,14 @@ import {
   Check,
 } from "lucide-react";
 import { Popover } from "radix-ui";
+import { useApp, set } from "@/state/store";
+import { call } from "@/state/mutations";
 import {
-  useApp,
-  call,
-  set,
   type SavedView,
   type Board,
   type Filters,
   type Task,
-} from "./store";
+} from "@/state/model";
 import { t } from "@/locales/strings";
 import { Choice } from "@/ui/choices";
 import { Input } from "@/ui/input";

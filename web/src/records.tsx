@@ -15,16 +15,11 @@ import { Badge } from "@/ui/badge";
 import { Input } from "@/ui/input";
 import { MarkdownInput, Markdown } from "./markdown";
 import { Actions, Field, ignore, Modal } from "./forms";
-import {
-  type Board,
-  type Note,
-  allTasks,
-  go,
-  useApp,
-  useDefaultAssignee,
-  call,
-  localDate,
-} from "./store";
+import { type Board, type Note, allTasks } from "@/state/model";
+import { go } from "@/state/navigation";
+import { useApp, useDefaultAssignee } from "@/state/store";
+import { call } from "@/state/mutations";
+import { localDate } from "@/lib/dates";
 import { t, stamp, dueDate } from "@/locales/strings";
 import { Merge, Reference, same, useCreate } from "./editor";
 

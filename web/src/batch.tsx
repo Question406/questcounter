@@ -11,15 +11,10 @@ import {
   Flag,
 } from "lucide-react";
 import { toast } from "sonner";
-import {
-  allTasks,
-  useApp,
-  call,
-  type Board,
-  type Columns,
-  type Task,
-  localDate,
-} from "./store";
+import { allTasks, type Board, type Columns, type Task } from "@/state/model";
+import { useApp } from "@/state/store";
+import { call } from "@/state/mutations";
+import { localDate } from "@/lib/dates";
 import { t, categories, categoryLabel } from "@/locales/strings";
 import { Actions, Modal, ignore } from "./forms";
 import { Button } from "@/ui/button";

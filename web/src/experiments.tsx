@@ -16,7 +16,10 @@ import {
   SlidersHorizontal,
   ChartNoAxesColumn,
 } from "lucide-react";
-import { allTasks, call, go, localDate, type Board } from "./store";
+import { allTasks, type Board } from "@/state/model";
+import { call } from "@/state/mutations";
+import { go } from "@/state/navigation";
+import { localDate } from "@/lib/dates";
 import { Actions, Field, ignore, Modal } from "./forms";
 import { Merge, same, useCreate } from "./editor";
 import { Button } from "@/ui/button";

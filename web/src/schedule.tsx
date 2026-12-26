@@ -28,7 +28,7 @@ import {
   useLocale,
   type MessageKey,
 } from "@/locales/strings";
-import { type Spec } from "./store";
+import { type Spec } from "@/state/model";
 import { DateField, plus } from "@/ui/calendar";
 import { TimeField } from "@/ui/time";
 import { Picker, Property } from "@/ui/property";

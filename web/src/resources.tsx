@@ -15,7 +15,8 @@ import {
   Trash2,
   ArrowUpRight,
 } from "lucide-react";
-import { type Board, call } from "./store";
+import { type Board } from "@/state/model";
+import { call } from "@/state/mutations";
 import { t } from "@/locales/strings";
 import { useCreate, same } from "./editor";
 import { Button } from "@/ui/button";

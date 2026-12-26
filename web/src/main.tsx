@@ -1,5 +1,5 @@
 import { DesktopSettings } from "./desktop";
-import { undo, useUndo } from "./store";
+import { undo, useUndo } from "@/state/mutations";
 import { Undo2 } from "lucide-react";
 import { type Group } from "./agenda";
 import { checkClaim } from "./taskTools";
@@ -49,7 +49,7 @@ import {
 } from "@/ui/dropdown-menu";
 import { Input } from "@/ui/input";
 import { Sheet, SheetContent, SheetTitle } from "@/ui/sheet";
-import { capture, commands, useLauncher } from "./launcher";
+import { capture, commands, useLauncher } from "@/state/launcher";
 const CommandMenu = lazy(() => import("./commands"));
 const QuickAdd = lazy(() => import("./quickAdd"));
 const CalendarPage = lazy(() => import("./calendarPage"));
@@ -107,13 +107,12 @@ import {
   type Move,
   type Project,
   allTasks,
-  go,
-  useApp,
-  prefer,
-  connect,
-  call,
   statuses,
-} from "./store";
+} from "@/state/model";
+import { go } from "@/state/navigation";
+import { useApp, prefer } from "@/state/store";
+import { connect } from "@/state/connection";
+import { call } from "@/state/mutations";
 import { AboutQuestCounter, Wordmark, QuestMark } from "./brand";
 import "./style.css";
 import "./pickers.css";

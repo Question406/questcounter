@@ -13,10 +13,10 @@ import {
   type Followup,
   type AgendaTask,
   type CheckItem,
-  useApp,
-  call,
-  localDate,
-} from "./store";
+} from "@/state/model";
+import { useApp } from "@/state/store";
+import { call } from "@/state/mutations";
+import { localDate } from "@/lib/dates";
 import { t, stamp, type MessageKey } from "@/locales/strings";
 import { Modal, Actions, ignore } from "./forms";
 import { DateField, plus } from "@/ui/calendar";

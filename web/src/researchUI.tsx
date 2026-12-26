@@ -7,7 +7,7 @@ import {
 } from "@/ui/dropdown-menu";
 import { Button } from "@/ui/button";
 import { toast } from "sonner";
-import { useApp } from "./store";
+import { useApp } from "@/state/store";
 import { t, type MessageKey } from "@/locales/strings";
 import "./research.css";
 

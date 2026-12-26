@@ -1,6 +1,6 @@
 import { useDraft } from "./drafts";
 import { useState, useEffect } from "react";
-import { startReminder, useLauncher } from "./launcher";
+import { startReminder, useLauncher } from "@/state/launcher";
 import {
   CalendarClock,
   Bell,
@@ -17,16 +17,17 @@ import { Button } from "@/ui/button";
 import { Input } from "@/ui/input";
 import { Choice, Toggle } from "@/ui/choices";
 import { Actions, ignore, Modal } from "./forms";
+import { type Rule, type Spec, type Task, allTasks } from "@/state/model";
+import { go } from "@/state/navigation";
+import { useApp } from "@/state/store";
+import { call } from "@/state/mutations";
 import {
-  type Rule,
-  type Spec,
-  type Task,
-  allTasks,
-  go,
-  useApp,
-  call,
-} from "./store";
-import { t, deliveryResult, stamp, weekdays, errorText } from "@/locales/strings";
+  t,
+  deliveryResult,
+  stamp,
+  weekdays,
+  errorText,
+} from "@/locales/strings";
 import { Merge, same, useCreate } from "./editor";
 import { initialSchedule, plus, Schedule, wallTime } from "./schedule";
 import { ChannelSettings, TargetPicker, defaults } from "./channels";

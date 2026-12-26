@@ -15,7 +15,8 @@ import {
   MessagesSquare,
 } from "lucide-react";
 import { toast } from "sonner";
-import { call, useApp } from "./store";
+import { call } from "@/state/mutations";
+import { useApp } from "@/state/store";
 import { Choice } from "@/ui/choices";
 import { Button } from "@/ui/button";
 import { MarkdownInput, Markdown } from "./markdown";

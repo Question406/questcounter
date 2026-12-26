@@ -23,8 +23,10 @@ import {
 import { Dialog, DialogContent, DialogTitle } from "@/ui/dialog";
 import { t, historyNote } from "@/locales/strings";
 import { Undo2 } from "lucide-react";
-import { undo, useUndo, go, useApp } from "./store";
-import { capture, commands, startReminder } from "./launcher";
+import { undo, useUndo } from "@/state/mutations";
+import { go } from "@/state/navigation";
+import { useApp } from "@/state/store";
+import { capture, commands, startReminder } from "@/state/launcher";
 import "./commands.css";
 
 type Hit = {

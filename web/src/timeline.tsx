@@ -11,7 +11,8 @@ import {
   SlidersHorizontal,
   ArrowDownUp,
 } from "lucide-react";
-import { type Board, type Status, go } from "./store";
+import { type Board, type Status } from "@/state/model";
+import { go } from "@/state/navigation";
 import { dueDate, historyNote, t, useLocale } from "@/locales/strings";
 import { Choice } from "@/ui/choices";
 import { ListSearch, ResearchPage, useResearch, zoneQuery } from "./researchUI";

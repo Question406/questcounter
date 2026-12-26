@@ -9,14 +9,10 @@ import {
   ListTodo,
   CalendarRange,
 } from "lucide-react";
-import {
-  useApp,
-  localDate,
-  go,
-  type Status,
-  type AgendaTask,
-  type Review,
-} from "./store";
+import { useApp } from "@/state/store";
+import { localDate } from "@/lib/dates";
+import { go } from "@/state/navigation";
+import { type Status, type AgendaTask, type Review } from "@/state/model";
 import { t, dueDate } from "@/locales/strings";
 import { plus } from "@/ui/calendar";
 import { Input } from "@/ui/input";

@@ -2,7 +2,9 @@ import { useDraft } from "./drafts";
 import { useState } from "react";
 import { Bell, Folder, Plus, X, CornerDownLeft } from "lucide-react";
 import { toast } from "sonner";
-import { useApp, go, localDate } from "./store";
+import { useApp } from "@/state/store";
+import { go } from "@/state/navigation";
+import { localDate } from "@/lib/dates";
 import { Modal, Actions, ignore } from "./forms";
 import { Button } from "@/ui/button";
 import { Choice, Toggle } from "@/ui/choices";
@@ -11,7 +13,7 @@ import { DateField, plus } from "@/ui/calendar";
 import { t } from "@/locales/strings";
 import { parseCapture } from "./capture";
 import { useCreate } from "./editor";
-import { capture } from "./launcher";
+import { capture } from "@/state/launcher";
 import "./quickAdd.css";
 
 export default function QuickAdd({

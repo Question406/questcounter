@@ -14,7 +14,8 @@ import {
 } from "lucide-react";
 import { ResearchPage, useResearch, zoneQuery, ListSearch } from "./researchUI";
 import { t, dueDate, stamp } from "@/locales/strings";
-import { go, localDate } from "./store";
+import { go } from "@/state/navigation";
+import { localDate } from "@/lib/dates";
 import { Choice } from "@/ui/choices";
 import { Button } from "@/ui/button";
 import "./health.css";
@@ -151,10 +152,7 @@ export default function HealthPage() {
                 </button>
               ))}
               {p.waiting.map((x) => (
-                <button
-                  key={x.ruleId}
-                  onClick={() => go(p.projectId, x.id)}
-                >
+                <button key={x.ruleId} onClick={() => go(p.projectId, x.id)}>
                   <MessagesSquare />
                   <span>
                     {x.person} · {x.subject}

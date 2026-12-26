@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Actions, Field, ignore, Modal } from "./forms";
-import { type Task, call } from "./store";
+import { type Task } from "@/state/model";
+import { call } from "@/state/mutations";
 import { t } from "@/locales/strings";
 import { Input } from "@/ui/input";
 import { Textarea } from "@/ui/textarea";

@@ -41,12 +41,11 @@ import {
   type Task,
   type Move,
   type Status,
-  call,
-  useApp,
-  useDefaultAssignee,
-  go,
   allTasks,
-} from "./store";
+} from "@/state/model";
+import { call } from "@/state/mutations";
+import { useApp, useDefaultAssignee } from "@/state/store";
+import { go } from "@/state/navigation";
 import {
   t,
   stamp,

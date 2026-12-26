@@ -6,7 +6,10 @@ import { Button } from "@/ui/button";
 import { Input } from "@/ui/input";
 import { Field, ignore, Modal } from "./forms";
 import { t, dueDate } from "@/locales/strings";
-import { type Task, type Board, call, useApp, allTasks, go } from "./store";
+import { type Task, type Board, allTasks } from "@/state/model";
+import { call } from "@/state/mutations";
+import { useApp } from "@/state/store";
+import { go } from "@/state/navigation";
 const Handoff = lazy(() => import("./handoff"));
 const RuleForm = lazy(() =>
   import("./reminders").then((m) => ({ default: m.RuleForm })),

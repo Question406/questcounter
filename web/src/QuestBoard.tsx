@@ -37,18 +37,15 @@ import { Button } from "@/ui/button";
 import { Badge } from "@/ui/badge";
 import {
   allTasks,
-  blank,
   type Board,
   type Columns,
-  go,
   type Move,
-  prefer,
-  set,
   type Status,
   statuses,
   type Task,
-  useApp,
-} from "./store";
+} from "@/state/model";
+import { blank, prefer, set, useApp } from "@/state/store";
+import { go } from "@/state/navigation";
 import { Cancelled } from "./taskTools";
 import { ListChecks } from "lucide-react";
 import { t, categoryLabel, dueDate } from "@/locales/strings";
