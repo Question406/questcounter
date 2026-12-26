@@ -328,7 +328,7 @@ done
 
 ## SQLite backup and recovery
 
-Version 1.5.0 upgrades SQLite through schema version 14 in a single transaction on first service start. Take a consistent backup and keep the previous executable before upgrading. Rehearse on an isolated copy with the scheduler paused. Verify counts, claims, links, evidence and next runs. To roll back, stop the new service and restore the matching pre-upgrade database with its previous executable. Reconcile any writes accepted after the upgrade first.
+Version 1.5.1 uses the same SQLite schema as 1.5.0. On first start with an earlier database, the server upgrades it through schema version 14 in a single transaction. Take a consistent backup and keep the previous executable before upgrading. Rehearse on an isolated copy with the scheduler paused. Verify counts, claims, links, evidence and next runs. To roll back, stop the new service and restore the matching pre-upgrade database with its previous executable. Reconcile any writes accepted after the upgrade first.
 
 Run `backup` on the database host. The command reads local files even when `TRACKER_URL` points elsewhere. It uses SQLite `VACUUM INTO` to include committed WAL data. Backup and restore check integrity and foreign keys and refuse to overwrite an existing destination. The target filesystem must support hard links within the same directory.
 

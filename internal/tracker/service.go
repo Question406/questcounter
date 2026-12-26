@@ -8,7 +8,7 @@ import (
 )
 
 const Product = "QuestCounter"
-const Release = "1.5.0"
+const Release = "1.5.1"
 
 // Config holds server policy shared by all clients.
 type Config struct {
