@@ -1,0 +1,40 @@
+package main
+
+import "testing"
+
+func TestTimelineSources(t *testing.T) {
+	db := fresh(t)
+	cmd(t, db, "create_project", args{Name: "Control"})
+	cmd(t, db, "create_tasks", args{ProjectID: 1, Tasks: []taskInput{{Title: "M1 · Pilot"}}})
+	token := cmd(t, db, "claim_task", args{TaskID: 1, ExpectedVersion: i(1), Assignee: str("A")}).str("claimToken")
+	cmd(t, db, "complete_task", args{TaskID: 1, ClaimToken: token, Summary: "Verified", VerificationResults: []verification{{Name: "Check", Result: "PASSED"}}})
+	for _, name := range []string{"Published", "Unreviewed"} {
+		cmd(t, db, "submit_knowledge_draft", args{ProjectID: 1, Kind: "DECISION", Title: name, Content: "Choice"})
+	}
+	cmd(t, db, "review_knowledge", args{ProjectID: 1, KnowledgeID: 1, ExpectedRevision: 1, Status: "ACTIVE"})
+	cmd(t, db, "save_experiment", args{ProjectID: 1, Title: "Benchmark", Experiment: &experimentInput{Day: "2027-01-09", Hypothesis: "Less time", Results: "20ms"}})
+	_, err := transaction(db, func(q query) any {
+		loc := viewerZone("America/Los_Angeles")
+		want(t, localDay("2027-01-09T03:00:00Z", loc), "2027-01-08")
+		events := q.timeline(1, loc)
+		want(t, len(events), 5)
+		done := 0
+		for _, r := range events {
+			if r.str("toStatus") == "DONE" {
+				done++
+				want(t, r.str("kind"), "milestone")
+				want(t, r.str("detail"), "Verified")
+			}
+			if r.str("kind") == "decision" {
+				want(t, r.str("title"), "Published")
+			}
+			if r.str("kind") == "experiment" {
+				want(t, r.str("day"), "2027-01-09")
+			}
+		}
+		want(t, done, 1)
+		return nil
+	})
+	must(t, err)
+	count(t, db, "SELECT count(*) FROM project_knowledge WHERE published_at IS NOT NULL", 1)
+}

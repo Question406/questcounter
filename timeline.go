@@ -1,0 +1,93 @@
+package main
+
+import (
+	"cmp"
+	"regexp"
+	"slices"
+	"time"
+)
+
+func installPublicationDates(q query) {
+	// Existing notes have no publication timestamp. Preserve the known creation date.
+	q.exec("ALTER TABLE project_knowledge ADD COLUMN published_at TEXT")
+}
+
+func viewerZone(zone string) *time.Location {
+	if zone == "" {
+		return time.UTC
+	}
+	loc, err := time.LoadLocation(zone)
+	require(err == nil && zone != "Local", 422, "timezone")
+	return loc
+}
+
+func localDay(raw string, loc *time.Location) string {
+	ts, err := time.Parse(time.RFC3339Nano, raw)
+	if err == nil {
+		return ts.In(loc).Format(time.DateOnly)
+	}
+	// Imported date-only values are civil dates.
+	if len(raw) >= 10 {
+		if _, e := time.Parse(time.DateOnly, raw[:10]); e == nil {
+			return raw[:10]
+		}
+	}
+	return ""
+}
+
+var milestone = regexp.MustCompile(`(?i)^\s*M[0-9]+(?:\b|[·：])`)
+
+// A single source model for project history and review windows. The date of
+// a reported observation is independent of when its description was edited.
+func (q query) timeline(pid int64, loc *time.Location) []row {
+	events := []row{}
+	add := func(r row, kind string) {
+		if r.str("day") == "" {
+			r["day"] = localDay(r.str("at"), loc)
+		}
+		r["kind"] = kind
+		events = append(events, r)
+	}
+	for _, r := range q.rows(`SELECT t.id,t.project_id,t.title,t.due,t.cancelled,l.created_at AS at,l.from_status,l.to_status,l.note AS detail
+ FROM task_log l JOIN task t ON l.task_id=t.id WHERE t.project_id=?
+ AND (l.to_status<>'DONE' OR NOT EXISTS (SELECT 1 FROM task_completion_evidence e WHERE e.task_id=t.id AND e.stage='completion'))
+ AND (coalesce(l.from_status,'')<>l.to_status OR l.note IN ('restore_task','cancel_task','save_followup','resolve_followup')) ORDER BY l.id DESC`, pid) {
+		kind := "task"
+		if milestone.MatchString(r.str("title")) {
+			kind = "milestone"
+		}
+		add(r, kind)
+	}
+	for _, r := range q.rows(`SELECT t.id,t.project_id,t.title,t.cancelled,t.due,e.stage,e.summary AS detail,e.completed_at AS at,e.commit_ref
+ FROM task_completion_evidence e JOIN task t ON e.task_id=t.id WHERE t.project_id=? ORDER BY e.id DESC`, pid) {
+		kind := "evidence"
+		if r.str("stage") == "completion" {
+			r["toStatus"] = "DONE"
+			kind = "task"
+		}
+		if milestone.MatchString(r.str("title")) {
+			kind = "milestone"
+		}
+		add(r, kind)
+	}
+	for _, r := range q.rows(`SELECT id,project_id,title,kind,progress_date AS day,coalesce(published_at,created_at) AS at,
+ substr(content,1,1000) AS detail FROM project_knowledge WHERE project_id=? AND status='ACTIVE' AND
+ (kind='DECISION' OR (kind='CONVENTION' AND progress_date<>'')) ORDER BY id DESC`, pid) {
+		if r.str("kind") == "DECISION" {
+			add(r, "decision")
+		} else {
+			add(r, "progress")
+		}
+	}
+	for _, r := range q.rows(`SELECT id,project_id,title,day,updated_at AS at,hypothesis,results,conclusion,next_step,gpu_hours,wandb
+ FROM experiment WHERE project_id=? AND archived=0 ORDER BY id DESC`, pid) {
+		add(r, "experiment")
+	}
+	slices.SortStableFunc(events, func(a, b row) int {
+		if n := cmp.Compare(b.str("day"), a.str("day")); n != 0 {
+			return n
+		}
+		return cmp.Compare(b.str("at"), a.str("at"))
+	})
+	return events
+}

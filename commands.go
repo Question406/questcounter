@@ -243,6 +243,7 @@ func (q query) execute(op string, a args, localHooks bool) row {
 		version(&a.ExpectedRevision, k.num("revision"))
 		require(a.Status == "ACTIVE" && k["status"] == "DRAFT" || a.Status == "DEPRECATED" && k["status"] != "DEPRECATED", 422, "transition")
 		if a.Status == "ACTIVE" {
+			q.exec("UPDATE project_knowledge SET published_at=? WHERE id=?", now(), a.KnowledgeID)
 			require(!originalTemplate(k.str("content"), a.defaultAssignee), 422, "emptyTemplate")
 			if k["supersedes"] != nil {
 				res, err := q.Exec("UPDATE project_knowledge SET status='DEPRECATED',revision=revision+1 WHERE id=? AND project_id=? AND status='ACTIVE'", k["supersedes"], pid)
