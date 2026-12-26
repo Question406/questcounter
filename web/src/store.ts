@@ -212,11 +212,19 @@ type Prefs = {
   width?: number;
   dark: boolean;
 };
-type Route = { pid: number; tid: number; view: string };
+type Route = { pid: number; tid: number; view: string; planDay: string };
 export const blank = { search: "", status: "", category: "", owner: "" };
 function route(): Route {
   const q = new URLSearchParams(location.search);
+  const raw = q.get("day") || "";
+  const date = new Date(raw + "T12:00Z");
   return {
+    planDay:
+      Number.isFinite(+date) &&
+      date.getUTCFullYear() > 0 &&
+      date.toISOString().slice(0, 10) === raw
+        ? raw
+        : "",
     pid: Number(q.get("project")),
     tid: Number(q.get("task") || q.get("taskId")),
     view:
@@ -282,6 +290,14 @@ export function prefer(p: Partial<Prefs>) {
 window.addEventListener("storage", (event) => {
   if (event.key === "layout") set({ prefs: readLayout() });
 });
+// Browsing dates should not refetch an unchanged cross-project snapshot.
+export function setPlanningDay(planDay: string) {
+  const url = new URL(location.href);
+  if (planDay) url.searchParams.set("day", planDay);
+  else url.searchParams.delete("day");
+  history.replaceState(null, "", url);
+  set({ planDay });
+}
 export function go(
   pid = 0,
   tid = 0,
@@ -300,6 +316,11 @@ export function go(
       q.set("from", get().view);
   }
   if (view !== "board") q.set("view", view === "notes" ? "knowledge" : view);
+  if (
+    get().planDay &&
+    (q.get("from") === "today" || (replace && view === "today"))
+  )
+    q.set("day", get().planDay);
   history[replace ? "replaceState" : "pushState"](
     null,
     "",

@@ -20,7 +20,7 @@ export default function QuickAdd({
   seed: string;
   createProject: () => void;
 }) {
-  const { pid, view, data, pending } = useApp();
+  const { pid, view, planDay, data, pending } = useApp();
   const projects = data!.projects.filter((p) => p.status === "ACTIVE");
   const [raw, write] = useState(seed);
   const [now, reset] = useState(() => new Date());
@@ -42,7 +42,8 @@ export default function QuickAdd({
       (projects.length === 1 ? projects[0].id : 0));
   const active = projects.some((p) => p.id === owner);
   const title = edited ?? parsed.title;
-  const day = date ?? (parsed.day || (view === "today" ? today : ""));
+  const day =
+    date ?? (parsed.day || (view === "today" ? planDay || today : ""));
   const notify = alarm ?? !!parsed.time;
   const at = time ?? (parsed.time || "09:00");
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;

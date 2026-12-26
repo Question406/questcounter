@@ -1421,6 +1421,29 @@ test.describe("Personal workspace", () => {
     expect(
       JSON.parse(cli("get", "/api/projects/" + projectId + "/tasks/" + id)).due,
     ).toBe("2099-04-06");
+    await button(page, "Next day").click();
+    const next = new URL(page.url()).searchParams.get("day")!;
+    expect(next).toBe(
+      JSON.parse(cli("get", "/api/projects/" + projectId + "/tasks/" + id))
+        .planDate,
+    );
+    await row("Review field").locator(".dayGrip + .openDaily").click();
+    await expect(page.locator(".followMini")).toContainText("Interview memo");
+    await button(page, "Close").click();
+    await expect(
+      row("Review field").getByRole("button", { name: "Pin to top" }),
+    ).toBeVisible();
+    expect(new URL(page.url()).searchParams.get("day")).toBe(next);
+    await button(page, "Quick add").click();
+    const dateLabel = await button(page, "Plan date").textContent();
+    expect(dateLabel).toContain(
+      new Date(next + "T12:00").toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      }),
+    );
+    await button(page, "Cancel").click();
     await button(page, "Waiting for feedback").click();
     await expect(row("Interview memo")).toBeVisible();
     await button(page, "Edit follow-up").click();

@@ -28,7 +28,14 @@ import {
   DropdownMenuTrigger,
 } from "./ui/dropdown-menu";
 import { Button } from "./ui/button";
-import { type AgendaTask, type Followup, go, localDate, useApp } from "./store";
+import {
+  type AgendaTask,
+  type Followup,
+  go,
+  localDate,
+  useApp,
+  setPlanningDay,
+} from "./store";
 import { t, dueDate, stamp, useLocale, type MessageKey } from "./strings";
 import { plus } from "./ui/calendar";
 import { plan, ActionIcon, FollowActions } from "./taskPlan";
@@ -260,8 +267,7 @@ export default function Daily({ waiting }: { waiting: boolean }) {
     return () => clearInterval(id);
   }, []);
   const today = localDate(new Date(now)).slice(0, 10);
-  const [selected, select] = useState("");
-  const day = selected || today;
+  const day = useApp((s) => s.planDay) || today;
   const [filter, setFilter] = useState("");
   const open = (data.agenda ?? []).filter((x) => x.status !== "DONE");
   const byProject = (id: number) =>
@@ -314,7 +320,8 @@ export default function Daily({ waiting }: { waiting: boolean }) {
     ));
   }
   function change(v: string) {
-    select(v === today ? "" : v);
+    if (!v) return;
+    setPlanningDay(v === today ? "" : v);
     choose(false);
     setFilter("");
   }
