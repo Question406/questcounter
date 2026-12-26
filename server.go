@@ -25,6 +25,7 @@ var assets embed.FS
 
 type server struct {
 	defaultAssignee    string
+	sharedDetailsOwner string
 	db                 *sql.DB
 	token, session     string
 	localHooks, paused bool
@@ -172,6 +173,7 @@ func (s *server) handler() http.Handler {
 			return
 		}
 		a.defaultAssignee = s.defaultAssignee
+		a.sharedDetailsOwner = s.sharedDetailsOwner
 		result, e := transaction(s.db, func(q query) any { return q.command(r.PathValue("op"), a, s.localHooks) })
 		if e != nil {
 			failure(w, e)
@@ -197,6 +199,12 @@ func number(raw string) int64 {
 	require(e == nil && v > 0, 400, "id")
 	return v
 }
+func (s *server) taskDetail(q query, project row, id int64) row {
+	t := q.detail(project.num("id"), id)
+	t["sharedDetails"] = project["status"] == "ACTIVE" && sharesTaskDetails(t, s.sharedDetailsOwner)
+	return t
+}
+
 func (s *server) read(q query, r *http.Request) any {
 	opts := r.URL.Query()
 	path := strings.TrimSuffix(r.URL.Path, "/")
@@ -216,12 +224,13 @@ func (s *server) read(q query, r *http.Request) any {
 		}
 		if opts.Get("project") != "" {
 			pid := number(opts.Get("project"))
-			out["board"] = q.board(pid)
+			board := q.board(pid)
+			out["board"] = board
 			out["notes"] = q.rows("SELECT * FROM project_knowledge WHERE project_id=? ORDER BY id DESC", pid)
 			out["reminders"] = q.reminders(pid)
 			out["notifications"] = q.channels(s.localHooks)
 			if raw := opts.Get("task"); raw != "" {
-				out["detail"] = q.detail(pid, number(raw))
+				out["detail"] = s.taskDetail(q, board, number(raw))
 			}
 		}
 		return out
@@ -229,7 +238,7 @@ func (s *server) read(q query, r *http.Request) any {
 	parts := strings.Split(strings.TrimPrefix(path, "/api/projects/"), "/")
 	require(len(parts) >= 2 && strings.HasPrefix(path, "/api/projects/"), 404, "not_found")
 	pid := number(parts[0])
-	q.project(pid)
+	project := q.project(pid)
 	switch parts[1] {
 	case "board":
 		return q.board(pid)
@@ -263,7 +272,7 @@ func (s *server) read(q query, r *http.Request) any {
 		return q.rows("SELECT *,substr(content,1,200) AS summary FROM project_knowledge WHERE project_id=? AND status=? AND instr(lower(title||content),lower(?))>0 ORDER BY id DESC LIMIT ?", pid, status, opts.Get("query"), limit)
 	case "tasks":
 		require(len(parts) >= 3, 404, "not_found")
-		t := q.detail(pid, number(parts[2]))
+		t := s.taskDetail(q, project, number(parts[2]))
 		if len(parts) == 4 && parts[3] == "history" {
 			return t["history"]
 		}

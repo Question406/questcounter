@@ -20,6 +20,7 @@ type verification struct{ Name, Result, Detail string }
 type args struct {
 	// Server policy is not part of the client request or creation receipt.
 	defaultAssignee                                                                string
+	sharedDetailsOwner                                                             string
 	FutureOnly                                                                     bool
 	ProgressDate                                                                   string
 	Supersedes                                                                     *int64
@@ -105,6 +106,14 @@ func hash(token string) string  { return fmt.Sprintf("%x", sha256.Sum256([]byte(
 func (q query) audit(id int64, from, to, note string) {
 	q.exec("INSERT INTO task_log(task_id,from_status,to_status,note,created_at) VALUES(?,?,?,?,?)", id, from, to, note, now())
 }
+
+// A personal board can let its clients maintain a named owner's task details.
+// The name scopes the records, not the client. It never grants a claim.
+func sharesTaskDetails(t row, owner string) bool {
+	return owner != "" && t.str("assignee") == owner && t.num("cancelled") == 0 &&
+		(t["status"] == "IN_PROGRESS" || t["status"] == "BLOCKED")
+}
+
 func (q query) execute(op string, a args, localHooks bool) row {
 	_, ok := operations[op]
 	require(ok, 404, "tool")
@@ -254,9 +263,12 @@ func (q query) execute(op string, a args, localHooks bool) row {
 	}
 	if op == "update_task_details" || op == "set_task_dependencies" {
 		oldDue := t.str("due")
-		if t["status"] == "IN_PROGRESS" {
+		claimed := a.ClaimToken != "" && t.str("claimHash") == hash(a.ClaimToken)
+		// The holder of a blocked task keeps the full editor.
+		limited := t["status"] == "BLOCKED" && a.sharedDetailsOwner != "" && !claimed
+		if t["status"] == "IN_PROGRESS" || limited {
 			require(op == "update_task_details" && a.Title == "" && a.Assignee == nil && a.Category == nil && a.PrerequisiteTaskIDs == nil, 409, "locked")
-			require(t.str("claimHash") == hash(a.ClaimToken), 403, "claim")
+			require(claimed || sharesTaskDetails(t, a.sharedDetailsOwner), 403, "claim")
 		} else {
 			require(t["status"] == "TODO" || t["status"] == "BLOCKED", 409, "locked")
 		}

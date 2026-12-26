@@ -197,8 +197,13 @@ func run(a []string) error {
 		return err
 	}
 	assignee := strings.TrimSpace(os.Getenv("TRACKER_DEFAULT_ASSIGNEE"))
-	if cmd == "serve" && (len([]rune(assignee)) > 60 || strings.ContainsAny(assignee, "\r\n")) {
-		return errors.New("TRACKER_DEFAULT_ASSIGNEE must be a single line of up to 60 characters")
+	sharedOwner := strings.TrimSpace(os.Getenv("TRACKER_SHARED_DETAILS_OWNER"))
+	if cmd == "serve" {
+		for key, name := range map[string]string{"TRACKER_DEFAULT_ASSIGNEE": assignee, "TRACKER_SHARED_DETAILS_OWNER": sharedOwner} {
+			if len([]rune(name)) > 60 || strings.ContainsAny(name, "\r\n") {
+				return fmt.Errorf("%s must be a single line of up to 60 characters", key)
+			}
+		}
 	}
 	if cmd == "serve" || cmd == "import" {
 		lock, err := os.OpenFile(filepath.Join(dir, "server.lock"), os.O_CREATE|os.O_RDWR, 0600)
@@ -275,7 +280,10 @@ func run(a []string) error {
 			conn.Close()
 		}
 	}()
-	s := &server{db: db, token: token, localHooks: *local, paused: *paused, defaultAssignee: assignee}
+	s := &server{
+		db: db, token: token, localHooks: *local, paused: *paused,
+		defaultAssignee: assignee, sharedDetailsOwner: sharedOwner,
+	}
 	srv := http.Server{Handler: s.handler(), ReadHeaderTimeout: 5 * time.Second, BaseContext: func(net.Listener) context.Context { return ctx }}
 	pidFile := filepath.Join(dir, "server.pid")
 	if err = os.WriteFile(pidFile, []byte(strconv.Itoa(os.Getpid())), 0600); err != nil {
