@@ -1,5 +1,5 @@
 import { statusIcons } from "@/ui/statusIcons";
-import { DesktopSettings } from "./desktop";
+import { Inbox } from "@/features/inbox/Inbox";
 import { undo, useUndo } from "@/state/mutations";
 import { Undo2 } from "lucide-react";
 import { type Group } from "./agenda";
@@ -17,7 +17,6 @@ import {
   Library,
   CalendarCheck2,
   MessagesSquare,
-  ArrowRight,
   Bell,
   BookOpen,
   Check,
@@ -67,13 +66,17 @@ const Agenda = lazy(() =>
   import("./agenda").then((m) => ({ default: m.Agenda })),
 );
 const QuestBoard = lazy(() =>
-  import("@/features/board/QuestBoard").then((m) => ({ default: m.QuestBoard })),
+  import("@/features/board/QuestBoard").then((m) => ({
+    default: m.QuestBoard,
+  })),
 );
 const Notes = lazy(() =>
   import("@/features/projects/Notes").then((m) => ({ default: m.Notes })),
 );
 const Reminders = lazy(() =>
-  import("@/features/reminders/Reminders").then((m) => ({ default: m.Reminders })),
+  import("@/features/reminders/Reminders").then((m) => ({
+    default: m.Reminders,
+  })),
 );
 import { QuestDetail } from "@/features/tasks/QuestDetail";
 import { TaskForm } from "@/features/tasks/TaskForm";
@@ -86,7 +89,6 @@ import {
   errorText,
   language,
   locales,
-  stamp,
   useLocale,
 } from "@/locales/strings";
 import {
@@ -268,8 +270,6 @@ function Header({
   collapse: () => void;
 }) {
   const { data, pid } = useApp();
-  const [inbox, setInbox] = useState(false),
-    [history, showHistory] = useState(false);
   const p = data?.projects.find((p) => p.id === pid);
   return (
     <header className="row">
@@ -335,114 +335,9 @@ function Header({
           <Plus />
           <span>{t("quickAdd")}</span>
         </Button>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          className="relative"
-          aria-label={t("inbox")}
-          onClick={() => {
-            showHistory(false);
-            setInbox(true);
-          }}
-        >
-          <Bell />
-          {!!data?.inbox.length && <span className="dot" />}
-        </Button>
+        <Inbox />
         <Appearance />
       </div>
-      <Sheet open={inbox} onOpenChange={setInbox}>
-        <SheetContent aria-describedby={undefined} className="details">
-          <SheetTitle>{t("inbox")}</SheetTitle>
-          <DesktopSettings />
-          <div className="row wrap">
-            <Button
-              size="sm"
-              variant={history ? "outline" : "default"}
-              onClick={() => showHistory(false)}
-            >
-              {t("unread")} · {data?.inbox.length}
-            </Button>
-            <Button
-              size="sm"
-              variant={!history ? "outline" : "default"}
-              onClick={() => showHistory(true)}
-            >
-              {t("readHistory")}
-            </Button>
-            {!history && !!data?.inbox.length && (
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() =>
-                  void call("read_all", {
-                    deliveryIds: data.inbox.map((i) => i.id),
-                  }).catch(ignore)
-                }
-              >
-                {t("readAll")}
-              </Button>
-            )}
-          </div>
-          {!data?.[history ? "seen" : "inbox"]?.length && (
-            <p className="muted">{t("none")}</p>
-          )}
-          {data?.[history ? "seen" : "inbox"].map((d) => (
-            <div className="record" key={d.id}>
-              <small>
-                {stamp(d.due)} ·{" "}
-                {data.projects.find((p) => p.id === d.projectId)?.name}
-              </small>
-              <h3>{d.title}</h3>
-              <div className="row wrap">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    setInbox(false);
-                    go(
-                      d.projectId,
-                      d.taskId || 0,
-                      d.taskId ? "board" : "reminders",
-                      false,
-                      d.taskId ? 0 : d.ruleId,
-                    );
-                  }}
-                >
-                  {t(d.taskId ? "viewTask" : "reminders")}
-                  <ArrowRight />
-                </Button>
-                {!history && (
-                  <>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() =>
-                        void call("snooze", {
-                          deliveryId: d.id,
-                          minutes: 15,
-                        }).catch(ignore)
-                      }
-                    >
-                      {t("snooze")}
-                    </Button>
-                    <Button
-                      size="sm"
-                      onClick={() =>
-                        void call("read_delivery", {
-                          projectId: d.projectId,
-                          deliveryId: d.id,
-                        }).catch(ignore)
-                      }
-                    >
-                      {t("read")}
-                    </Button>
-                  </>
-                )}
-              </div>
-            </div>
-          ))}
-        </SheetContent>
-      </Sheet>
     </header>
   );
 }
@@ -509,7 +404,9 @@ function Overview({
           <div className="metrics">
             {(["active", ...statuses] as const).map((s) => {
               const Icon =
-                s === "active" ? Folder : statusIcons[s as keyof typeof statusIcons];
+                s === "active"
+                  ? Folder
+                  : statusIcons[s as keyof typeof statusIcons];
               return (
                 <button
                   key={s}
