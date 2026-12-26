@@ -18,13 +18,14 @@ type taskInput struct {
 }
 type verification struct{ Name, Result, Detail string }
 type args struct {
-	PlanDate string `json:",omitempty"`
-	Pinned   *bool  `json:",omitempty"`
-	ItemID   int64  `json:",omitempty"`
-	Checked  *bool  `json:",omitempty"`
-	Person   string `json:",omitempty"`
-	FirstAt  string `json:",omitempty"`
-	Timezone string `json:",omitempty"`
+	ResourceID int64  `json:",omitempty"`
+	PlanDate   string `json:",omitempty"`
+	Pinned     *bool  `json:",omitempty"`
+	ItemID     int64  `json:",omitempty"`
+	Checked    *bool  `json:",omitempty"`
+	Person     string `json:",omitempty"`
+	FirstAt    string `json:",omitempty"`
+	Timezone   string `json:",omitempty"`
 	// Server policy is not part of the client request or creation receipt.
 	defaultAssignee                                                                string
 	sharedDetailsOwner                                                             string
@@ -55,6 +56,8 @@ type args struct {
 }
 
 var operations = map[string]string{
+	"save_resource":          "projectId, name, kind (github, overleaf, drive, paper, directory, link), url, pinned?, resourceId + expectedVersion for edits, requestId? for creation",
+	"delete_resource":        "projectId, resourceId, expectedVersion",
 	"create_project":         "name, description?",
 	"update_project":         "projectId, version, name, description",
 	"create_tasks":           "projectId, tasks: [{title, description?, category?, due?, assignee?, dependsOnIndexes?: [1-based], dependsOnTaskIds?: [id]}]",
@@ -184,6 +187,8 @@ func (q query) execute(op string, a args, localHooks bool) row {
 		a.Version = a.ExpectedVersion
 	}
 	switch op {
+	case "save_resource", "delete_resource":
+		return q.resource(pid, op, a)
 	case "quick_add":
 		return q.quickAdd(pid, a)
 	case "create_tasks":
