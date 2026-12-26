@@ -18,6 +18,7 @@ export function useResearch<T>(path: string) {
   const [read, set] = useState<{ path: string; value?: T; failed?: boolean }>();
   const [attempt, retry] = useState(0);
   useEffect(() => {
+    if (!path) return;
     const ctrl = new AbortController();
     fetch("/api/" + path, { signal: ctrl.signal })
       .then((res) => {

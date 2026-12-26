@@ -2028,3 +2028,40 @@ test.describe("Research workspace", () => {
     ).toBeTruthy();
   });
 });
+
+test.describe("Research workspace", () => {
+  test.use({
+    locale: "en-US",
+    colorScheme: "light",
+    viewport: { width: 1240, height: 810 },
+    timezoneId: "America/Los_Angeles",
+  });
+  test("a concurrent weekly edit retains both texts until the conflict is resolved", async ({
+    page,
+  }) => {
+    const projectId = call("create_project", { name: "Editorial review" }).id;
+    const path =
+      "/api/weekly?project=" + projectId + "&timezone=America%2FLos_Angeles";
+    const report = JSON.parse(cli("get", path));
+    const save = (content: string, expectedVersion: number) =>
+      call("save_weekly", {
+        projectId,
+        content,
+        progressDate: report.end,
+        expectedVersion,
+      });
+    save("First revision", 0);
+    await page.goto(url + "/?view=weekly&scope=" + projectId);
+    await button(page, "Edit draft").click();
+    const editor = page.getByLabel("Report text");
+    await editor.fill("Review my edits");
+    save("Remote update", 1);
+    await expect(page.getByRole("alert")).toContainText("Remote update");
+    await expect(editor).toHaveValue("Review my edits");
+    await expect(button(page, "Save draft")).toBeDisabled();
+    await button(page, "Keep draft on latest version").click();
+    await button(page, "Save draft").click();
+    await expect(page.locator(".weeklyText")).toContainText("Review my edits");
+    expect(JSON.parse(cli("get", path)).draft.version).toBe(3);
+  });
+});

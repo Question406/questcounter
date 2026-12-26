@@ -303,6 +303,19 @@ function Review({
   const archive = report.drafts.find((d) => d.id === saved);
   const historical = archive && archive.endDay !== report.end;
   const activeDraft = historical ? undefined : report.draft;
+  // Midnight may roll the live window forward while someone is typing.
+  // Resolve a conflict against the editor's original day, never today's draft.
+  const previous =
+    editor && editor.endDay !== report.end
+      ? report.drafts.find((x) => x.endDay === editor.endDay)
+      : undefined;
+  const prior = useResearch<Draft>(
+    previous
+      ? "weekly?draft=" + previous.id + (scope ? "&project=" + scope : "")
+      : "",
+  );
+  const editorDraft =
+    editor?.endDay === report.end ? report.draft : prior.value;
   const savedView = !!activeDraft && !generated;
   const body = savedView ? activeDraft.content : markdown(report, name);
   const controls = (
@@ -400,7 +413,7 @@ function Review({
       {editor && (
         <ReportEditor
           seed={editor}
-          latest={activeDraft}
+          latest={editorDraft}
           scope={scope}
           close={(id) => {
             edit(undefined);
