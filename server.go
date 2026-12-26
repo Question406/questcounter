@@ -214,6 +214,15 @@ func (s *server) read(q query, r *http.Request) any {
 		return row{"name": product, "version": release, "paused": s.paused}
 	case "/api/channels":
 		return q.channels(s.localHooks)
+	case "/api/weekly":
+		scope := int64(0)
+		if opts.Get("project") != "" {
+			scope = number(opts.Get("project"))
+		}
+		if opts.Get("draft") != "" {
+			return q.one("SELECT * FROM weekly_draft WHERE scope=? AND id=?", scope, number(opts.Get("draft")))
+		}
+		return q.weekly(scope, time.Now().In(viewerZone(opts.Get("timezone"))))
 	case "/api/project-health":
 		return q.projectHealth(time.Now().In(viewerZone(opts.Get("timezone"))))
 	case "/api/search":

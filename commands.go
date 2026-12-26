@@ -58,6 +58,7 @@ type args struct {
 }
 
 var operations = map[string]string{
+	"save_weekly":            "projectId? (omit for all), progressDate (end day), content, expectedVersion (0 for a new draft)",
 	"save_experiment":        "projectId, title, sourceTaskId?, experiment: {day, hypothesis, configuration?, baseline?, metrics?, criteria?, results?, gpu?, gpuHours?, wandb?, conclusion?, nextStep?}, experimentId + expectedVersion for edits, requestId? for creation",
 	"archive_experiment":     "projectId, experimentId, expectedVersion, archived",
 	"save_resource":          "projectId, name, kind (github, overleaf, drive, paper, directory, link), url, pinned?, resourceId + expectedVersion for edits, requestId? for creation",
@@ -138,6 +139,8 @@ func (q query) execute(op string, a args, localHooks bool) row {
 	_, ok := operations[op]
 	require(ok, 404, "tool")
 	switch op {
+	case "save_weekly":
+		return q.saveWeekly(a)
 	case "project_state":
 		return q.projectState(a)
 	case "save_channel":
