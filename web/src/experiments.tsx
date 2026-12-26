@@ -18,11 +18,11 @@ import {
 } from "lucide-react";
 import { allTasks, call, go, localDate, type Board } from "./store";
 import { Actions, Field, ignore, Modal } from "./forms";
-import { Merge, same, useCreate, Links } from "./editor";
+import { Merge, same, useCreate } from "./editor";
 import { Button } from "./ui/button";
 import { Choice } from "./ui/choices";
 import { Input } from "./ui/input";
-import { Textarea } from "./ui/textarea";
+import { MarkdownInput, Markdown } from "./markdown";
 import { DateField } from "./ui/calendar";
 import { DropdownMenuItem } from "./ui/dropdown-menu";
 import { t, dueDate, stamp, type MessageKey } from "./strings";
@@ -147,7 +147,7 @@ function ExperimentEditor({
             placeholder={k === "wandb" ? "https://wandb.ai/…" : undefined}
           />
         ) : (
-          <Textarea {...props} />
+          <MarkdownInput {...props} />
         )}
       </Field>
     );
@@ -323,7 +323,7 @@ function Observation({ item: r }: { item: Experiment }) {
                   <ArrowUpRight />
                 </a>
               ) : (
-                <Links value={r[k]} />
+                <Markdown value={r[k]} />
               )}
             </dd>
           </div>

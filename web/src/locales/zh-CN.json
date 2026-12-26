@@ -606,5 +606,15 @@
   "desktopUnavailable": "请通过 HTTPS 或本机地址在支持通知的浏览器中打开。",
   "installApp": "安装 QuestCounter",
   "installHelp": "从浏览器菜单安装应用，或在手机上使用「分享 → 添加到主屏幕」。",
-  "appStandalone": "已在独立应用中打开"
+  "appStandalone": "已在独立应用中打开",
+  "mdPreview": "预览 Markdown",
+  "mdWrite": "编辑 Markdown",
+  "mdAttach": "添加附件",
+  "mdUpload": "正在上传附件…",
+  "mdCode": "代码块",
+  "mdMath": "数学公式",
+  "mdAlt": "图片",
+  "fileLimit": "请选择非空且不超过 10 MiB 的文件。",
+  "fileQuota": "看板附件已达 512 MiB 上限。",
+  "mdTooLong": "插入附件后将超过字数限制。"
 }

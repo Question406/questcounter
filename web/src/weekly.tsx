@@ -18,7 +18,7 @@ import { toast } from "sonner";
 import { call, useApp } from "./store";
 import { Choice } from "./ui/choices";
 import { Button } from "./ui/button";
-import { Textarea } from "./ui/textarea";
+import { MarkdownInput, Markdown } from "./markdown";
 import { DropdownMenuItem } from "./ui/dropdown-menu";
 import { Modal, Actions, ignore } from "./forms";
 import { dueDate, stamp, t } from "./strings";
@@ -247,7 +247,7 @@ function ReportEditor({
         }}
       >
         {cloud.banner}
-        <Textarea
+        <MarkdownInput
           autoFocus
           required
           aria-label={t("reportContent")}
@@ -414,7 +414,7 @@ function Review({
             )}
           </div>
           {savedView ? (
-            <pre className="weeklyText">{body}</pre>
+            <Markdown className="weeklyText" value={body} />
           ) : (
             <WeeklyBody data={report} />
           )}
@@ -462,7 +462,7 @@ function PriorDraft({
             </button>
             <ExportMenu content={value.content} end={value.endDay} />
           </div>
-          <pre className="weeklyText">{value.content}</pre>
+          <Markdown className="weeklyText" value={value.content} />
         </>
       )}
     </>

@@ -1,0 +1,130 @@
+.mdEdit,
+.markdown {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.mdEdit textarea[hidden] {
+  display: none !important;
+}
+.mdTools {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  margin-top: 3px;
+  color: var(--ui-muted);
+}
+.mdTools button {
+  display: grid;
+  place-items: center;
+  padding: 5px;
+  border-radius: 5px;
+  color: inherit;
+}
+.mdTools button:last-child {
+  margin-left: auto;
+}
+.mdTools button:hover,
+.mdEdit[data-preview="true"] .mdTools button {
+  color: var(--ui-on);
+  background: var(--ui-soft);
+}
+.mdTools button:disabled {
+  opacity: 0.4;
+}
+.mdTools svg {
+  width: 14px;
+  height: 14px;
+}
+.mdTools span {
+  font-size: 12px;
+  font-weight: 400;
+}
+.mdPreview {
+  max-height: 46vh;
+  overflow: auto;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--ui-soft);
+  min-height: 80px;
+  font-weight: 400;
+}
+.markdown {
+  white-space: normal;
+  line-height: 1.62;
+}
+.markdown :is(h1, h2, h3, h4, h5, h6) {
+  font-weight: 610;
+  font-size: 1.06em;
+  margin: 10px 0 5px;
+}
+.markdown h1 {
+  font-size: 1.22em;
+}
+.markdown p {
+  white-space: pre-wrap;
+  margin-block: 6px;
+}
+.markdown > :first-child {
+  margin-top: 0;
+}
+.markdown > :last-child {
+  margin-bottom: 0;
+}
+.markdown :is(ul, ol) {
+  padding-inline-start: 20px;
+  list-style: revert;
+}
+.markdown blockquote {
+  border-left: 2px solid var(--ui-on);
+  padding-left: 10px;
+  color: var(--ui-muted);
+}
+.markdown code {
+  font:
+    0.92em/1.6 ui-monospace,
+    monospace;
+  background: var(--ui-soft);
+  padding: 0.12em 0.3em;
+  border-radius: 4px;
+}
+.markdown pre,
+.labPage .markdown pre {
+  overflow: auto;
+  max-width: 100%;
+  padding: 10px 13px;
+  background: var(--ui-soft);
+  white-space: pre;
+  border-radius: 8px;
+  border: 1px solid var(--ui-line);
+  margin: 9px 0;
+}
+.markdown pre code {
+  padding: 0;
+}
+.markdown .katex-display,
+.markdown table {
+  overflow: auto;
+  display: block;
+}
+.markdown :is(td, th) {
+  border: 1px solid var(--ui-line);
+  padding: 4px 7px;
+}
+.markdown img {
+  display: block;
+  border: 1px solid var(--ui-line);
+  border-radius: 7px;
+  max-width: 100%;
+  max-height: 400px;
+  margin-block: 8px;
+  object-fit: contain;
+}
+.markdown a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  color: var(--ui-on);
+}
+.mdEdit:not(:focus-within):not(:hover):not([data-preview="true"]) .mdTools {
+  opacity: 0.72;
+}

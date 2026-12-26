@@ -606,5 +606,15 @@
   "desktopUnavailable": "Notifications require a supported browser on HTTPS or localhost.",
   "installApp": "Install QuestCounter",
   "installHelp": "Choose Install app in the browser menu, or Share → Add to Home Screen on mobile.",
-  "appStandalone": "Running as an app"
+  "appStandalone": "Running as an app",
+  "mdPreview": "Preview Markdown",
+  "mdWrite": "Write Markdown",
+  "mdAttach": "Attach files",
+  "mdUpload": "Uploading files…",
+  "mdCode": "Code block",
+  "mdMath": "Math formula",
+  "mdAlt": "Image",
+  "fileLimit": "Choose a non-empty file up to 10 MiB.",
+  "fileQuota": "This board has reached the 512 MiB attachment limit.",
+  "mdTooLong": "The attachment link would exceed the field limit."
 }

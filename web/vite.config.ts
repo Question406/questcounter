@@ -4,6 +4,8 @@ import tailwindcss from "@tailwindcss/vite";
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   build: {
+    // Serve all fonts from this origin under the board's default CSP.
+    assetsInlineLimit: 0,
     rolldownOptions: {
       output: {
         codeSplitting: {

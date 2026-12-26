@@ -13,7 +13,7 @@ import {
 import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
 import { Input } from "./ui/input";
-import { Textarea } from "./ui/textarea";
+import { MarkdownInput, Markdown } from "./markdown";
 import { Actions, Field, ignore, Modal } from "./forms";
 import {
   type Board,
@@ -26,7 +26,7 @@ import {
   localDate,
 } from "./store";
 import { t, stamp, dueDate } from "./strings";
-import { Links, Merge, Reference, same, useCreate } from "./editor";
+import { Merge, Reference, same, useCreate } from "./editor";
 
 export function Notes({ board }: { board: Board }) {
   const [editor, edit] = useState<{ note?: Note; correction?: Note }>();
@@ -95,16 +95,12 @@ export function Notes({ board }: { board: Board }) {
           {n.supersedes && (
             <details>
               <summary>{t("correctionOf", { id: n.supersedes })}</summary>
-              <pre>
-                <Links
-                  value={notes.find((i) => i.id === n.supersedes)?.content}
-                />
-              </pre>
+              <Markdown
+                value={notes.find((i) => i.id === n.supersedes)?.content}
+              />
             </details>
           )}
-          <pre>
-            <Links value={n.content} />
-          </pre>
+          <Markdown value={n.content} />
           {!!n.sourceTaskId && (
             <button
               className="link"
@@ -299,7 +295,7 @@ function NoteForm({
           />
         </div>
         <Field label="content">
-          <Textarea rows={8} required {...bind("content")} />
+          <MarkdownInput rows={8} required {...bind("content")} />
         </Field>
         <Choice
           name="source"

@@ -31,7 +31,7 @@ import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogTitle } from "./ui/dialog";
 import { Sheet, SheetContent, SheetTitle } from "./ui/sheet";
 import { Input } from "./ui/input";
-import { Textarea } from "./ui/textarea";
+import { MarkdownInput, Markdown } from "./markdown";
 import { Label } from "./ui/label";
 import { Badge } from "./ui/badge";
 import {
@@ -191,7 +191,7 @@ export function ProjectForm({
           />
         </Field>
         <Field label="goal">
-          <Textarea
+          <MarkdownInput
             rows={5}
             value={desc}
             onChange={(e) => setDesc(e.target.value)}
@@ -356,7 +356,7 @@ export function TaskForm({
         maxLength={300}
         {...field("title")}
       />
-      <Textarea
+      <MarkdownInput
         className="taskDescription"
         aria-label={t("description")}
         placeholder={t("description")}
@@ -654,7 +654,7 @@ export function MoveForm({
         )}
         {status === "BLOCKED" && (
           <Field label="reasonLabel">
-            <Textarea
+            <MarkdownInput
               placeholder={t("reason")}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
@@ -664,7 +664,7 @@ export function MoveForm({
         {proof && (
           <>
             <Field label="summary">
-              <Textarea
+              <MarkdownInput
                 value={summary}
                 onChange={(e) => setSummary(e.target.value)}
               />
@@ -821,9 +821,7 @@ export function QuestDetail({
                 </Button>
               )}
             </div>
-            <pre>
-              <Links value={task.description} />
-            </pre>
+            <Markdown value={task.description} />
             <div className="row wrap muted">
               <UserRound />
               {task.assignee || t("unassigned")}
@@ -933,9 +931,7 @@ export function QuestDetail({
             {detail.blocks.map((b) => (
               <article key={b.id}>
                 <small>{stamp(b.blockedAt)}</small>
-                <pre>
-                  <Links value={b.detail} />
-                </pre>
+                <Markdown value={b.detail} />
                 {b.reviewDate && (
                   <div>
                     {t("reviewDate")} · {dueDate(b.reviewDate)}
@@ -957,9 +953,7 @@ export function QuestDetail({
                 {t(e.stage === "implementation" ? "checkpoint" : "finish")} ·{" "}
                 {stamp(e.completedAt)}
               </small>
-              <pre>
-                <Links value={e.summary} />
-              </pre>
+              <Markdown value={e.summary} />
               {e.verificationResults.map((v, i) => (
                 <p key={i}>
                   {t(v.result)} · {v.name} {v.detail}

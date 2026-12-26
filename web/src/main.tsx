@@ -4,6 +4,7 @@ import { Undo2 } from "lucide-react";
 import { type Group } from "./agenda";
 import { checkClaim } from "./taskTools";
 import { Links } from "./editor";
+import { Markdown } from "./markdown";
 import { lazy, Suspense, useLayoutEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { toast, Toaster } from "sonner";
@@ -695,9 +696,15 @@ function Workspace({ board }: { board: Board }) {
         </div>
         {board.description && (
           <div className="desc row">
-            <pre className={expanded ? "" : "truncate"}>
-              <Links value={board.description} />
-            </pre>
+            {expanded ||
+            (board.description.length <= 48 &&
+              !board.description.includes("\n")) ? (
+              <Markdown value={board.description} />
+            ) : (
+              <pre className="truncate">
+                <Links value={board.description} />
+              </pre>
+            )}
             {(board.description.length > 48 ||
               board.description.includes("\n")) && (
               <button className="link" onClick={() => expand(!expanded)}>
