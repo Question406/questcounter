@@ -48,7 +48,7 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS, isKeyboardEvent } from "@dnd-kit/utilities";
 import { t } from "@/locales/strings";
-import { cn } from "../lib/utils";
+import { cn } from "@/lib/utils";
 import * as React from "react";
 import * as ReactDOM from "react-dom";
 

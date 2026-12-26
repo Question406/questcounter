@@ -7,6 +7,10 @@
     "paths": { "@/*": ["./src/*"] },
     "skipLibCheck": true,
     "strict": true,
+    "forceConsistentCasingInFileNames": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noUncheckedSideEffectImports": true,
     "noEmit": true,
     "jsx": "react-jsx",
     "types": ["vite/client", "node"]
