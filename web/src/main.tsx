@@ -5,6 +5,7 @@ import { lazy, Suspense, useLayoutEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { toast, Toaster } from "sonner";
 import {
+  History,
   Library,
   CalendarCheck2,
   MessagesSquare,
@@ -44,6 +45,7 @@ import { Sheet, SheetContent, SheetTitle } from "./ui/sheet";
 import { capture, commands, useLauncher } from "./launcher";
 const CommandMenu = lazy(() => import("./commands"));
 const QuickAdd = lazy(() => import("./quickAdd"));
+const Timeline = lazy(() => import("./timeline"));
 const Experiments = lazy(() => import("./experiments"));
 const Resources = lazy(() => import("./resources"));
 const Daily = lazy(() => import("./daily"));
@@ -666,6 +668,7 @@ function Workspace({ board }: { board: Board }) {
         <div className="tabs row">
           {Object.entries({
             board: Columns3,
+            timeline: History,
             notes: BookOpen,
             reminders: Bell,
             experiments: FlaskConical,
@@ -680,7 +683,12 @@ function Workspace({ board }: { board: Board }) {
               <Icon />
               {t(
                 key as
-                  "board" | "notes" | "reminders" | "resources" | "experiments",
+                  | "board"
+                  | "notes"
+                  | "reminders"
+                  | "resources"
+                  | "experiments"
+                  | "timeline",
               )}
               {key === "board" && (
                 <span className="count">{allTasks(board).length}</span>
@@ -696,6 +704,10 @@ function Workspace({ board }: { board: Board }) {
             create={() => show("task")}
             request={request}
           />
+        </Suspense>
+      ) : view === "timeline" ? (
+        <Suspense fallback={null}>
+          <Timeline board={board} />
         </Suspense>
       ) : view === "experiments" ? (
         <Suspense fallback={null}>

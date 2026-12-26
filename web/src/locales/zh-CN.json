@@ -499,5 +499,17 @@
   "expActive": "当前实验",
   "expVersion": "版本 {version}",
   "expHoursLabel": "{n} GPU 小时",
-  "expFilter": "实验状态"
+  "expFilter": "实验状态",
+  "timeline": "时间线",
+  "lineType": "事件类型",
+  "lineAll": "所有事件",
+  "lineMilestone": "里程碑",
+  "lineTask": "任务",
+  "lineEvidence": "阶段证据",
+  "lineExp": "实验",
+  "lineEmpty": "这里会按日期汇总任务、实验和已发布的记录。",
+  "lineOldest": "最早优先",
+  "lineNewest": "最新优先",
+  "lineOrder": "按日期排序",
+  "lineUndated": "日期待定"
 }

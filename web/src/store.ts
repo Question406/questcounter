@@ -234,7 +234,9 @@ function route(): Route {
         : q.get("view") === "knowledge"
           ? "notes"
           : Number(q.get("project")) &&
-              ["resources", "experiments"].includes(q.get("view") || "")
+              ["resources", "experiments", "timeline"].includes(
+                q.get("view") || "",
+              )
             ? q.get("view")!
             : q.get("view") === "reminders"
               ? "reminders"

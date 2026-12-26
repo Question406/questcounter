@@ -1,0 +1,96 @@
+.lineDay {
+  font-weight: 570;
+  font-size: 12px;
+  letter-spacing: 0.01em;
+  color: var(--soft);
+  padding: 16px 0 10px;
+}
+.lineEvent {
+  display: flex;
+  position: relative;
+  align-items: flex-start;
+  gap: 13px;
+  width: 100%;
+  padding: 9px 8px;
+  border-radius: 8px;
+  text-align: left;
+}
+.lineEvent:not(:disabled):hover {
+  background: var(--wash);
+}
+.lineEvent:has(+ .lineEvent)::before {
+  content: "";
+  position: absolute;
+  top: 36px;
+  bottom: -8px;
+  left: 20px;
+  width: 1px;
+  background: var(--edge);
+}
+.lineIcon {
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  flex: none;
+  background: var(--wash);
+  color: var(--soft);
+}
+.lineIcon svg,
+.lineEvent > svg {
+  width: 14px;
+  height: 14px;
+}
+.lineEvent > svg {
+  color: var(--soft);
+  margin-top: 18px;
+}
+.lineEvent:is(.decision, .milestone) .lineIcon {
+  color: var(--accent);
+  background: var(--tint);
+}
+.lineEvent:is(.experiment, .evidence) .lineIcon {
+  color: #198367;
+  background: #24ac861c;
+}
+.dark .lineEvent:is(.experiment, .evidence) .lineIcon {
+  color: #69d7ba;
+}
+.lineLabel {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  color: var(--soft);
+  font-size: 11.5px;
+}
+.lineLabel b {
+  font-weight: 500;
+}
+.lineLabel time {
+  font-variant-numeric: tabular-nums;
+}
+.lineEvent .labText small {
+  white-space: pre-line;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+.lineEvent .labText strong {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 560px) {
+  .lineEvent {
+    padding-inline-end: 2px;
+    gap: 8px;
+  }
+  .labControls .choiceField {
+    flex-shrink: 1;
+  }
+  .labControls .controlFace {
+    font-size: 12px;
+  }
+}

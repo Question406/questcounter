@@ -499,5 +499,17 @@
   "expActive": "目前實驗",
   "expVersion": "版本 {version}",
   "expHoursLabel": "{n} GPU 小時",
-  "expFilter": "實驗狀態"
+  "expFilter": "實驗狀態",
+  "timeline": "時間軸",
+  "lineType": "事件類型",
+  "lineAll": "所有事件",
+  "lineMilestone": "里程碑",
+  "lineTask": "任務",
+  "lineEvidence": "階段證據",
+  "lineExp": "實驗",
+  "lineEmpty": "這裡會依日期顯示任務、實驗與已發佈的紀錄。",
+  "lineOldest": "最早優先",
+  "lineNewest": "最新優先",
+  "lineOrder": "依日期排序",
+  "lineUndated": "日期待定"
 }

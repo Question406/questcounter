@@ -499,5 +499,17 @@
   "expActive": "Current experiments",
   "expVersion": "Version {version}",
   "expHoursLabel": "{n} GPU h",
-  "expFilter": "Experiment status"
+  "expFilter": "Experiment status",
+  "timeline": "Timeline",
+  "lineType": "Event type",
+  "lineAll": "All events",
+  "lineMilestone": "Milestone",
+  "lineTask": "Task",
+  "lineEvidence": "Verification",
+  "lineExp": "Experiment",
+  "lineEmpty": "Task activity, experiments and published records will appear here.",
+  "lineOldest": "Oldest first",
+  "lineNewest": "Newest first",
+  "lineOrder": "Sort by date",
+  "lineUndated": "Undated"
 }
