@@ -60,8 +60,8 @@ const personalPages = [
   ["weekly", "reportView", CalendarRange],
 ] as const;
 const Timeline = lazy(() => import("./timeline"));
-const Experiments = lazy(() => import("./experiments"));
-const Resources = lazy(() => import("./resources"));
+const Experiments = lazy(() => import("@/features/research/Experiments"));
+const Resources = lazy(() => import("@/features/research/Resources"));
 const Daily = lazy(() => import("@/features/planning/Daily"));
 const Agenda = lazy(() =>
   import("./agenda").then((m) => ({ default: m.Agenda })),
@@ -70,7 +70,7 @@ const QuestBoard = lazy(() =>
   import("@/features/board/QuestBoard").then((m) => ({ default: m.QuestBoard })),
 );
 const Notes = lazy(() =>
-  import("./records").then((m) => ({ default: m.Notes })),
+  import("@/features/projects/Notes").then((m) => ({ default: m.Notes })),
 );
 const Reminders = lazy(() =>
   import("./reminders").then((m) => ({ default: m.Reminders })),
