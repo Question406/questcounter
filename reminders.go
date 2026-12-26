@@ -152,6 +152,10 @@ func (q query) saveRule(pid int64, a args, local bool) row {
 	changed := false
 	if a.RuleID > 0 {
 		q.requireEditableAlert(a.RuleID)
+		if s.TaskID != 0 {
+			// Fixed-time captures cannot also track a different task's deadline.
+			require(q.number("SELECT count(*) FROM task_alert WHERE rule_id=?", a.RuleID) == 0, 409, "locked")
+		}
 		r := q.one("SELECT * FROM rule WHERE id=? AND project_id=?", a.RuleID, pid)
 		version(a.Version, r.num("version"))
 		require(r.num("archived") == 0, 422, "archived")
@@ -181,7 +185,9 @@ func mask(i int, raw string) string {
 	return fmt.Sprintf("#%d %s", i+1, u.Host)
 }
 func (q query) reminders(pid int64) row {
-	list := q.rows("SELECT * FROM rule WHERE project_id=? AND id NOT IN (SELECT rule_id FROM task_alert WHERE person<>'') ORDER BY id DESC", pid)
+	list := q.rows(`SELECT r.*,a.task_id capture_id,a.closed capture_closed
+ FROM rule r LEFT JOIN task_alert a ON a.rule_id=r.id
+ WHERE r.project_id=? AND coalesce(a.person,'')='' ORDER BY r.id DESC`, pid)
 	for _, r := range list {
 		s := decodeRule(r.str("spec"))
 		s.Webhooks = nil
@@ -189,7 +195,9 @@ func (q query) reminders(pid int64) row {
 	}
 	// Keep outstanding retries actionable even after the normal history window.
 	logs := q.rows(`WITH recent AS (SELECT d.id FROM delivery d JOIN rule r ON d.rule_id=r.id WHERE r.project_id=? ORDER BY d.id DESC LIMIT 200)
- SELECT d.* FROM delivery d JOIN rule r ON d.rule_id=r.id WHERE r.project_id=? AND (d.id IN recent OR d.status IN ('pending','sending')) ORDER BY d.id DESC`, pid, pid)
+ SELECT d.*,a.task_id FROM delivery d JOIN rule r ON d.rule_id=r.id
+ LEFT JOIN task_alert a ON a.rule_id=r.id AND a.person<>''
+ WHERE r.project_id=? AND (d.id IN recent OR d.status IN ('pending','sending')) ORDER BY d.id DESC`, pid, pid)
 	for _, d := range logs {
 		if d["target"] != "board" {
 			u, _ := url.Parse(d.str("target"))

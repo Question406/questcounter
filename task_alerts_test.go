@@ -15,6 +15,13 @@ func TestQuickCaptureAtomic(t *testing.T) {
 	count(t, db, "SELECT count(*) FROM rule WHERE next_at=unixepoch('2099-01-08 07:00')", 1)
 	cmd(t, db, "cancel_task", args{TaskID: 1, ExpectedVersion: i(1)})
 	count(t, db, "SELECT count(*) FROM rule WHERE enabled=1", 0)
+	_, err := transaction(db, func(q query) any {
+		r := q.reminders(1)["rules"].([]row)[0]
+		want(t, r.num("captureId"), int64(1))
+		want(t, r.num("captureClosed"), int64(1))
+		return nil
+	})
+	must(t, err)
 }
 func TestFollowupInboxLifecycle(t *testing.T) {
 	db := fresh(t)
@@ -36,6 +43,9 @@ func TestFollowupInboxLifecycle(t *testing.T) {
 	count(t, db, "SELECT count(*) FROM delivery", 1)
 	_, err := transaction(db, func(q query) any {
 		want(t, len(q.followups(1)), 1)
+		history := q.reminders(1)
+		want(t, len(history["rules"].([]row)), 0)
+		want(t, history["deliveries"].([]row)[0].num("taskId"), int64(1))
 		want(t, q.inbox(false)[0].num("taskId"), int64(1))
 		return nil
 	})

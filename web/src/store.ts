@@ -130,6 +130,8 @@ export type Spec = Targets & {
   webhooks?: string[];
 };
 export type Rule = {
+  captureId?: number | null;
+  captureClosed?: number | null;
   archived: number;
   suspended: number;
   id: number;
@@ -140,7 +142,7 @@ export type Rule = {
 };
 export type Delivery = {
   ruleId: number;
-  taskId?: number;
+  taskId?: number | null;
   id: number;
   title: string;
   projectId: number;

@@ -408,6 +408,7 @@ export function Reminders() {
       {!list.length && <p className="muted">{t("none")}</p>}
       {list.map((r) => {
         const s = r.spec,
+          relatedTask = s.taskId ?? r.captureId,
           waiting = deliveries.filter(
             (d) =>
               d.ruleId === r.id && ["pending", "sending"].includes(d.status),
@@ -431,14 +432,15 @@ export function Reminders() {
               {!!waiting && (
                 <Badge>{t("pendingCount", { count: waiting })}</Badge>
               )}
-              {s.taskId && allTasks(board!).some((x) => x.id === s.taskId) && (
-                <button
-                  className="link"
-                  onClick={() => go(board!.id, s.taskId, "reminders")}
-                >
-                  #{s.taskId}
-                </button>
-              )}
+              {!!relatedTask &&
+                allTasks(board!).some((x) => x.id === relatedTask) && (
+                  <button
+                    className="link"
+                    onClick={() => go(board!.id, relatedTask, "reminders")}
+                  >
+                    #{relatedTask}
+                  </button>
+                )}
             </div>
             <p>
               {timing(s)} · {s.timezone}
@@ -460,7 +462,7 @@ export function Reminders() {
                 );
               })}
             </div>
-            {active && (
+            {active && !r.captureClosed && (
               <div className="row wrap">
                 {r.archived ? (
                   <Button
@@ -527,6 +529,10 @@ export function Reminders() {
             <button
               className="link"
               onClick={() => {
+                if (d.taskId) {
+                  go(board!.id, d.taskId, "reminders");
+                  return;
+                }
                 select(d.ruleId);
                 show(!!rules.find((r) => r.id === d.ruleId)?.archived);
               }}
