@@ -1,5 +1,11 @@
 # QuestCounter validation and resource measurements
 
+## Version 1.2.5 cross-device task editing
+
+Chrome edited a description and due date after the CLI claimed a task. The CLI kept its claim and recorded a blocker. Chrome then edited the blocked task without a transfer. A second owner's task still required a handoff. The API tests cover disabled sharing, stale versions, protected fields, claim retention and restricted workflow actions.
+
+The production build, 21 Chrome scenarios, 27 Go tests under the race detector, static analysis and module verification passed. SQLite remains at schema version 5.
+
 ## Version 1.2.4 default assignees
 
 The browser and CLI used the same configured name with a fresh test database. A task created without an assignee inherited the name, an explicit replacement appeared on the board, and a new progress entry included the owner. The claim dialog kept an existing assignee and used the default for unassigned work. The template checks cover all three languages.

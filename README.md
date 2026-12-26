@@ -49,7 +49,7 @@ TRACKER_LANG=zh-CN ./board overview
 | State | Available actions |
 | --- | --- |
 | `TODO` | Edit details and prerequisites. Cancel or restore a task after detaching downstream dependencies. Claim with an assignee once all prerequisites are done. |
-| `IN_PROGRESS` | The claiming client can edit the description and deadline, report intermediate evidence, record a blocker, return to the backlog or complete with verification results. |
+| `IN_PROGRESS` | The claiming client can edit the description and deadline, report intermediate evidence, record a blocker, return to the backlog or complete with verification results. A personal board can also allow detail edits from another client. |
 | `BLOCKED` | Edit details, resume or return to the backlog. The block history remains available. |
 | `DONE` | Claim again after resolving any dependent tasks that have already left the backlog. |
 
@@ -58,6 +58,12 @@ Use **Edit project → Archive project** to preserve a project in read-only form
 Set `TRACKER_DEFAULT_ASSIGNEE` on a personal server to prefill new tasks and progress templates for every client. For example, with the default `Alex`, omitting `assignee` in a `create_tasks` item assigns it to Alex. Provide another name to override it or use `"assignee": ""` to leave the task open. Assignment alone keeps the task in the backlog. An explicit claim is still required to start work.
 
 When no name is supplied, `claim_next_task` uses the server default and skips other planned assignees. `claim_task` can use the default on an unassigned task or one already assigned to that person. Returning work to the backlog restores the planned assignee, falling back to the server default when the plan is empty. Changing the default leaves existing records and active claims intact.
+
+### Editing a claimed task from another device
+
+On a private board used by one person, set `TRACKER_SHARED_DETAILS_OWNER=Alex` on the server and restart it. Clients that can access this board may edit the description and due date of in-progress and blocked tasks assigned to Alex. Every edit checks the current task version. Linked reminders follow deadline changes. The original claim remains valid for status changes, progress reports and completion.
+
+The setting is off by default and independent of `TRACKER_DEFAULT_ASSIGNEE`. The name selects tasks by their current assignee. It does not identify who is using the device. Leave this setting unset on a shared server. When enabled, a client without the claim can edit only these two fields of a matching blocked task, and the holder retains the full blocked-task editor.
 
 The task panel checks whether this browser holds the claim. Use **Transfer claim here** after confirming the handoff with the previous owner. A reason and the current task version are required. The old credential becomes invalid and the task keeps its status, evidence and history.
 
@@ -102,6 +108,7 @@ Pass flags after the subcommand and before file arguments. Explicit command-line
 | `TRACKER_URL` | Client-only HTTP(S) base URL. Defaults to the address derived from `TRACKER_ADDR`. The CLI accepts HTTPS or loopback HTTP. |
 | `TRACKER_TOKEN` | Private access token of at least 24 characters. Required on non-loopback addresses. Supply it separately to the server and each CLI. |
 | `TRACKER_DEFAULT_ASSIGNEE` | Optional server-wide display name, up to 60 characters on one line. Restart the service to apply it. Leave unset to keep new tasks unassigned by default. |
+| `TRACKER_SHARED_DETAILS_OWNER` | Optional exact assignee name for [cross-device detail editing](#editing-a-claimed-task-from-another-device) on a personal board. Use one line of up to 60 characters. |
 | `TRACKER_WEBHOOK_HOSTS` | Comma-separated HTTPS hosts without spaces. Explicit ports must match. External delivery is disabled by default. |
 | `-paused` | Pause the reminder scheduler during recovery checks. Browser and CLI writes are still possible. |
 | `-local-hooks` | Allow loopback HTTP receivers for tests. Restart without this flag afterward. |
