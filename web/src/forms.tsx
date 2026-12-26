@@ -711,7 +711,12 @@ export function QuestDetail({
   const downstream = tasks.filter((i) => i.prerequisites.includes(task.id));
   function close() {
     const from = new URLSearchParams(location.search).get("from");
-    if (from === "today" || from === "waiting" || from === "health")
+    if (
+      from === "today" ||
+      from === "waiting" ||
+      from === "health" ||
+      from === "weekly"
+    )
       go(0, 0, from, true);
     else go(board.id, 0, view, true);
   }

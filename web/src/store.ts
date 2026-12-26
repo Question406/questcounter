@@ -229,7 +229,7 @@ function route(): Route {
     tid: Number(q.get("task") || q.get("taskId")),
     view:
       !Number(q.get("project")) &&
-      ["today", "waiting", "health"].includes(q.get("view") || "")
+      ["today", "waiting", "health", "weekly"].includes(q.get("view") || "")
         ? q.get("view")!
         : q.get("view") === "knowledge"
           ? "notes"
@@ -317,9 +317,15 @@ export function go(
   if (ruleId) q.set("rule", String(ruleId));
   if (tid) {
     q.set("task", String(tid));
-    if (!get().pid && ["today", "waiting", "health"].includes(get().view))
+    if (
+      !get().pid &&
+      ["today", "waiting", "health", "weekly"].includes(get().view)
+    )
       q.set("from", get().view);
   }
+  const scope = new URLSearchParams(location.search).get("scope");
+  if (scope && (q.get("from") === "weekly" || (replace && view === "weekly")))
+    q.set("scope", scope);
   if (view !== "board") q.set("view", view === "notes" ? "knowledge" : view);
   if (
     get().planDay &&

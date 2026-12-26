@@ -6,6 +6,7 @@ import { createRoot } from "react-dom/client";
 import { toast, Toaster } from "sonner";
 import {
   History,
+  CalendarRange,
   Activity,
   Library,
   CalendarCheck2,
@@ -46,11 +47,13 @@ import { Sheet, SheetContent, SheetTitle } from "./ui/sheet";
 import { capture, commands, useLauncher } from "./launcher";
 const CommandMenu = lazy(() => import("./commands"));
 const QuickAdd = lazy(() => import("./quickAdd"));
+const Weekly = lazy(() => import("./weekly"));
 const HealthPage = lazy(() => import("./health"));
 const personalPages = [
   ["today", "dayPlan", CalendarCheck2],
   ["waiting", "waitingList", MessagesSquare],
   ["health", "healthView", Activity],
+  ["weekly", "reportView", CalendarRange],
 ] as const;
 const Timeline = lazy(() => import("./timeline"));
 const Experiments = lazy(() => import("./experiments"));
@@ -861,7 +864,11 @@ function App() {
             ) : !data ? (
               <div className="welcome">…</div>
             ) : !pid ? (
-              view === "health" ? (
+              view === "weekly" ? (
+                <Suspense fallback={null}>
+                  <Weekly />
+                </Suspense>
+              ) : view === "health" ? (
                 <Suspense fallback={null}>
                   <HealthPage />
                 </Suspense>
