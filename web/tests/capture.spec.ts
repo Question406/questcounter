@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { parseCapture } from "../src/capture";
+import { parseCapture } from "../src/features/commands/capture";
 const now = new Date(2026, 11, 25, 13, 50);
 const projects = [
   { id: 3, name: "Study" },

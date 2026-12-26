@@ -47,8 +47,8 @@ import {
 import { Input } from "@/ui/input";
 import { Sheet, SheetContent, SheetTitle } from "@/ui/sheet";
 import { capture, commands, useLauncher } from "@/state/launcher";
-const CommandMenu = lazy(() => import("./commands"));
-const QuickAdd = lazy(() => import("./quickAdd"));
+const CommandMenu = lazy(() => import("@/features/commands/CommandMenu"));
+const QuickAdd = lazy(() => import("@/features/commands/QuickAdd"));
 const CalendarPage = lazy(() => import("./calendarPage"));
 const Weekly = lazy(() => import("./weekly"));
 const HealthPage = lazy(() => import("./health"));
