@@ -214,6 +214,8 @@ func (s *server) read(q query, r *http.Request) any {
 		return row{"name": product, "version": release, "paused": s.paused}
 	case "/api/channels":
 		return q.channels(s.localHooks)
+	case "/api/search":
+		return q.search(opts.Get("q"))
 	case "/api/projects":
 		return q.projects()
 	case "/api/snapshot":
