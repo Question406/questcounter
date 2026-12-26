@@ -554,5 +554,17 @@
   "undoExpired": "這次操作已無法復原。",
   "undoSuccess": "已復原變更",
   "batch_tasks": "批次編輯任務",
-  "undoEmpty": "沒有可復原的操作"
+  "undoEmpty": "沒有可復原的操作",
+  "batchMode": "多選任務",
+  "batchCount": "已選 {count} 項",
+  "batchAll": "全選可見任務",
+  "batchLimit": "請選擇 1 到 200 個未完成的任務。",
+  "batchPlan": "修改計劃日",
+  "batchDue": "修改截止日",
+  "batchAlarm": "新增站內提醒",
+  "batchKeep": "保留原值",
+  "batchClear": "留空會清除日期。",
+  "batchApply": "套用變更",
+  "batchCategory": "僅支援批次修改待辦任務的分類。",
+  "batchOutdated": "有任務已變更，請重新選擇。"
 }

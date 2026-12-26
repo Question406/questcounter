@@ -1,3 +1,4 @@
+import { SelectButton, SelectCards, BatchTools, useSelectCard } from "./batch";
 import { useMemo, useRef, useState, type CSSProperties } from "react";
 import {
   Circle,
@@ -236,6 +237,7 @@ function Filters({ board, create }: { board: Board; create: () => void }) {
         </Button>
       )}
       <span className="grow" />
+      {board.status === "ACTIVE" && <SelectButton />}
       {board.status === "ACTIVE" && <Cancelled board={board} />}
       <Button
         disabled={board.status !== "ACTIVE"}
@@ -329,6 +331,23 @@ function Face({ task }: { task: Task }) {
   );
 }
 function QuestCard({ task }: { task: Task }) {
+  const { selecting, toggle, mark, checked } = useSelectCard(task);
+  if (selecting)
+    return (
+      <button
+        type="button"
+        className="ticket picking"
+        data-task={task.id}
+        role="checkbox"
+        aria-label={"#" + task.id + " " + task.title}
+        aria-checked={checked}
+        aria-disabled={task.status === "DONE"}
+        onClick={toggle}
+      >
+        {mark}
+        <Face task={task} />
+      </button>
+    );
   return (
     <KanbanItem
       value={task.id}
@@ -483,8 +502,10 @@ export function QuestBoard({
     request({ task, status: lane, boardVersion: version, ...anchor });
   }
   return (
-    <>
-      <Filters board={board} create={create} />
+    <SelectCards key={board.id}>
+      <BatchTools board={board} visible={visible}>
+        <Filters board={board} create={create} />
+      </BatchTools>
       <div
         className={"lanes " + (prefs.compact ? "compact" : "")}
         style={
@@ -536,6 +557,6 @@ export function QuestBoard({
           </KanbanOverlay>
         </Kanban>
       </div>
-    </>
+    </SelectCards>
   );
 }

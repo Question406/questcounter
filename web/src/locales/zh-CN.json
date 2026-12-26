@@ -554,5 +554,17 @@
   "undoExpired": "该操作已无法撤销。",
   "undoSuccess": "已撤销更改",
   "batch_tasks": "批量编辑任务",
-  "undoEmpty": "没有可撤销的操作"
+  "undoEmpty": "没有可撤销的操作",
+  "batchMode": "多选任务",
+  "batchCount": "已选 {count} 项",
+  "batchAll": "全选可见任务",
+  "batchLimit": "请选择 1 到 200 个未完成的任务。",
+  "batchPlan": "修改计划日",
+  "batchDue": "修改截止日",
+  "batchAlarm": "添加站内提醒",
+  "batchKeep": "保持原值",
+  "batchClear": "留空会清除日期。",
+  "batchApply": "应用更改",
+  "batchCategory": "仅支持批量修改待办任务的分类。",
+  "batchOutdated": "有任务已变更，请重新选择。"
 }

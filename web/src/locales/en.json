@@ -554,5 +554,17 @@
   "undoExpired": "Undo is no longer available.",
   "undoSuccess": "Change undone",
   "batch_tasks": "Edit selected tasks",
-  "undoEmpty": "No changes to undo"
+  "undoEmpty": "No changes to undo",
+  "batchMode": "Select tasks",
+  "batchCount": "{count} selected",
+  "batchAll": "Select visible",
+  "batchLimit": "Select 1 to 200 open tasks.",
+  "batchPlan": "Change plan date",
+  "batchDue": "Change due date",
+  "batchAlarm": "Add inbox reminders",
+  "batchKeep": "Unchanged",
+  "batchClear": "Leave blank to clear the date.",
+  "batchApply": "Apply changes",
+  "batchCategory": "Only unclaimed tasks can be recategorized together.",
+  "batchOutdated": "Some selected tasks changed. Select them again."
 }

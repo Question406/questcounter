@@ -2089,3 +2089,35 @@ test.describe("Workspace undo", () => {
     await expect(page.locator(".ticket")).toHaveCount(0);
   });
 });
+
+test.describe("Batch edits", () => {
+  test.use({ locale: "en-US" });
+  test("change two cards, schedule their alerts and undo them together", async ({
+    page,
+  }) => {
+    const projectId = call("create_project", { name: "Calibration series" }).id;
+    call("create_tasks", {
+      projectId,
+      tasks: [{ title: "Initial pass" }, { title: "Validation pass" }],
+    });
+    await open(page, projectId);
+    await button(page, "Select tasks").click();
+    await button(page, "Select visible").click();
+    await button(page, "Edit selected tasks").click();
+    await page.getByText("Change plan date", { exact: true }).click();
+    await page.getByText("Change due date", { exact: true }).click();
+    await page.getByText("Add inbox reminders", { exact: true }).click();
+    await button(page, "Category").click();
+    await page.getByRole("option", { name: "Testing", exact: true }).click();
+    await shot(page, "batch");
+    await button(page, "Apply changes").click();
+    await expect(page.locator(".ticket .tag")).toHaveText([
+      "Testing",
+      "Testing",
+    ]);
+    await expect(page.locator(".ticket time")).toHaveCount(2);
+    await button(page, "Undo").click();
+    await expect(page.locator(".ticket time")).toHaveCount(0);
+    await expect(page.locator(".ticket .tag")).toHaveText(["Other", "Other"]);
+  });
+});
