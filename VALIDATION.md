@@ -1,5 +1,11 @@
 # QuestCounter validation and resource measurements
 
+## Version 1.4.0 research workspace
+
+The production build, all 39 Go tests under the race detector, static analysis and module verification passed. The browser suite passed 32 Chrome scenarios plus two deterministic parser tests. Chrome used an isolated Go HTTP test server, temporary SQLite data and local test receivers. The new scenarios cover source navigation, experiment revisions, archived runs, project-specific reports, concurrent draft edits, Markdown downloads, resource types and the six-view picker at 320 pixels.
+
+The upgrade test opens a schema 7 database with a pinned task, completed checklist item, active feedback reminder and a published decision. The upgrade through schema 11 preserves those records and the next reminder time. Other tests cover separate project scopes, creation retries, invalid references, stale versions, explicit next steps, health signals, date-only experiment records and a seven-day window that crosses a daylight saving time change.
+
 ## Version 1.3.0 planning, follow-ups and search
 
 The production web build, all 32 Go tests under the race detector, static analysis and module verification passed. Playwright passed 24 Chrome scenarios and two deterministic parser tests. The browser run used an isolated Go HTTP test server with a temporary SQLite database. Tests covered light and dark themes, narrow touch layouts, keyboard navigation, both command shortcuts, English and Chinese capture, and returning to the selected planning date.

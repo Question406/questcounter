@@ -58,6 +58,33 @@ Select **Quick add** or turn a search phrase into a task. For example, type `Rev
 
 A date alone plans the task. A time adds a one-time inbox reminder in the browser's time zone. Quick add defaults to the day on screen when planning ahead. Saving creates the task and its reminder in one transaction. The server's default assignee applies.
 
+## Project timeline, experiments and resources
+
+Open **Timeline** in a project to browse [task transitions, evidence, published decisions, progress and experiment records](docs/timeline.png) by date. Filter by event type or search the list. Select a row to open its source. A task name starting with a milestone label such as `M1` identifies a milestone. Publication dates are available for new decisions. Older decisions use their creation dates. Progress and experiment records use their explicit calendar dates.
+
+In **Experiments**, start with a name, date and hypothesis. Link an optional source task. Expand the setup section for the configuration, baseline, metrics and success criteria. Add observed results, a conclusion, the next step, GPU model and count, total GPU hours and a W&B run link when ready. Editing a plan preserves earlier versions. **Use as template** starts a new run with the setup and clears prior outcomes, hours and tracking URL. Archive and restore runs from the row menu.
+
+![A recorded experiment with baseline, metrics, observations and a linked task in dark mode](docs/experiments.png)
+
+[Resources](docs/resources.png) keeps GitHub, Overleaf, Google Drive, paper and other web links together with copyable server paths. Paste an address to infer the type or select it yourself. Pin frequent references. Paths remain plain text. Web links open in a separate browser tab. The server stores the references without fetching the targets. Avoid pasting private access tokens. Use **⌘K** or **Ctrl+K** to search experiment text and resource names. On narrow screens, **Project views** opens the full list of tabs.
+
+## Project health and weekly reports
+
+Open [Project health](docs/health.png) to filter active projects and expand a signal to see its tasks and follow-ups. A project can have more than one signal.
+
+| Signal | Condition |
+| --- | --- |
+| Inactive | At least 14 calendar days since creation or the last task start, completion, evidence, published update, decision or experiment result. |
+| Follow-up overdue | An open feedback request has reached its scheduled time. |
+| Deadline | An incomplete task is overdue or due today through the following six days. |
+| No next step | No actionable task, upcoming review or follow-up, or recorded next step in the latest update or experiment. |
+
+Open **Weekly report** for a draft covering today and the previous six calendar days in the browser's time zone. Choose all active projects or a single project. Completed work, observations and decisions link to their sources. Blockers and pending replies reflect the current board. The next steps section includes upcoming plans, deadlines, reviews and explicitly recorded next actions. An experiment conclusion comes from the saved observation.
+
+![A generated weekly report filtered to a single project](docs/weekly-report.png)
+
+Choose **Edit draft** to revise the text. Save a draft by end date and project selection, compare it with the latest records, or open older drafts. The menu offers Markdown copying and download. Generating the preview is read-only. Saving a draft leaves published progress unchanged. Reports stay on the board until you share them yourself.
+
 ## Project and task workflow
 
 - **Project overview.** Select a status count or use **Deadlines and follow-ups** to find overdue tasks, the next seven calendar days, review dates, work blocking other tasks, or tasks without deadlines. Open an item to see its task or note. Each row shows a project's goal, latest published progress and completion counts. Record the deliverable, acceptance criteria and key links in the description. Use tasks such as M1 and M2 for milestones, with an owner, category, due date and prerequisites.
@@ -126,6 +153,22 @@ Read `/api/snapshot` for the cross-project agenda and outstanding follow-ups. Se
 ```
 
 Use `plan_task` to change or clear a day, `save_check_item` and `delete_check_item` to edit the checklist, and `save_followup` and `resolve_followup` to manage feedback. Read the current task version before each edit. See `./board tools <name>` for the individual fields.
+
+### Research commands
+
+Use `./board tools <operation>` for the full field list. Read the latest version before editing. The following commands use a sample project ID and UTC. Adjust both for your board.
+
+```sh
+./board get '/api/projects/1/timeline?timezone=UTC'
+./board get /api/projects/1/experiments
+./board get /api/projects/1/resources
+./board get '/api/project-health?timezone=UTC'
+./board get '/api/weekly?timezone=UTC&project=1'
+./board call save_resource '{"projectId":1,"name":"Reference set","kind":"directory","url":"lab:~/runs/control","pinned":true}'
+./board call save_experiment '{"projectId":1,"title":"Throughput","experiment":{"day":"2027-01-08","hypothesis":"Batching improves throughput","baseline":"Single sample","metrics":"Samples per second","criteria":"p95 below 50 ms"}}'
+```
+
+Read `/api/projects/1/experiments/<id>` for the current experiment and earlier versions. Edits to experiments and resources replace the editable fields and require `expectedVersion`. Use `archive_experiment` to archive or restore a run and `delete_resource` to remove a reference. The weekly endpoint returns grouped sources and saved draft metadata. Omit `project` for a combined report. Add `draft=<id>` to read a saved draft with the same scope. Use `save_weekly` with the report's end date in `progressDate`, the edited `content` and `expectedVersion` (zero for the first save).
 
 ## Configuration and storage
 
@@ -237,7 +280,7 @@ done
 
 ## SQLite backup and recovery
 
-Version 1.3.0 upgrades SQLite through schema version 7 in a single transaction on first service start. Take a consistent backup and keep the previous executable before upgrading. Rehearse on an isolated copy with the scheduler paused. Verify counts, claims, links, evidence and next runs. To roll back, stop the new service and restore the matching pre-upgrade database with its previous executable. Reconcile any writes accepted after the upgrade first.
+Version 1.4.0 upgrades SQLite through schema version 11 in a single transaction on first service start. Take a consistent backup and keep the previous executable before upgrading. Rehearse on an isolated copy with the scheduler paused. Verify counts, claims, links, evidence and next runs. To roll back, stop the new service and restore the matching pre-upgrade database with its previous executable. Reconcile any writes accepted after the upgrade first.
 
 Run `backup` on the database host. The command reads local files even when `TRACKER_URL` points elsewhere. It uses SQLite `VACUUM INTO` to include committed WAL data. Backup and restore check integrity and foreign keys and refuse to overwrite an existing destination. The target filesystem must support hard links within the same directory.
 

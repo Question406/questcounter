@@ -17,6 +17,13 @@ This repository contains the application source. Use the running instance's API 
 - Use `plan_task`, `save_check_item` and `delete_check_item` with the current task version. Planning and checklist progress leave the claim, prerequisites and completion criteria in place.
 - Use `save_followup` to record the contact, subject, local time and time zone. Pass the existing rule ID to reschedule. Confirm the response before calling `resolve_followup`. These reminders only go to the board inbox.
 
+## Research records and reviews
+
+- Read a project's `/timeline`, `/experiments` and `/resources` under `/api/projects/<id>`. Use an explicit IANA time zone for dates in `/timeline`, `/api/project-health` and `/api/weekly`. URL-encode query values.
+- Record the hypothesis and setup with `save_experiment`. Before appending observations, fetch the experiment, retain the existing fields and supply the latest version. Use a separate record for a new run. Keep the measured results distinct from the interpretation.
+- Save references with `save_resource`. Avoid credentials in URLs. Directory references are copyable text. Verify the project, reference ID and current version before changes.
+- For weekly reports, read the source groups and verify the linked tasks and experiments. Treat the generated text as a draft. Save edits with `save_weekly` using the report's end day and version. Keep the scope consistent. Publishing a project decision or progress entry is a separate action.
+
 ## Milestones, claims and evidence
 
 - Use `create_project` to record the deliverable, acceptance criteria and references. Check for existing tasks before creating any. Label milestones M1, M2 and so on. Record owner, deadline, acceptance criteria and decisions needed. Mark unknown details as TBD and leave unknown date fields blank.
