@@ -18,6 +18,8 @@ type taskInput struct {
 }
 type verification struct{ Name, Result, Detail string }
 type args struct {
+	Selection    []selectedTask   `json:",omitempty"`
+	Plan         *string          `json:",omitempty"`
 	ExperimentID int64            `json:",omitempty"`
 	Experiment   *experimentInput `json:",omitempty"`
 	ResourceID   int64            `json:",omitempty"`
@@ -58,6 +60,7 @@ type args struct {
 }
 
 var operations = map[string]string{
+	"batch_tasks":            "projectId, selection: [{id,version,claimToken?}], plan?, due?, category?, firstAt? with timezone (add an inbox reminder to each task)",
 	"save_weekly":            "projectId? (omit for all), progressDate (end day), content, expectedVersion (0 for a new draft)",
 	"save_experiment":        "projectId, title, sourceTaskId?, experiment: {day, hypothesis, configuration?, baseline?, metrics?, criteria?, results?, gpu?, gpuHours?, wandb?, conclusion?, nextStep?}, experimentId + expectedVersion for edits, requestId? for creation",
 	"archive_experiment":     "projectId, experimentId, expectedVersion, archived",
@@ -194,6 +197,8 @@ func (q query) execute(op string, a args, localHooks bool) row {
 		a.Version = a.ExpectedVersion
 	}
 	switch op {
+	case "batch_tasks":
+		return q.batch(pid, a)
 	case "save_experiment", "archive_experiment":
 		return q.saveExperiment(pid, op, a)
 	case "save_resource", "delete_resource":
