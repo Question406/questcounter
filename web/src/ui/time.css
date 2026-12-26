@@ -1,0 +1,54 @@
+.clockPanel {
+  width: min(258px, calc(100vw - 20px));
+  padding: 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.wheels {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: 1fr 1fr;
+  min-height: 90px;
+}
+.wheel {
+  --wheel-step: 35px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  gap: 6px;
+}
+.wheel [role="listbox"] {
+  position: relative;
+  height: calc(5 * var(--wheel-step));
+  padding-block: calc(2 * var(--wheel-step));
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  font-variant-numeric: tabular-nums;
+}
+@media (pointer: coarse) {
+  .wheel {
+    --wheel-step: 40px;
+  }
+}
+.wheel button {
+  display: block;
+  height: var(--wheel-step);
+  width: 100%;
+  border-radius: 9px;
+  padding: 7px;
+  font-size: 14px;
+}
+.wheel button:hover {
+  background: var(--ui-soft);
+}
+.wheel button:focus-visible {
+  outline-offset: -2px;
+}
+.wheel button[aria-selected="true"] {
+  background: var(--ui-tint);
+  color: var(--ui-on);
+  font-weight: 650;
+}

@@ -1,0 +1,128 @@
+/* A single trigger owns the current value and the picker. */
+.properties {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-inline: -9px;
+  gap: 1px;
+}
+.propertyRow {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  text-align: start;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 480;
+  letter-spacing: -0.006em;
+  color: var(--ui-ink);
+  padding: 6px 9px;
+  border-radius: 6px;
+  line-height: 1.4;
+}
+.propertyName {
+  color: var(--ui-muted);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 430;
+  width: var(--name-width, 128px);
+  flex-shrink: 0;
+}
+.propertyRow small {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--ui-muted);
+  font-size: 12px;
+}
+.propertyValue {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+.propertyRow .disclose {
+  margin-left: auto;
+  width: 14px;
+  color: var(--ui-muted);
+  opacity: 0.63;
+}
+.propertyRow:hover,
+.plainTrigger:hover,
+.plainTrigger[data-state="open"] {
+  background: var(--ui-soft);
+}
+.propertyRow[data-state="open"] {
+  background: var(--ui-hover);
+}
+.propertyRow[data-state="open"] .propertyName svg,
+.propertyRow[data-state="open"] .disclose {
+  color: var(--ui-on);
+  opacity: 1;
+}
+.propertyRow:focus-visible {
+  outline: 1px solid var(--ui-on);
+  outline-offset: -1px;
+  background: var(--ui-soft);
+}
+.pickPanel button:focus-visible,
+.runPreview summary:focus-visible {
+  outline: 2px solid var(--ui-on);
+  outline-offset: -2px;
+}
+:lang(zh) .propertyRow {
+  --name-width: 109px;
+}
+.dateField .plainTrigger {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  border-radius: 7px;
+}
+.choiceFace.unset {
+  color: var(--ui-muted);
+}
+.modal [data-slot="dialog-title"]:has(.modalIcon) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.modalIcon {
+  display: grid;
+  place-items: center;
+  color: var(--ui-muted);
+}
+.modalIcon svg {
+  width: 16px;
+  height: 16px;
+}
+.modal:has(.ruleForm, .taskForm) {
+  width: 496px;
+  gap: 11px;
+}
+.modal:has(.ruleForm, .taskForm) [data-slot="dialog-title"] {
+  color: var(--ui-muted);
+  font-weight: 500;
+  font-size: 13px;
+  min-height: 22px;
+  letter-spacing: 0;
+}
+.modal .ruleForm {
+  gap: 12px;
+}
+.modal :is(.ruleForm, .taskForm) .editorTitle[data-slot="input"] {
+  font-size: 20px;
+  height: 36px;
+  font-weight: 580;
+  letter-spacing: -0.023em;
+  border: 0;
+  padding: 0;
+  box-shadow: none;
+  border-radius: 0;
+  caret-color: var(--ui-on);
+}
+.modal .editorTitle::placeholder {
+  color: var(--ui-muted);
+  opacity: 0.8;
+}

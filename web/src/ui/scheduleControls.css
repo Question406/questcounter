@@ -1,0 +1,194 @@
+.presets {
+  position: absolute;
+  top: calc(var(--inset) - 3px);
+  right: calc(var(--inset) + 33px);
+}
+.presets button {
+  display: flex;
+  align-items: center;
+  color: var(--ui-muted);
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 490;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 6px;
+}
+.presets svg {
+  width: 14px;
+  height: 14px;
+}
+.shortcutPanel,
+.targetPanel,
+.repeatPanel {
+  padding: 5px;
+}
+.shortcutPanel {
+  width: min(200px, calc(100vw - 20px));
+}
+.pickItem svg:not(.pickCheck) {
+  color: var(--ui-muted);
+}
+.stepper,
+.repeatPanel .toggleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 10px 9px 6px;
+  font-size: 13px;
+  font-weight: 440;
+  width: 100%;
+  border-top: 1px solid var(--ui-line);
+  margin-top: 5px;
+}
+.offsetPanel .stepper {
+  border: 0;
+  margin: 0;
+  padding: 10px;
+}
+.weekGrid,
+.timePresets {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+  padding: 10px 4px 5px;
+  border-top: 1px solid var(--ui-line);
+  margin-top: 5px;
+}
+.weekGrid button,
+.timePresets button {
+  font-size: 12px;
+  font-weight: 500;
+  min-height: 32px;
+  border-radius: 6px;
+  color: var(--ui-muted);
+}
+.weekGrid button:hover,
+.timePresets button:hover {
+  background: var(--ui-hover);
+}
+.weekGrid [aria-pressed="true"] {
+  color: var(--ui-on);
+  background: var(--ui-tint);
+}
+.weekGrid [aria-pressed="true"]:hover {
+  background: color-mix(in srgb, var(--ui-on) 12%, var(--ui-tint));
+}
+.timePresets {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 5px 0 0;
+  font-variant-numeric: tabular-nums;
+}
+.timePresets button {
+  color: var(--ui-ink);
+}
+.pickerEntry {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 0 8px 4px;
+  border-bottom: 1px solid var(--ui-line);
+  color: var(--ui-muted);
+}
+.pickerEntry input {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ui-ink);
+  flex: 1;
+  min-width: 0;
+  outline: 0;
+  height: 28px;
+  font-variant-numeric: tabular-nums;
+}
+.pickerEntry:focus-within {
+  border-color: var(--ui-on);
+}
+.pickerEntry button {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  background: var(--ui-tint);
+  color: var(--ui-on);
+}
+.pickerEntry button:disabled {
+  opacity: 0.43;
+}
+.pickerEntry button:hover:not(:disabled) {
+  background: var(--ui-solid);
+  color: white;
+}
+.pickerEntry + small[role="alert"] {
+  display: block;
+  margin-top: 6px;
+}
+.segments {
+  display: flex;
+  align-items: center;
+  padding: 4px;
+  gap: 3px;
+  background: var(--ui-soft);
+  border-radius: 12px;
+}
+.segments button {
+  flex: 1;
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  justify-content: center;
+  min-height: 31px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ui-muted);
+  border-radius: 9px;
+  transition:
+    background-color 0.16s,
+    color 0.16s;
+}
+.segments button:hover {
+  color: var(--ui-ink);
+}
+.segments button[aria-pressed="true"] {
+  color: var(--ui-on);
+  background: var(--ui-sheet);
+  font-weight: 650;
+  box-shadow:
+    0 1px 3px #142b2121,
+    0 0 0 1px #142b2106;
+}
+.stepper > div {
+  display: flex;
+  align-items: center;
+  background: var(--ui-soft);
+  border-radius: 10px;
+  gap: 2px;
+  padding: 3px;
+}
+.stepper button {
+  width: 29px;
+  height: 28px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+}
+.stepper button:hover:not(:disabled) {
+  background: var(--ui-hover);
+}
+.stepper button:disabled {
+  opacity: 0.38;
+}
+.stepper input {
+  appearance: textfield;
+  width: 52px;
+  text-align: center;
+  background: var(--ui-sheet);
+  font-size: 14px;
+  height: 30px;
+  box-shadow: var(--shadow);
+  border-radius: 7px;
+}
+.stepper input::-webkit-inner-spin-button {
+  appearance: none;
+}

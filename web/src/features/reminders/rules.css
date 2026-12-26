@@ -1,0 +1,244 @@
+.runPreview {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ui-muted);
+  padding-top: 4px;
+  min-height: 30px;
+}
+.runPreview :is(summary, .singleRun) {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  list-style: none;
+  width: fit-content;
+  padding: 5px 6px;
+  margin-inline: -6px;
+  border-radius: 5px;
+}
+.runPreview summary {
+  cursor: pointer;
+}
+.runPreview summary::-webkit-details-marker {
+  display: none;
+}
+.runPreview summary:hover {
+  background: var(--ui-soft);
+}
+.runPreview :is(summary, .singleRun) > svg {
+  width: 14px;
+  height: 14px;
+}
+.runPreview :is(summary, .singleRun) > svg:first-child {
+  color: var(--ui-on);
+}
+.runPreview [open] .disclose {
+  transform: rotate(90deg);
+}
+.runPreview time,
+.previewDates small {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.runPreview time b,
+.previewDates small b {
+  font-weight: 550;
+}
+.runPreview details:not([open]) .expandedLabel,
+.runPreview details[open] summary :is(time, span:not(.expandedLabel)) {
+  display: none;
+}
+.previewDates {
+  margin-top: 3px;
+  width: 100%;
+  text-align: left;
+  font-size: 12px;
+  table-layout: fixed;
+}
+.previewDates td,
+.previewDates th {
+  padding: 3px 7px 3px 21px;
+  vertical-align: top;
+}
+.previewDates th {
+  font-weight: 510;
+  border-bottom: 1px solid var(--ui-line);
+  overflow-wrap: anywhere;
+}
+.previewDates td + td,
+.previewDates th + th {
+  padding-left: 12px;
+}
+.previewDates tr:first-child td {
+  padding-top: 6px;
+}
+.previewDates td > :is(time, small) {
+  color: var(--ui-muted);
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+}
+.previewDates td b {
+  color: var(--ui-ink);
+}
+@media (max-width: 500px) {
+  .previewDates td,
+  .previewDates th {
+    padding-inline: 0;
+  }
+  .previewDates td > :is(time, small) {
+    align-items: start;
+    flex-direction: column;
+    gap: 0;
+  }
+}
+:is(.ruleForm, .pickPanel) [role="alert"] {
+  color: var(--blocked);
+  font-size: 12px;
+}
+.targetList {
+  gap: 4px;
+}
+.targetList label {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 480;
+  border-radius: 6px;
+  padding: 8px 10px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.targetList label svg {
+  color: var(--ui-muted);
+}
+.targetList label:hover {
+  background: var(--ui-soft);
+}
+.targetList input {
+  order: 2;
+  margin-left: auto;
+}
+.targetList label:has(:disabled) {
+  opacity: 0.6;
+  cursor: default;
+}
+.targetList label:has(:checked) {
+  background: var(--ui-tint);
+  color: var(--ui-on);
+}
+.targetPanel .targetList {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.targetPanel .targetList label:has(:checked) {
+  background: transparent;
+  color: var(--ui-ink);
+}
+.targetPanel .targetList label:has(:checked):hover {
+  background: var(--ui-soft);
+}
+.targetPanel > div > small {
+  display: block;
+  padding: 7px 10px;
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.targetPanel > div {
+  border-bottom: 1px solid var(--ui-line);
+  padding-bottom: 5px;
+  margin-bottom: 5px;
+}
+.ruleForm .stickySave {
+  position: sticky;
+  bottom: calc(-1 * var(--inset));
+  z-index: 2;
+  margin: 0 calc(-1 * var(--inset)) calc(-1 * var(--inset));
+  padding: 11px var(--inset);
+  border-top: 1px solid var(--ui-line);
+  background: var(--ui-soft);
+}
+.ruleForm .actions {
+  position: static;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.stickySave .toggleRow {
+  flex-direction: row-reverse;
+  font-size: 12px;
+  color: var(--ui-muted);
+}
+@media (max-width: 540px) {
+  .propertyRow,
+  :lang(zh) .propertyRow {
+    --name-width: 95px;
+    gap: 6px;
+  }
+  .propertyName {
+    gap: 7px;
+  }
+  .propertyRow small {
+    font-size: 11px;
+  }
+  .pickerEntry input {
+    font-size: 16px;
+  }
+}
+@media (max-width: 400px) {
+  .modal .ruleForm {
+    gap: 9px;
+  }
+  .ruleForm .stickySave {
+    gap: 4px;
+  }
+  .ruleForm .actions {
+    gap: 3px;
+  }
+  .modal .ruleForm .actions button {
+    padding-inline: 10px;
+  }
+  .ruleForm .runPreview :is(summary, .singleRun) {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .ruleForm .runPreview :is(summary, .singleRun) > span {
+    font-size: 11px;
+  }
+  :lang(zh) .propertyRow {
+    --name-width: 78px;
+  }
+  .propertyRow .propertyName {
+    font-size: 12px;
+  }
+  .propertyRow:has(small) .propertyValue {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .propertyRow:has(small) .disclose {
+    display: none;
+  }
+  .propertyRow:has(small) {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  .propertyRow:has(small) small {
+    margin-left: auto;
+  }
+}
+@media (pointer: coarse) {
+  .propertyRow,
+  .targetList label,
+  .weekGrid button,
+  .timePresets button {
+    min-height: 42px;
+  }
+  .pickerEntry button {
+    width: 36px;
+    height: 36px;
+  }
+}

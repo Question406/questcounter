@@ -1,0 +1,159 @@
+/* Calendar dates and editable date fields */
+.calendar {
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+.monthTop,
+.calendarShortcuts {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.monthTop {
+  margin-top: 6px;
+  padding-inline: 4px;
+}
+.monthTop b {
+  font-size: 14px;
+  letter-spacing: -0.02em;
+  flex: 1;
+}
+.monthTop button,
+.calendarShortcuts button {
+  min-height: 31px;
+  min-width: 30px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 8px;
+}
+.monthTop .goToday,
+.calendarShortcuts button {
+  color: var(--ui-on);
+  font-weight: 550;
+  font-size: 13px;
+  padding: 0 9px;
+}
+:is(.monthTop, .calendarShortcuts) button:hover {
+  background: var(--ui-hover);
+}
+.dayGrid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin-top: 3px;
+  place-items: center;
+  gap: 2px 0;
+}
+.dayGrid small {
+  font-size: 11.5px;
+  font-weight: 550;
+  line-height: 24px;
+  color: var(--ui-muted);
+}
+.dayGrid button {
+  position: relative;
+  width: 100%;
+  max-width: 33px;
+  min-height: 31px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 470;
+}
+.dayGrid .adjacent {
+  color: color-mix(in srgb, var(--ui-muted) 85%, transparent);
+}
+.dayGrid [aria-current] {
+  color: var(--ui-on);
+  box-shadow: inset 0 0 0 1px var(--ui-line);
+  font-weight: 650;
+}
+.dayGrid button:hover {
+  background: var(--ui-hover);
+}
+.dayGrid [data-mark="true"] {
+  color: var(--ui-on);
+  font-weight: 590;
+}
+.dayGrid [data-mark="true"]::after {
+  position: absolute;
+  bottom: 3px;
+  left: calc(50% - 1.5px);
+  content: "";
+  width: 3px;
+  height: 3px;
+  border-radius: 100%;
+  background: currentColor;
+}
+.dayGrid button[aria-pressed="true"] {
+  color: white;
+  background: var(--ui-solid);
+  font-weight: 600;
+  box-shadow: 0 2px 4px #16352720;
+}
+.datePanel {
+  padding: 9px;
+}
+.calendarShortcuts {
+  padding-top: 6px;
+  border-top: 1px solid var(--ui-line);
+  margin-top: 7px;
+}
+.calendarShortcuts button {
+  flex: 1;
+  background: transparent;
+  display: flex;
+  justify-content: center;
+  gap: 3px;
+  color: var(--ui-ink);
+  padding: 0 3px;
+  font-size: 12px;
+}
+.calendarShortcuts button:last-child:has(svg) {
+  color: var(--ui-muted);
+}
+.calendarShortcuts svg {
+  width: 12px;
+}
+@media (max-width: 540px) {
+  .modal {
+    --inset: 16px;
+    gap: 15px;
+    border-radius: 13px;
+  }
+  .modal .pair:has(.dateField) {
+    grid-template-columns: 1fr;
+  }
+  .controlFace {
+    gap: 6px;
+  }
+  .modal .field input:not([type="checkbox"]),
+  .modal [data-slot="textarea"],
+  .controlFace input,
+  .searchOptions input {
+    font-size: 16px;
+  }
+}
+@media (pointer: coarse) {
+  .controlFace,
+  .pickItem,
+  .monthTop button,
+  .calendarShortcuts button {
+    min-height: 44px;
+  }
+  .dayGrid button {
+    min-height: 38px;
+  }
+}
+@media (forced-colors: active) {
+  input[type="checkbox"],
+  input[type="checkbox"].toggleTrack {
+    appearance: auto;
+  }
+  input[type="checkbox"]::before {
+    display: none;
+  }
+  button[aria-pressed="true"],
+  .pickItem[aria-selected="true"] {
+    outline: 2px solid Highlight;
+  }
+}

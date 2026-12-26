@@ -1,0 +1,99 @@
+/* Filter and display popovers */
+.menuForm {
+  z-index: 70;
+  width: min(314px, calc(100vw - 20px));
+  max-height: var(--radix-popover-content-available-height);
+  overflow: auto;
+  overscroll-behavior: contain;
+  gap: 14px;
+  padding: 17px;
+}
+.menuForm b {
+  font-size: 15px;
+}
+.menuForm .toggleRow {
+  width: 100%;
+  min-height: 32px;
+}
+.menuForm .toggleRow span {
+  flex: 1;
+}
+.menuForm button:disabled {
+  opacity: 0.5;
+}
+.menuForm.filterMenu {
+  width: min(314px, calc(100vw - 20px));
+  padding: 6px;
+  gap: 1px;
+}
+.filterMenu > .row {
+  padding: 5px 9px 8px;
+  margin-bottom: 3px;
+  border-bottom: 1px solid var(--ui-line);
+}
+.filterMenu > .row b {
+  font-size: 13px;
+  font-weight: 590;
+}
+.filterMenu .propertyRow {
+  --name-width: 103px;
+}
+.filterMenu .toggleRow {
+  padding: 8px 9px 6px;
+  border-top: 1px solid var(--ui-line);
+  margin-top: 4px;
+  min-height: 40px;
+}
+.filterMenu .propertyRow small {
+  margin-left: auto;
+}
+.filterMenu .propertyRow small + .disclose {
+  margin-left: 0;
+}
+.layoutMenu {
+  gap: 8px;
+  width: min(292px, calc(100vw - 20px));
+}
+.layoutMenu .field {
+  padding-bottom: 13px;
+  margin-bottom: 3px;
+  border-bottom: 1px solid var(--ui-line);
+}
+.layoutMenu output {
+  min-width: 54px;
+  text-align: center;
+  line-height: 26px;
+  background: var(--ui-soft);
+  color: var(--ui-on);
+  border-radius: 7px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+#lane-width {
+  flex: 1;
+  min-width: 0;
+  appearance: none;
+  height: 22px;
+  background: linear-gradient(
+      to right,
+      var(--ui-solid) var(--fill),
+      var(--ui-line) var(--fill)
+    )
+    center / 100% 5px no-repeat;
+}
+#lane-width::-webkit-slider-thumb {
+  appearance: none;
+  width: 17px;
+  height: 17px;
+  border: 2px solid var(--ui-solid);
+  background: var(--ui-sheet);
+  border-radius: 50%;
+  box-shadow: 0 1px 3px #1b302923;
+}
+#lane-width::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--ui-solid);
+  background: var(--ui-sheet);
+  border-radius: 50%;
+}

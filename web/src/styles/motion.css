@@ -1,0 +1,9 @@
+@media (prefers-reduced-motion: reduce) {
+  .controlFace,
+  .controlFace .disclose,
+  .toggleTrack::before,
+  .segments button,
+  .scheduleShortcuts button {
+    transition: none;
+  }
+}
