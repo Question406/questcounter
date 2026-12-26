@@ -193,6 +193,7 @@ func (q query) board(pid int64) row {
 	}
 	p["cancelled"] = q.rows("SELECT id,title,version FROM task WHERE project_id=? AND cancelled=1", pid)
 	p["columns"] = cols
+	p["views"] = q.views(pid)
 	p["metadataEditing"] = p["status"] == "ACTIVE"
 	return p
 }

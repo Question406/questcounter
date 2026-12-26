@@ -18,6 +18,9 @@ type taskInput struct {
 }
 type verification struct{ Name, Result, Detail string }
 type args struct {
+	ViewID int64        `json:",omitempty"`
+	View   *boardFilter `json:",omitempty"`
+
 	DraftKey string `json:",omitempty"`
 
 	Selection    []selectedTask   `json:",omitempty"`
@@ -62,6 +65,9 @@ type args struct {
 }
 
 var operations = map[string]string{
+	"save_view":   "projectId, name, view: {search,status,category,owner,body,sort}, viewId and expectedVersion for edits",
+	"delete_view": "projectId, viewId, expectedVersion",
+
 	"sync_draft": "draftKey, content (editor JSON, empty to discard), expectedVersion",
 
 	"batch_tasks":            "projectId, selection: [{id,version,claimToken?}], plan?, due?, category?, firstAt? with timezone (add an inbox reminder to each task)",
@@ -148,6 +154,8 @@ func (q query) execute(op string, a args, localHooks bool) row {
 	switch op {
 	case "sync_draft":
 		return q.syncDraft(a)
+	case "save_view", "delete_view":
+		return q.saveView(op, a)
 	case "save_weekly":
 		return q.saveWeekly(a)
 	case "project_state":
