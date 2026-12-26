@@ -279,6 +279,7 @@
   "taskLookup": "輸入任務名稱或編號",
   "reviewDate": "複查日",
   "claimHere": "本瀏覽器已認領",
+  "sharedDetails": "可在這裡修改說明和截止日。記錄進度或變更狀態請使用原認領端。",
   "claimElsewhere": "此任務由另一台裝置或 CLI 認領。請回到原用戶端，或確認交接。",
   "handoff": "交接到本機",
   "handReason": "交接原因",

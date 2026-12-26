@@ -258,10 +258,12 @@ function draft(task?: Task, defaultAssignee = "") {
 export function TaskForm({
   board,
   task,
+  limited = false,
   close,
 }: {
   board: Board;
   task?: Task;
+  limited?: boolean;
   close: () => void;
 }) {
   const create = useCreate();
@@ -276,7 +278,7 @@ export function TaskForm({
       change({ ...values, [k]: e.target.value }),
   });
   const tasks = allTasks(board).filter((i) => i.id !== task?.id);
-  const current = task?.status === "IN_PROGRESS";
+  const detailsOnly = limited || task?.status === "IN_PROGRESS";
   const rules = useApp((s) => s.data!.reminders.rules);
   const [custom, useCustom] = useState(false);
   async function save() {
@@ -299,7 +301,7 @@ export function TaskForm({
           !task.due &&
           rules.some((r) => r.spec.taskId === task.id && r.suspended) &&
           confirm(t("confirmRestore")),
-        ...(current
+        ...(detailsOnly
           ? { description: values.description, due: values.due }
           : values),
       });
@@ -326,7 +328,7 @@ export function TaskForm({
         autoFocus={!task}
         placeholder={t("title")}
         aria-label={t("title")}
-        disabled={current}
+        disabled={detailsOnly}
         required
         maxLength={300}
         {...field("title")}
@@ -339,7 +341,7 @@ export function TaskForm({
         {...field("description")}
       />
       <div className="properties">
-        {!current && (
+        {!detailsOnly && (
           <>
             <div>
               {custom ? (
@@ -402,7 +404,7 @@ export function TaskForm({
           onChange={(due) => change({ ...values, due })}
         />
         {task && <DueChanges task={task} due={values.due} />}
-        {!current && tasks.length > 0 && (
+        {!detailsOnly && tasks.length > 0 && (
           <TaskPicker
             tasks={tasks}
             exclude={task?.id}
@@ -703,6 +705,7 @@ export function QuestDetail({
   const [editing, edit] = useState(false);
   const { data, view } = useApp();
   const detail = data?.detail;
+  const shared = detail?.sharedDetails && !valid;
   const tasks = allTasks(board);
   const downstream = tasks.filter((i) => i.prerequisites.includes(task.id));
   function close() {
@@ -758,12 +761,17 @@ export function QuestDetail({
           </span>
         </div>
         {editing ? (
-          <TaskForm task={task} board={board} close={() => edit(false)} />
+          <TaskForm
+            task={task}
+            board={board}
+            limited={shared}
+            close={() => edit(false)}
+          />
         ) : (
           <>
             <div className="row start">
               <h2 className="grow">{task.title}</h2>
-              {active && task.status !== "DONE" && valid && (
+              {active && task.status !== "DONE" && (valid || shared) && (
                 <Button size="sm" variant="outline" onClick={() => edit(true)}>
                   <Pencil />
                   {t("editTask")}

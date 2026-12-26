@@ -279,6 +279,7 @@
   "taskLookup": "Find tasks by name or number",
   "reviewDate": "Review date",
   "claimHere": "Claimed in this browser",
+  "sharedDetails": "You can edit the description and due date here. Use the claiming device to update progress or status.",
   "claimElsewhere": "Another client holds this claim. Continue there or confirm a handoff.",
   "handoff": "Transfer claim here",
   "handReason": "Reason for handoff",

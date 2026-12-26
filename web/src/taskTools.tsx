@@ -67,12 +67,17 @@ export function TaskTools({
   );
   const params = { taskId: task.id, expectedVersion: task.version };
   const locked = task.status === "BLOCKED" || task.status === "IN_PROGRESS";
+  const shared = data?.detail?.sharedDetails;
   return (
     <>
       {locked && valid === false && (
-        <div className="notice">
-          <p>{t("claimElsewhere")}</p>
-          <Button size="sm" onClick={() => open("handoff")}>
+        <div className={shared ? "muted" : "notice"}>
+          <p>{t(shared ? "sharedDetails" : "claimElsewhere")}</p>
+          <Button
+            size="sm"
+            variant={shared ? "link" : "default"}
+            onClick={() => open("handoff")}
+          >
             {t("handoff")}
           </Button>
         </div>
@@ -84,7 +89,7 @@ export function TaskTools({
             {t("recordStage")}
           </Button>
         )}
-        {task.status !== "DONE" && (task.due || !locked || valid) && (
+        {task.status !== "DONE" && (task.due || !locked || valid || shared) && (
           <Button
             size="sm"
             variant="outline"

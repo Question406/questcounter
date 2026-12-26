@@ -60,6 +60,7 @@ export type Log = {
 };
 export type Detail = {
   id: number;
+  sharedDetails?: boolean;
   history: Log[];
   evidence: {
     id: number;

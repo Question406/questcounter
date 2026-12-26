@@ -13,6 +13,8 @@ function cli(...args: string[]) {
     env: {
       ...process.env,
       TRACKER_TOKEN: "",
+      TRACKER_DEFAULT_ASSIGNEE: "",
+      TRACKER_SHARED_DETAILS_OWNER: "Kai",
       TRACKER_URL: url,
       TRACKER_DATA: dir,
       TRACKER_ADDR: addr,
@@ -653,6 +655,60 @@ test("named defaults, weekly preview, small screens and a concurrent pause", asy
   await expect(dialog).toHaveCount(0);
   expect(rules()[0].enabled).toBe(0);
   expect(rules()[0].title).toBe("Weekly review");
+});
+
+test("a second device edits details without acquiring the CLI claim", async ({
+  page,
+}) => {
+  const projectId = call("create_project", { name: "Shared task details" }).id;
+  const [id, other] = call("create_tasks", {
+    projectId,
+    tasks: [{ title: "Review notes" }, { title: "Separate owner" }],
+  }).ids;
+  call("claim_task", { taskId: id, assignee: "Kai", expectedVersion: 1 });
+  call("claim_task", { taskId: other, assignee: "Lin", expectedVersion: 1 });
+  await open(page, projectId);
+  await card(page, id).click();
+  await expect(page.getByText(/可在这里修改说明/)).toBeVisible();
+  await expect(button(page, "完成任务")).toHaveCount(0);
+  await expect(button(page, "记录进展")).toHaveCount(0);
+  await button(page, "编辑任务").click();
+  await expect(page.getByLabel("标题", { exact: true })).toBeDisabled();
+  await expect(page.getByLabel("负责人", { exact: true })).toHaveCount(0);
+  await page.getByLabel("说明", { exact: true }).fill("Ready for review");
+  await enterValue(page, "截止日", "2099-06-18");
+  await button(page, "保存").click();
+  await expect(page.getByRole("dialog")).toContainText("Ready for review");
+  const read = () =>
+    JSON.parse(cli("get", "/api/projects/" + projectId + "/tasks/" + id));
+  expect(read()).toMatchObject({
+    assignee: "Kai",
+    status: "IN_PROGRESS",
+    due: "2099-06-18",
+    version: 3,
+  });
+  expect(call("check_claim", { taskId: id }).valid).toBe(true);
+  call("block_task", {
+    taskId: id,
+    expectedVersion: 3,
+    detail: "Review request",
+  });
+  await expect(page.getByRole("dialog")).toContainText("Review request");
+  await button(page, "编辑任务").click();
+  await expect(page.getByLabel("标题", { exact: true })).toBeDisabled();
+  await page.getByLabel("说明", { exact: true }).fill("Review scheduled");
+  await button(page, "保存").click();
+  await expect(page.getByRole("dialog")).toContainText("Review scheduled");
+  expect(read()).toMatchObject({
+    assignee: "Kai",
+    status: "BLOCKED",
+    version: 5,
+  });
+  expect(call("check_claim", { taskId: id }).valid).toBe(true);
+  await button(page, "关闭").click();
+  await card(page, other).click();
+  await expect(button(page, "交接到本机")).toBeVisible();
+  await expect(button(page, "编辑任务")).toHaveCount(0);
 });
 
 test("cross-device handoff, checks, deadline updates and reversible cancellation", async ({
