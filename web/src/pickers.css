@@ -24,7 +24,7 @@
   --ui-solid: #6665d8;
   --ui-shadow: 0 12px 42px -7px #0008, 0 0 0 1px #ffffff0b;
 }
-:is(.modal, .menuForm, .pickPanel, .language-menu, .details) {
+:is(.modal, .menuForm, .pickPanel, .language-menu, .details, .dailyScroll, .commandPanel) {
   --bg: var(--ui-sheet);
   --fg: var(--ui-ink);
   --soft: var(--ui-muted);

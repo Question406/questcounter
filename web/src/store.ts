@@ -218,11 +218,14 @@ function route(): Route {
     pid: Number(q.get("project")),
     tid: Number(q.get("task") || q.get("taskId")),
     view:
-      q.get("view") === "knowledge"
-        ? "notes"
-        : q.get("view") === "reminders"
-          ? "reminders"
-          : "board",
+      !Number(q.get("project")) &&
+      ["today", "waiting"].includes(q.get("view") || "")
+        ? q.get("view")!
+        : q.get("view") === "knowledge"
+          ? "notes"
+          : q.get("view") === "reminders"
+            ? "reminders"
+            : "board",
   };
 }
 type State = Route & {
@@ -289,7 +292,11 @@ export function go(
   if (pid) q.set("project", String(pid));
   if (entryId) q.set("entry", String(entryId));
   if (ruleId) q.set("rule", String(ruleId));
-  if (tid) q.set("task", String(tid));
+  if (tid) {
+    q.set("task", String(tid));
+    if (!get().pid && ["today", "waiting"].includes(get().view))
+      q.set("from", get().view);
+  }
   if (view !== "board") q.set("view", view === "notes" ? "knowledge" : view);
   history[replace ? "replaceState" : "pushState"](
     null,

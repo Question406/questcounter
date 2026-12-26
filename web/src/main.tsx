@@ -5,6 +5,8 @@ import { lazy, Suspense, useLayoutEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { toast, Toaster } from "sonner";
 import {
+  CalendarCheck2,
+  MessagesSquare,
   ArrowRight,
   Bell,
   BookOpen,
@@ -38,6 +40,7 @@ import {
 } from "./ui/dropdown-menu";
 import { Input } from "./ui/input";
 import { Sheet, SheetContent, SheetTitle } from "./ui/sheet";
+const Daily = lazy(() => import("./daily"));
 const Agenda = lazy(() =>
   import("./agenda").then((m) => ({ default: m.Agenda })),
 );
@@ -105,7 +108,7 @@ function Navigation({
   create: () => void;
   hide: () => void;
 }) {
-  const { data, pid, pending, online } = useApp();
+  const { data, pid, view, pending, online } = useApp();
   function open(id = 0) {
     go(id);
     hide();
@@ -113,9 +116,23 @@ function Navigation({
   return (
     <nav aria-label={t("menu")}>
       <AboutQuestCounter />
+      {(["today", "waiting"] as const).map((key) => (
+        <button
+          key={key}
+          className="navlink"
+          aria-current={!pid && view === key ? "page" : undefined}
+          onClick={() => {
+            go(0, 0, key);
+            hide();
+          }}
+        >
+          {key === "today" ? <CalendarCheck2 /> : <MessagesSquare />}
+          {t(key === "today" ? "dayPlan" : "waitingList")}
+        </button>
+      ))}
       <button
         className="navlink"
-        aria-current={!pid ? "page" : undefined}
+        aria-current={!pid && view === "board" ? "page" : undefined}
         onClick={() => open()}
       >
         <LayoutGrid />
@@ -693,7 +710,8 @@ function Login() {
   );
 }
 function App() {
-  const { data, pid, prefs, auth, error } = useApp();
+  const { data, pid, view, prefs, auth, error } = useApp();
+  const daily = view === "today" || view === "waiting";
   const lang = useLocale();
   const [show, create] = useState(false),
     [mobile, open] = useState(false),
@@ -701,8 +719,12 @@ function App() {
   useLayoutEffect(() => {
     document.documentElement.classList.toggle("dark", prefs.dark);
     document.documentElement.lang = lang;
-    document.title = (data?.board?.name || t("overview")) + " · QuestCounter";
-  }, [prefs.dark, lang, data?.board?.name]);
+    document.title =
+      (data?.board?.name ||
+        t(
+          daily ? (view === "today" ? "dayPlan" : "waitingList") : "overview",
+        )) + " · QuestCounter";
+  }, [prefs.dark, lang, data?.board?.name, view, daily]);
   const nav = (
     <Navigation create={() => create(true)} hide={() => open(false)} />
   );
@@ -741,11 +763,19 @@ function App() {
             ) : !data ? (
               <div className="welcome">…</div>
             ) : !pid ? (
-              data.agenda && (
-                <Overview
-                  projects={data.projects}
-                  create={() => create(true)}
-                />
+              daily ? (
+                <Suspense fallback={<div className="welcome">…</div>}>
+                  {data.agenda && (
+                    <Daily key={view} waiting={view === "waiting"} />
+                  )}
+                </Suspense>
+              ) : (
+                data.agenda && (
+                  <Overview
+                    projects={data.projects}
+                    create={() => create(true)}
+                  />
+                )
               )
             ) : (
               data.board?.id === pid && (

@@ -413,5 +413,13 @@
   "delete_check_item": "Checklist item removed",
   "save_followup": "Follow-up scheduled",
   "resolve_followup": "Feedback received",
-  "dayCount": "{done} of {total} items"
+  "dayCount": "{done} of {total} items",
+  "dayOptions": "Plan options",
+  "dayPrev": "Previous day",
+  "dayAfter": "Next day",
+  "clearSearch": "Clear search",
+  "addPlan": "Add to this day",
+  "dueByPlan": "Due by this date",
+  "dayLater": "Move one day later",
+  "pickDone": "Done choosing"
 }

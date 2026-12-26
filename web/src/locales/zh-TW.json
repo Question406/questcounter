@@ -413,5 +413,13 @@
   "delete_check_item": "刪除子項",
   "save_followup": "安排追蹤",
   "resolve_followup": "收到回覆",
-  "dayCount": "完成 {done}/{total} 項"
+  "dayCount": "完成 {done}/{total} 項",
+  "dayOptions": "計畫選項",
+  "dayPrev": "前一天",
+  "dayAfter": "後一天",
+  "clearSearch": "清除搜尋",
+  "addPlan": "加入當天",
+  "dueByPlan": "這天以前到期",
+  "dayLater": "延後一天",
+  "pickDone": "完成選擇"
 }
