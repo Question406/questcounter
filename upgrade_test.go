@@ -109,3 +109,38 @@ func TestPlanningUpgradeKeepsClaimedTask(t *testing.T) {
 	cmd(t, db, "block_task", args{TaskID: 1, ClaimToken: token, Detail: "Awaiting review"})
 	count(t, db, "SELECT count(*) FROM task WHERE id=1 AND status='BLOCKED' AND assignee='Kai'", 1)
 }
+
+func TestResearchUpgradePreservesPersonalWorkspace(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "v7.sqlite")
+	old, err := sql.Open("sqlite", path)
+	must(t, err)
+	_, err = transaction(old, func(q query) any {
+		for _, step := range upgrades[:7] {
+			step(q)
+		}
+		q.exec("PRAGMA user_version=7")
+		q.exec(`INSERT INTO project(id,name,normalized_name,created_at,updated_at) VALUES(1,'Study','study','2027-01-01','2027-01-01');
+  INSERT INTO task(id,project_id,title,status,category,sort_order,position,version,assignee,due,plan_date,day_pinned,day_order,created_at,updated_at)
+  VALUES(1,1,'Review','TODO','TEST',1,2,4,'Jo','2099-02-07','2099-02-02',1,3,'','');
+  INSERT INTO check_item(task_id,title,checked) VALUES(1,'Check data',1);
+  INSERT INTO project_knowledge(project_id,kind,title,content,created_by,created_at,status) VALUES(1,'DECISION','Sampling','Reduce noise','Jo','2027-01-01T03:00:00Z','ACTIVE')`)
+		q.taskAlert(1, 1, "Morgan", "Data quality", args{FirstAt: "2099-02-01T10:00", Timezone: "UTC"})
+		return nil
+	})
+	must(t, err)
+	must(t, old.Close())
+	db := database(t, path)
+	must(t, verifyDB(db))
+	count(t, db, "PRAGMA user_version", len(upgrades))
+	count(t, db, "SELECT count(*) FROM task WHERE plan_date='2099-02-02' AND day_pinned=1 AND day_order=3 AND due='2099-02-07' AND assignee='Jo' AND version=4", 1)
+	count(t, db, "SELECT count(*) FROM check_item WHERE checked=1", 1)
+	count(t, db, "SELECT count(*) FROM rule WHERE enabled=1 AND next_at=unixepoch('2099-02-01 10:00')", 1)
+	_, err = transaction(db, func(q query) any {
+		want(t, q.followups(0)[0].str("person"), "Morgan")
+		want(t, q.timeline(1, viewerZone("UTC"))[0].str("day"), "2027-01-01")
+		want(t, len(q.experiments(1)), 0)
+		want(t, len(q.resources(1)), 0)
+		return nil
+	})
+	must(t, err)
+}
