@@ -15,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Question406/questcounter/internal/httpapi"
 	"github.com/Question406/questcounter/internal/tracker"
 )
 
@@ -25,7 +26,7 @@ func printJSON(v any) error {
 }
 func client(a []string) error {
 	u, err := url.Parse(base())
-	if err != nil || u.User != nil || u.Scheme != "https" && !(u.Scheme == "http" && tracker.Loopback(u.Hostname())) {
+	if err != nil || u.User != nil || u.Scheme != "https" && !(u.Scheme == "http" && httpapi.Loopback(u.Hostname())) {
 		return errors.New("use HTTPS or loopback")
 	}
 	path := "/api/health"

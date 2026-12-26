@@ -22,7 +22,7 @@ func NewServer(db *sql.DB, cfg Config) *Server {
 
 // RunScheduler starts the single delivery worker for this server.
 func (s *Server) RunScheduler(ctx context.Context) {
-	scheduler{s.db, s.localHooks, s.notify}.run(ctx)
+	scheduler{s.db, s.localHooks, s.events.Notify}.run(ctx)
 }
 
 // Tools provides a copy of the command catalog for CLI discovery.

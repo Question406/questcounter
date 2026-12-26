@@ -15,6 +15,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/Question406/questcounter/internal/httpapi"
 	"github.com/Question406/questcounter/internal/tracker"
 )
 
@@ -23,7 +24,7 @@ func serve(db *sql.DB, local, paused bool, assignee, sharedOwner string) error {
 	if err != nil {
 		return err
 	}
-	if (!tracker.Loopback(host) || token != "") && len(token) < 24 {
+	if (!httpapi.Loopback(host) || token != "") && len(token) < 24 {
 		return errors.New("set TRACKER_TOKEN (at least 24 characters)")
 	}
 	ln, err := net.Listen("tcp", addr)

@@ -8,6 +8,8 @@ import (
 	"strconv"
 	"strings"
 	"unicode"
+
+	"github.com/Question406/questcounter/internal/httpapi"
 )
 
 const maxFile = 10 << 20
@@ -17,12 +19,12 @@ const maxFile = 10 << 20
 func (s *Server) upload(w http.ResponseWriter, r *http.Request) {
 	name := strings.TrimSpace(r.URL.Query().Get("name"))
 	if name == "" || len(name) > 400 || strings.ContainsAny(name, "/\\") || strings.IndexFunc(name, unicode.IsControl) >= 0 {
-		respond(w, 422, row{"error": "invalid_text"})
+		httpapi.Respond(w, 422, row{"error": "invalid_text"})
 		return
 	}
 	data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxFile))
 	if err != nil || len(data) == 0 {
-		respond(w, 413, row{"error": "fileLimit"})
+		httpapi.Respond(w, 413, row{"error": "fileLimit"})
 		return
 	}
 	media := "application/octet-stream"
@@ -40,7 +42,7 @@ func (s *Server) upload(w http.ResponseWriter, r *http.Request) {
 		failure(w, err)
 		return
 	}
-	respond(w, http.StatusCreated, result)
+	httpapi.Respond(w, http.StatusCreated, result)
 }
 func (s *Server) download(w http.ResponseWriter, r *http.Request) {
 	result, err := transaction(s.db, func(q query) any {

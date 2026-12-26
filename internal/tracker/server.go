@@ -2,21 +2,18 @@ package tracker
 
 import (
 	"crypto/rand"
-	"crypto/subtle"
 	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"log"
-	"net"
 	"net/http"
-	"net/url"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
+	"github.com/Question406/questcounter/internal/httpapi"
 	"github.com/Question406/questcounter/internal/validation"
 	"github.com/Question406/questcounter/web"
 )
@@ -26,118 +23,34 @@ type Server struct {
 	defaultAssignee    string
 	sharedDetailsOwner string
 	db                 *sql.DB
-	token, session     string
+	token              string
 	localHooks, paused bool
-	mu                 sync.Mutex
-	clients            map[chan struct{}]bool
+	events             httpapi.Events
 }
 
-func (s *Server) notify() {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	for ch := range s.clients {
-		select {
-		case ch <- struct{}{}:
-		default:
-		}
-	}
-}
-func (s *Server) events(w http.ResponseWriter, r *http.Request) {
-	ch := make(chan struct{}, 1)
-	s.mu.Lock()
-	s.clients[ch] = true
-	s.mu.Unlock()
-	defer func() { s.mu.Lock(); delete(s.clients, ch); s.mu.Unlock() }()
-	w.Header().Set("Content-Type", "text/event-stream")
-	w.Header().Set("X-Accel-Buffering", "no")
-	ticker := time.NewTicker(15 * time.Second)
-	defer ticker.Stop()
-	msg := "data: sync\n\n"
-	for {
-		if _, e := io.WriteString(w, msg); e != nil {
-			return
-		}
-		w.(http.Flusher).Flush()
-		select {
-		case <-ch:
-			msg = "data: sync\n\n"
-		case <-ticker.C:
-			msg = ": ping\n\n"
-		case <-r.Context().Done():
-			return
-		}
-	}
-}
-func respond(w http.ResponseWriter, code int, out any) {
-	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	w.WriteHeader(code)
-	json.NewEncoder(w).Encode(out)
-}
 func failure(w http.ResponseWriter, err error) {
 	var f validation.Error
 	if errors.As(err, &f) {
-		respond(w, f.Status, row{"error": f.Code})
+		httpapi.Respond(w, f.Status, row{"error": f.Code})
 		return
 	}
 	log.Print(err)
-	respond(w, 500, row{"error": "server"})
+	httpapi.Respond(w, 500, row{"error": "server"})
 }
 
-// Loopback reports whether a host is local to this device.
-func Loopback(host string) bool { return host == "localhost" || net.ParseIP(host).IsLoopback() }
-func equal(a, b string) bool    { return subtle.ConstantTimeCompare([]byte(a), []byte(b)) == 1 }
-func (s *Server) authorize(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Cache-Control", "no-store")
-		w.Header().Set("X-Content-Type-Options", "nosniff")
-		w.Header().Set("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
-		if s.token == "" {
-			host, _, _ := net.SplitHostPort(r.Host)
-			remote, _, _ := net.SplitHostPort(r.RemoteAddr)
-			if !Loopback(host) || !Loopback(remote) {
-				respond(w, 403, row{"error": "host"})
-				return
-			}
-		}
-		if origin := r.Header.Get("Origin"); origin != "" {
-			u, e := url.Parse(origin)
-			if e != nil || u.Host != r.Host || (u.Scheme != "https" && u.Scheme != "http") {
-				respond(w, 403, row{"error": "origin"})
-				return
-			}
-		}
-		if r.Method != "GET" && r.Method != "HEAD" && r.Header.Get("X-Tracker") != "1" {
-			respond(w, 403, row{"error": "origin"})
-			return
-		}
-		if strings.HasPrefix(r.URL.Path, "/api/") && s.token != "" {
-			cookie, e := r.Cookie("pt_session")
-			valid := equal(r.Header.Get("Authorization"), "Bearer "+s.token)
-			if !valid && (e != nil || !equal(cookie.Value, s.session)) {
-				respond(w, 401, row{"error": "auth"})
-				return
-			}
-			if valid && r.URL.Path == "/api/session" {
-				http.SetCookie(w, &http.Cookie{Name: "pt_session", Value: s.session, Path: "/api", HttpOnly: true, Secure: r.TLS != nil || strings.HasPrefix(r.Header.Get("Origin"), "https://"), SameSite: http.SameSiteStrictMode})
-			}
-		}
-		next.ServeHTTP(w, r)
-	})
-}
+// Handler serves this board's API and embedded frontend.
 func (s *Server) Handler() http.Handler {
-	s.clients = map[chan struct{}]bool{}
-	s.session = rand.Text()
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /api/events", s.events)
+	mux.Handle("GET /api/events", &s.events)
 	mux.HandleFunc("POST /api/attachments", s.upload)
 	mux.HandleFunc("GET /api/attachments/{id}", s.download)
-	mux.HandleFunc("POST /api/session", func(w http.ResponseWriter, r *http.Request) { respond(w, 200, row{"ok": true}) })
+	mux.HandleFunc("POST /api/session", func(w http.ResponseWriter, r *http.Request) { httpapi.Respond(w, 200, row{"ok": true}) })
 	mux.HandleFunc("POST /api/call/{op}", func(w http.ResponseWriter, r *http.Request) {
 		dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 2<<20))
 		dec.DisallowUnknownFields()
 		var a args
 		if dec.Decode(&a) != nil || dec.Decode(new(any)) != io.EOF {
-			respond(w, 400, row{"error": "json"})
+			httpapi.Respond(w, 400, row{"error": "json"})
 			return
 		}
 		if r.PathValue("op") == "check_claim" {
@@ -147,7 +60,7 @@ func (s *Server) Handler() http.Handler {
 			if err != nil {
 				failure(w, err)
 			} else {
-				respond(w, 200, v)
+				httpapi.Respond(w, 200, v)
 			}
 			return
 		}
@@ -163,7 +76,7 @@ func (s *Server) Handler() http.Handler {
 				return
 			}
 			ok, msg := (scheduler{db: s.db, local: s.localHooks}).send(r.Context(), row{"title": "QuestCounter test", "target": c, "eventId": "test-" + rand.Text(), "due": time.Now().Unix()})
-			respond(w, 200, row{"ok": ok, "result": msg})
+			httpapi.Respond(w, 200, row{"ok": ok, "result": msg})
 			return
 		}
 		if r.PathValue("op") == "preview_rule" && a.Rule != nil {
@@ -171,7 +84,7 @@ func (s *Server) Handler() http.Handler {
 			if err != nil {
 				failure(w, err)
 			} else {
-				respond(w, 200, row{"runs": runs})
+				httpapi.Respond(w, 200, row{"runs": runs})
 			}
 			return
 		}
@@ -189,9 +102,9 @@ func (s *Server) Handler() http.Handler {
 			return
 		}
 		if r.PathValue("op") != "sync_draft" {
-			s.notify()
+			s.events.Notify()
 		}
-		respond(w, 200, result)
+		httpapi.Respond(w, 200, result)
 	})
 	mux.HandleFunc("GET /api/", func(w http.ResponseWriter, r *http.Request) {
 		result, e := transaction(s.db, func(q query) any { return s.read(q, r) })
@@ -199,10 +112,10 @@ func (s *Server) Handler() http.Handler {
 			failure(w, e)
 			return
 		}
-		respond(w, 200, result)
+		httpapi.Respond(w, 200, result)
 	})
 	mux.Handle("GET /", http.FileServerFS(web.Dist()))
-	return s.authorize(mux)
+	return httpapi.Protect(s.token, mux)
 }
 func number(raw string) int64 {
 	v, e := strconv.ParseInt(raw, 10, 64)
