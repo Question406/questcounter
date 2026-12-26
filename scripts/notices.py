@@ -30,7 +30,7 @@ def collect(name, root):
 
 collect("Go", Path(read(["go", "env", "GOROOT"])))
 fmt = "{{if .Module}}{{if not .Module.Main}}{{.Module.Path}} {{.Module.Version}} {{.Module.Dir}}{{end}}{{end}}"
-for module in sorted(set(read(["go", "list", "-deps", "-f", fmt, "."]).splitlines())):
+for module in sorted(set(read(["go", "list", "-deps", "-f", fmt, "./cmd/board"]).splitlines())):
     if module:
         name, version, root = module.split(" ", 2)
         collect(name + "@" + version, Path(root))

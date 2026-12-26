@@ -22,7 +22,7 @@ The CLI reads `TRACKER_LANG`, then `LC_ALL`, `LC_MESSAGES` and `LANG` for `./boa
 4. Keep new accessibility labels, keyboard instructions, drag announcements and validation messages in the catalogs. Map stable API values to labels at the display boundary.
 5. Run the checks below. TypeScript checks keys against the English catalog. `TestCatalogParity` compares all three sets of keys and variable names, including repeated variables and empty translations.
 
-The browser imports the JSON files through [strings.ts](../web/src/strings.ts). Go embeds the same catalogs for [CLI summaries](../locale.go). Rebuild the web bundle and executable after editing a translation.
+The browser imports the JSON files through [strings.ts](../web/src/strings.ts). Go embeds the same catalogs for [CLI summaries](../internal/cli/locale.go). Rebuild the web bundle and executable after editing a translation.
 
 ## Calendar and time zone labels
 
@@ -32,7 +32,7 @@ The browser imports the JSON files through [strings.ts](../web/src/strings.ts). 
 
 The new-entry form uses `progressPrefix` and a local ISO date for the title. The editor stores a separate `progressDate` for each progress entry. The overview orders published `CONVENTION` entries by this date, then ID. Upgrades and undated CLI submissions can infer the date from the original English and Chinese title formats. Drafts and decisions do not enter the progress summary.
 
-The prefixes appear in persisted data. If a prefix changes, keep the old form in [the date parser](../progress.go) and extend [the mixed-language tests](../locale_test.go). Changing the display language does not rewrite existing entries.
+The prefixes appear in persisted data. If a prefix changes, keep the old form in [the date parser](../internal/tracker/progress.go) and extend [the mixed-language tests](../internal/tracker/locale_test.go). Changing the display language does not rewrite existing entries.
 
 ## Appearance settings
 

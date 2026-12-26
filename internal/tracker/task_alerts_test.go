@@ -1,0 +1,58 @@
+package tracker
+
+import "testing"
+
+func TestQuickCaptureAtomic(t *testing.T) {
+	db := fresh(t)
+	cmd(t, db, "create_project", args{Name: "Daily"})
+	a := args{ProjectID: 1, Title: "Review", PlanDate: "2099-01-08", FirstAt: "2099-01-08T15:00", Timezone: "Invalid/Here", RequestID: "capture", defaultAssignee: "Alex"}
+	rejects(t, db, "quick_add", a, "timezone")
+	count(t, db, "SELECT count(*) FROM task", 0)
+	a.Timezone = "Asia/Shanghai"
+	cmd(t, db, "quick_add", a)
+	cmd(t, db, "quick_add", a)
+	count(t, db, "SELECT count(*) FROM task WHERE assignee='Alex' AND plan_date='2099-01-08' AND due=''", 1)
+	count(t, db, "SELECT count(*) FROM rule WHERE next_at=unixepoch('2099-01-08 07:00')", 1)
+	cmd(t, db, "cancel_task", args{TaskID: 1, ExpectedVersion: i(1)})
+	count(t, db, "SELECT count(*) FROM rule WHERE enabled=1", 0)
+	_, err := transaction(db, func(q query) any {
+		r := q.reminders(1)["rules"].([]row)[0]
+		want(t, r.num("captureId"), int64(1))
+		want(t, r.num("captureClosed"), int64(1))
+		return nil
+	})
+	must(t, err)
+}
+func TestFollowupInboxLifecycle(t *testing.T) {
+	db := fresh(t)
+	cmd(t, db, "create_project", args{Name: "Follow"})
+	cmd(t, db, "create_tasks", args{ProjectID: 1, Tasks: []taskInput{{Title: "Proposal", Assignee: str("Alex")}}})
+	a := args{TaskID: 1, Person: "Jin", Title: "Feedback", FirstAt: "2099-06-01T12:00", Timezone: "UTC", ExpectedVersion: i(1)}
+	rule := cmd(t, db, "save_followup", a).num("ruleId")
+	rejects(t, db, "rule_state", args{RuleID: rule, ProjectID: 1, Version: i(1)}, "locked")
+	a.RuleID = rule
+	a.ExpectedVersion = i(2)
+	a.FirstAt = "2099-06-02T12:00"
+	a.RuleID = cmd(t, db, "save_followup", a).num("ruleId")
+	s := scheduler{db: db, notify: func() {}}
+	must(t, s.prepare(ts("2099-06-01T12:01:00Z")))
+	count(t, db, "SELECT count(*) FROM delivery", 0)
+	for range 2 {
+		must(t, s.prepare(ts("2099-06-02T12:01:00Z")))
+	}
+	count(t, db, "SELECT count(*) FROM delivery", 1)
+	_, err := transaction(db, func(q query) any {
+		want(t, len(q.followups(1)), 1)
+		history := q.reminders(1)
+		want(t, len(history["rules"].([]row)), 0)
+		want(t, history["deliveries"].([]row)[0].num("taskId"), int64(1))
+		want(t, q.inbox(false)[0].num("taskId"), int64(1))
+		return nil
+	})
+	must(t, err)
+	a.ExpectedVersion = i(3)
+	cmd(t, db, "resolve_followup", a)
+	count(t, db, "SELECT count(*) FROM task_alert WHERE closed=0", 0)
+	count(t, db, "SELECT count(*) FROM task WHERE status='TODO' AND assignee='Alex'", 1)
+	count(t, db, "SELECT count(*) FROM delivery WHERE seen=0", 0)
+}

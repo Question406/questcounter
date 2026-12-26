@@ -296,7 +296,7 @@ Use Go 1.26.12 or a compatible newer version, Node.js and npm. See the [tested v
 make build
 # Equivalent steps
 (cd web && npm ci && npm run build)
-CGO_ENABLED=0 go build -buildvcs=false -trimpath -ldflags="-s -w" -o board .
+CGO_ENABLED=0 go build -buildvcs=false -trimpath -ldflags="-s -w" -o board ./cmd/board
 ```
 
 The executable bundles SQLite, the web interface, translations and time zone data. Copy the binary to the target host to run it. Outbound HTTPS needs system CA certificates and DNS. Reuse the same frontend build for Mach-O on macOS and static ELF on Linux.
@@ -306,7 +306,7 @@ mkdir -p bin
 for target in darwin-arm64 darwin-amd64 linux-arm64 linux-amd64
 do
   GOOS="${target%-*}" GOARCH="${target#*-}" CGO_ENABLED=0 \
-    go build -buildvcs=false -trimpath -ldflags="-s -w" -o "bin/board-$target" .
+    go build -buildvcs=false -trimpath -ldflags="-s -w" -o "bin/board-$target" ./cmd/board
 done
 ```
 
