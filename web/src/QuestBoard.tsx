@@ -1,4 +1,5 @@
 import { SelectButton, SelectCards, BatchTools, useSelectCard } from "./batch";
+import { SavedViews, sortCards, viewName } from "./views";
 import { useMemo, useRef, useState, type CSSProperties } from "react";
 import {
   Circle,
@@ -85,7 +86,13 @@ function Filters({ board, create }: { board: Board; create: () => void }) {
           <Button size="sm" variant="outline">
             <ListFilter />
             {t("filter")}
-            {count > 0 && <Badge>{count}</Badge>}
+            {viewName(board, filter) ? (
+              <span className="currentView truncate">
+                {viewName(board, filter)}
+              </span>
+            ) : (
+              count > 0 && <Badge>{count}</Badge>
+            )}
           </Button>
         </Popover.Trigger>
         <Popover.Portal>
@@ -155,6 +162,7 @@ function Filters({ board, create }: { board: Board; create: () => void }) {
               checked={!!filter.body}
               onChange={(body) => set({ filter: { ...filter, body } })}
             />
+            <SavedViews board={board} />
           </Popover.Content>
         </Popover.Portal>
       </Popover.Root>
@@ -467,6 +475,7 @@ export function QuestBoard({
             (f.body && i.description?.toLowerCase().includes(term)) ||
             ("#" + i.id).includes(term)),
       );
+    if (f.sort) for (const lane of statuses) sortCards(result[lane], f.sort);
     return result;
   }, [board, f, optimistic]);
   function clear() {
@@ -484,6 +493,10 @@ export function QuestBoard({
     }
     const lane = destination(over.id, columns);
     if (!lane) return;
+    if (f.sort && lane === task.status) {
+      toast(t("viewSorted"));
+      return;
+    }
     const list = columns[lane];
     const here = list.findIndex((i) => i.id === active.id),
       there = list.findIndex((i) => i.id === over.id);

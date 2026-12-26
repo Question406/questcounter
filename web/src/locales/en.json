@@ -566,5 +566,17 @@
   "batchClear": "Leave blank to clear the date.",
   "batchApply": "Apply changes",
   "batchCategory": "Only unclaimed tasks can be recategorized together.",
-  "batchOutdated": "Some selected tasks changed. Select them again."
+  "batchOutdated": "Some selected tasks changed. Select them again.",
+  "viewName": "View name",
+  "saveView": "Save as view",
+  "savedViews": "Saved views",
+  "viewUpdate": "Update view",
+  "viewRemove": "Remove {name}",
+  "viewEdit": "Edit {name}",
+  "viewSort": "Sort by",
+  "viewManual": "Manual order",
+  "viewRecent": "Newest first",
+  "viewPriority": "Claim order",
+  "viewSaveHint": "Save current filters and sort order",
+  "viewSorted": "Switch to manual order to rearrange cards."
 }

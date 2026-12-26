@@ -566,5 +566,17 @@
   "batchClear": "留空会清除日期。",
   "batchApply": "应用更改",
   "batchCategory": "仅支持批量修改待办任务的分类。",
-  "batchOutdated": "有任务已变更，请重新选择。"
+  "batchOutdated": "有任务已变更，请重新选择。",
+  "viewName": "视图名称",
+  "saveView": "保存为视图",
+  "savedViews": "自定义视图",
+  "viewUpdate": "更新视图",
+  "viewRemove": "删除「{name}」",
+  "viewEdit": "编辑「{name}」",
+  "viewSort": "排序方式",
+  "viewManual": "手动排序",
+  "viewRecent": "最新创建",
+  "viewPriority": "认领顺序",
+  "viewSaveHint": "保存当前筛选与排序",
+  "viewSorted": "切换为手动排序后即可调整卡片顺序。"
 }

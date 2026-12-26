@@ -566,5 +566,17 @@
   "batchClear": "留空會清除日期。",
   "batchApply": "套用變更",
   "batchCategory": "僅支援批次修改待辦任務的分類。",
-  "batchOutdated": "有任務已變更，請重新選擇。"
+  "batchOutdated": "有任務已變更，請重新選擇。",
+  "viewName": "檢視名稱",
+  "saveView": "儲存為檢視",
+  "savedViews": "自訂檢視",
+  "viewUpdate": "更新檢視",
+  "viewRemove": "刪除「{name}」",
+  "viewEdit": "編輯「{name}」",
+  "viewSort": "排序方式",
+  "viewManual": "手動排序",
+  "viewRecent": "最新建立",
+  "viewPriority": "認領順序",
+  "viewSaveHint": "儲存目前篩選與排序",
+  "viewSorted": "切換為手動排序後即可調整卡片順序。"
 }

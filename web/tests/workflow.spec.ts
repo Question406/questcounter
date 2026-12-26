@@ -2121,3 +2121,40 @@ test.describe("Batch edits", () => {
     await expect(page.locator(".ticket .tag")).toHaveText(["Other", "Other"]);
   });
 });
+
+test.describe("Saved board views", () => {
+  test.use({ locale: "en-US", colorScheme: "light" });
+  test("apply a named filter and deadline order after a reload", async ({
+    page,
+  }) => {
+    const projectId = call("create_project", { name: "Verification queue" }).id;
+    call("create_tasks", {
+      projectId,
+      tasks: [
+        { title: "Review appendix", due: "2032-07-07" },
+        { title: "Prototype" },
+        { title: "Review draft", due: "2032-07-01" },
+      ],
+    });
+    await open(page, projectId);
+    await page.locator(".toolbar input").first().fill("Review");
+    await page
+      .getByRole("button", { name: /^Filter/ })
+      .first()
+      .click();
+    await button(page, "Sort by").click();
+    await page.getByRole("option", { name: "Due date" }).click();
+    await button(page, "Save as view").click();
+    await page.getByLabel("View name").fill("Review deadlines");
+    await button(page, "Save as view").click();
+    await expect(button(page, "Review deadlines")).toBeVisible();
+    await shot(page, "saved-views");
+    await page.reload();
+    await button(page, "Filter").click();
+    await button(page, "Review deadlines").click();
+    await expect(page.locator(".card-title")).toHaveText([
+      "Review draft",
+      "Review appendix",
+    ]);
+  });
+});

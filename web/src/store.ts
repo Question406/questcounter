@@ -49,7 +49,14 @@ export type Project = {
   total: number;
   latest?: Note;
 };
+export type SavedView = {
+  id: number;
+  version: number;
+  name: string;
+  filter: string;
+};
 export type Board = Project & {
+  views: SavedView[];
   cancelled: Pick<Task, "id" | "title" | "version">[];
   defaults: string;
   defaultsVersion: number;
@@ -197,7 +204,8 @@ export type Move = {
   beforeId?: number;
   afterId?: number;
 };
-type Filters = {
+export type Filters = {
+  sort?: string;
   body?: boolean;
   search: string;
   status: string;
