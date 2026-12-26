@@ -1,5 +1,11 @@
 # QuestCounter validation and resource measurements
 
+## Version 1.5.0 workspace features
+
+The feature build passed all 48 Go tests under the race detector, static analysis and module verification. The browser run used an isolated HTTP test server and a temporary SQLite database. All 40 Chrome scenarios and both parser tests passed. Coverage includes undo across navigation, browser-native text undo, grouped edits, reminder replacement, saved filters, calendar navigation at 320 pixels, two independent draft clients, standalone app metadata and offline recovery. The notification test intercepts the browser notification API. File tests upload a synthetic screenshot and CSV, render math and code locally, and check that remote images and active markup stay inert.
+
+The upgrade fixture starts at schema 11 with a recorded experiment, pinned reference and weekly draft. Schema 14 preserves them. The backup test checks draft content, view settings and binary attachment bytes in the snapshot. The undo journal stays on the running connection.
+
 ## Version 1.4.0 research workspace
 
 The production build, all 39 Go tests under the race detector, static analysis and module verification passed. The browser suite passed 32 Chrome scenarios plus two deterministic parser tests. Chrome used an isolated Go HTTP test server, temporary SQLite data and local test receivers. The new scenarios cover source navigation, experiment revisions, archived runs, project-specific reports, concurrent draft edits, Markdown downloads, resource types and the six-view picker at 320 pixels.
