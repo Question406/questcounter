@@ -166,7 +166,7 @@ type DateProps = Omit<Dates, "today"> & {
   property?: boolean;
 };
 
-function DateMenu({
+export function DateMenu({
   value,
   onChange,
   today,

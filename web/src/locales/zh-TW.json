@@ -620,5 +620,6 @@
   "batchReplace": "取代即將到來的提醒",
   "batchRemove": "清除即將到來的提醒",
   "batchExisting": "有 {count} 則待觸發的單次站內提醒。跟進與截止日提醒不受影響。",
-  "batchDeselect": "取消全選"
+  "batchDeselect": "取消全選",
+  "calJump": "跳至日期"
 }

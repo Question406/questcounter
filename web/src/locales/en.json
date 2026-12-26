@@ -620,5 +620,6 @@
   "batchReplace": "Replace upcoming alerts",
   "batchRemove": "Clear upcoming alerts",
   "batchExisting": "{count} upcoming one-time inbox reminders. Follow-ups and deadline reminders stay unchanged.",
-  "batchDeselect": "Deselect all"
+  "batchDeselect": "Deselect all",
+  "calJump": "Jump to date"
 }

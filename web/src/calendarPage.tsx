@@ -3,6 +3,7 @@ import {
   CalendarDays,
   CalendarCheck2,
   ChevronLeft,
+  ChevronDown,
   ChevronRight,
   Bell,
   Flag,
@@ -13,7 +14,8 @@ import { go, localDate, setPlanningDay, useApp } from "./store";
 import { ResearchPage, useResearch, IconAction, zoneQuery } from "./researchUI";
 import { useLocale, t, dueDate, weekdays } from "./strings";
 import { Choice } from "./ui/choices";
-import { plus, shift } from "./ui/calendar";
+import { Picker } from "./ui/property";
+import { plus, shift, DateMenu } from "./ui/calendar";
 import { capture } from "./launcher";
 import "./calendarPage.css";
 
@@ -163,7 +165,42 @@ export default function CalendarPage() {
         <IconAction label="calNext" click={() => move(1)}>
           <ChevronRight />
         </IconAction>
-        <h2>{heading}</h2>
+        <h2>
+          <Picker
+            plain
+            tall
+            panel="datePanel"
+            label="calJump"
+            description={heading}
+            focus=".pickerEntry input"
+            trigger={
+              <span className="calJump">
+                {heading}
+                <ChevronDown />
+              </span>
+            }
+          >
+            {(close) => (
+              <DateMenu
+                name="calJump"
+                value={day}
+                today={today}
+                marks={Array.from(
+                  new Set(
+                    value
+                      ?.filter((e) => !scope || e.projectId === +scope)
+                      .map((e) => e.day),
+                  ),
+                )}
+                required
+                onChange={(d) => {
+                  setPlanningDay(d);
+                  close();
+                }}
+              />
+            )}
+          </Picker>
+        </h2>
         <button
           type="button"
           className="calToday"

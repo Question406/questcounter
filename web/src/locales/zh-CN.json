@@ -620,5 +620,6 @@
   "batchReplace": "替换待触发提醒",
   "batchRemove": "清除待触发提醒",
   "batchExisting": "有 {count} 条待触发的单次站内提醒。跟进与截止日提醒不受影响。",
-  "batchDeselect": "取消全选"
+  "batchDeselect": "取消全选",
+  "calJump": "跳转到日期"
 }

@@ -36,10 +36,14 @@ export default function QuickAdd({
   const parsed = manual
     ? { title: raw.trim(), projectId: 0, day: "", time: "", invalid: false }
     : parseCapture(raw, projects, now);
+  const scope =
+    view === "calendar"
+      ? Number(sessionStorage.getItem("calendar-project"))
+      : pid;
   const owner =
     chosen ??
     (parsed.projectId ||
-      projects.find((p) => p.id === pid)?.id ||
+      projects.find((p) => p.id === scope)?.id ||
       (projects.length === 1 ? projects[0].id : 0));
   const active = projects.some((p) => p.id === owner);
   const title = edited ?? parsed.title;
@@ -53,7 +57,7 @@ export default function QuickAdd({
   const firstAt = notify && day ? day + "T" + at : "";
   const past = !!firstAt && new Date(firstAt).getTime() <= Date.now();
   const cloud = useDraft(
-    "capture:" + pid,
+    "capture:" + (projects.some((p) => p.id === scope) ? scope : 0),
     {
       raw: seed,
       chosen: undefined as number | undefined,
@@ -63,7 +67,15 @@ export default function QuickAdd({
       time: undefined as string | undefined,
       manual: false,
     },
-    { raw, chosen, edited, date, alarm, time, manual },
+    {
+      raw,
+      chosen,
+      edited,
+      date: raw && view === "calendar" ? day : date,
+      alarm,
+      time,
+      manual,
+    },
     (v) => {
       write(v.raw);
       select(v.chosen);

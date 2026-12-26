@@ -2222,6 +2222,11 @@ test.describe("Calendar navigation", () => {
     await page.setViewportSize({ width: 320, height: 740 });
     await button(page, "Month").click();
     await expect(page.locator(".calDots i")).toHaveCount(5);
+    await enterValue(page, "Jump to date", "2034-04-12");
+    await expect(page.locator(".calAgenda")).toContainText("Submit revision");
+    await page.locator(".calAgenda .labIcon").click();
+    await expect(page.getByRole("dialog")).toContainText("Artifact review");
+    await page.keyboard.press("Escape");
     expect(
       await page
         .locator(".labScroll")

@@ -248,3 +248,19 @@
     font-size: 13px;
   }
 }
+.calJump {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--fg);
+  font-size: 14px;
+  font-weight: 580;
+}
+.calJump svg {
+  width: 13px;
+  height: 13px;
+  color: var(--soft);
+}
+.calJump:hover {
+  color: var(--accent);
+}
