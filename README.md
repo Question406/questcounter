@@ -304,6 +304,26 @@ Each webhook POST sends JSON with `eventId`, `projectId`, `ruleId`, `title` and 
 
 Go tests live beside the packages they exercise. After building the frontend, run `go test ./...` from the repository root or target one package with `go test ./internal/schedule`.
 
+## Frontend feature modules
+
+[main.tsx](web/src/main.tsx) mounts React and connects to the server. [App](web/src/app/App.tsx) handles sign-in, navigation and personal pages. [Workspace](web/src/app/Workspace.tsx) selects project tabs and coordinates task dialogs.
+
+| Directory under [web/src/features](web/src/features/) | Responsibility |
+| --- | --- |
+| [projects](web/src/features/projects/) | Overview, agenda, project editing and notes. |
+| [board](web/src/features/board/) | Columns, drag and drop, filters, saved views and batch actions. |
+| [tasks](web/src/features/tasks/) | Creation, details, dependencies, claims, handoff, transitions and evidence. |
+| [planning](web/src/features/planning/) | Daily plans, calendar, checklists and follow-ups. |
+| [commands](web/src/features/commands/) | Command menu, quick add and its bilingual parser. |
+| [reminders](web/src/features/reminders/) | Rules, delivery history, channels, schedule previews and time zones. |
+| [inbox](web/src/features/inbox/) | Unread items, snooze, desktop alerts and app installation. |
+| [research](web/src/features/research/) | Experiment setup, observations, revisions and project resources. |
+| [reports](web/src/features/reports/) | Project health, timeline, weekly reports and links to source records. |
+
+Use relative imports for siblings and `@/` for imports from the source root. The [TypeScript config](web/tsconfig.json) supplies the alias to Vite. Keep shared [UI controls](web/src/ui/), [editors and page components](web/src/shared/), [board state](web/src/state/), [date utilities](web/src/lib/) and [translations](web/src/locales/) independent of feature pages.
+
+Keep feature styles beside their components. Pages loaded on demand import their own styles. For rules that apply across routes, [layout.css](web/src/styles/layout.css) and [controls.css](web/src/styles/controls.css) define the load order. Run `npm run build` in `web/` after moving modules, then rebuild the executable before running the [browser tests](web/tests/).
+
 ## Building for macOS and Linux
 
 Use Go 1.26.12 or a compatible newer version, Node.js and npm. See the [tested versions](VALIDATION.md). The lockfiles are `go.mod`, `go.sum`, `web/package.json` and `web/package-lock.json`. Build the web assets before running Go commands in a fresh checkout.

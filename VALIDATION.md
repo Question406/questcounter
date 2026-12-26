@@ -1,5 +1,11 @@
 # QuestCounter validation and resource measurements
 
+## Version 1.5.1 frontend modules
+
+The refactored frontend passed all 40 Chrome scenarios and six tests for capture parsing, calendar arithmetic, reminder time zones and experiment templates. The browser tests used a temporary SQLite database and an isolated loopback test server. The batch editor scenario also passed three consecutive runs, each with a fresh database. All 50 Go race tests passed, along with static analysis and module verification. The CLI tool list and third-party notices matched 1.5.0 byte for byte.
+
+Tracing static and dynamic imports, CSS references and assets from [main.tsx](web/src/main.tsx) reached all 125 source files without cycles. All 13 production stylesheets matched the 1.5.0 build byte for byte. For a visual comparison, both builds used the same synthetic board and fixed clock. Ten states were captured in each of three configurations (Simplified Chinese light at 1360 px, English dark at 375 px and Traditional Chinese dark at 320 px). Of 30 pairs, 26 were pixel-identical. Each remaining pair differed by four pixels, with a maximum channel difference of 4 on a 0–255 scale.
+
 ## Version 1.5.0 workspace features
 
 The feature build passed all 48 Go tests under the race detector, static analysis and module verification. The browser run used an isolated HTTP test server and a temporary SQLite database. All 40 Chrome scenarios and both parser tests passed. Coverage includes undo across navigation, browser-native text undo, grouped edits, reminder replacement, saved filters, calendar navigation at 320 pixels, two independent draft clients, standalone app metadata and offline recovery. The notification test intercepts the browser notification API. File tests upload a synthetic screenshot and CSV, render math and code locally, and check that remote images and active markup stay inert.
