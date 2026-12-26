@@ -599,5 +599,12 @@
   "draftError": "草稿未同步",
   "draftNewer": "原記錄已更新，請核對草稿後再儲存。",
   "draftConfirm": "用同步草稿取代目前編輯內容？",
-  "draftDeleting": "從所有裝置刪除這份草稿？"
+  "draftDeleting": "從所有裝置刪除這份草稿？",
+  "desktopAlerts": "桌面通知",
+  "desktopInfo": "看板或應用程式在背景開啟時，也會顯示新提醒。",
+  "desktopDenied": "請先在瀏覽器設定中允許通知。",
+  "desktopUnavailable": "請透過 HTTPS 或本機位址在支援通知的瀏覽器中開啟。",
+  "installApp": "安裝 QuestCounter",
+  "installHelp": "從瀏覽器選單安裝應用程式，或在手機使用「分享 → 加入主畫面」。",
+  "appStandalone": "已在獨立應用程式中開啟"
 }

@@ -1,3 +1,4 @@
+import { DesktopSettings } from "./desktop";
 import { undo, useUndo } from "./store";
 import { Undo2 } from "lucide-react";
 import { type Group } from "./agenda";
@@ -365,7 +366,7 @@ function Header({
       <Sheet open={inbox} onOpenChange={setInbox}>
         <SheetContent aria-describedby={undefined} className="details">
           <SheetTitle>{t("inbox")}</SheetTitle>
-          <p className="muted">{t("inboxHelp")}</p>
+          <DesktopSettings />
           <div className="row wrap">
             <Button
               size="sm"

@@ -599,5 +599,12 @@
   "draftError": "Draft not synced",
   "draftNewer": "The original changed. Review the draft before saving.",
   "draftConfirm": "Replace current edits with the synced draft?",
-  "draftDeleting": "Delete the draft from all devices?"
+  "draftDeleting": "Delete the draft from all devices?",
+  "desktopAlerts": "Desktop notifications",
+  "desktopInfo": "Show new reminders while QuestCounter is open, including in the background.",
+  "desktopDenied": "Allow notifications in your browser settings first.",
+  "desktopUnavailable": "Notifications require a supported browser on HTTPS or localhost.",
+  "installApp": "Install QuestCounter",
+  "installHelp": "Choose Install app in the browser menu, or Share → Add to Home Screen on mobile.",
+  "appStandalone": "Running as an app"
 }
