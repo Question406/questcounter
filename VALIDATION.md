@@ -1,5 +1,11 @@
 # QuestCounter validation and resource measurements
 
+## Version 1.3.0 planning, follow-ups and search
+
+The production web build, all 32 Go tests under the race detector, static analysis and module verification passed. Playwright passed 24 Chrome scenarios and two deterministic parser tests. The browser run used an isolated Go HTTP test server with a temporary SQLite database. Tests covered light and dark themes, narrow touch layouts, keyboard navigation, both command shortcuts, English and Chinese capture, and returning to the selected planning date.
+
+The upgrade test starts with a claimed task in schema 5. It verifies that schema 6 adds empty plans and checklists, schema 7 adds task alerts, and the original credential still works after a plan and a checklist item are saved. Other tests exercise ordering across projects, stale versions, creation retries, invalid time zones, rescheduling, duplicate scheduler ticks and clearing resolved inbox entries.
+
 ## Version 1.2.5 cross-device task editing
 
 Chrome edited a description and due date after the CLI claimed a task. The CLI kept its claim and recorded a blocker. Chrome then edited the blocked task without a transfer. A second owner's task still required a handoff. The API tests cover disabled sharing, stale versions, protected fields, claim retention and restricted workflow actions.
