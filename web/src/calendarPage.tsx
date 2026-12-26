@@ -1,3 +1,4 @@
+import { localDate, plus, shift } from "@/lib/dates";
 import { useState } from "react";
 import {
   CalendarDays,
@@ -11,13 +12,12 @@ import {
   Plus,
 } from "lucide-react";
 import { go, setPlanningDay } from "@/state/navigation";
-import { localDate } from "@/lib/dates";
 import { useApp } from "@/state/store";
 import { ResearchPage, useResearch, IconAction, zoneQuery } from "./researchUI";
 import { useLocale, t, dueDate, weekdays } from "@/locales/strings";
 import { Choice } from "@/ui/choices";
 import { Picker } from "@/ui/property";
-import { plus, shift, DateMenu } from "@/ui/calendar";
+import { DateMenu } from "@/ui/calendar";
 import { capture } from "@/state/launcher";
 import "./calendarPage.css";
 

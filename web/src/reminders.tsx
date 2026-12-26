@@ -29,7 +29,8 @@ import {
   errorText,
 } from "@/locales/strings";
 import { Merge, same, useCreate } from "@/shared/editing/editor";
-import { initialSchedule, plus, Schedule, wallTime } from "./schedule";
+import { initialSchedule, Schedule, wallTime } from "./schedule";
+import { plus } from "@/lib/dates";
 import { ChannelSettings, TargetPicker, defaults } from "./channels";
 
 function values(rule: Rule) {

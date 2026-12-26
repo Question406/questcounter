@@ -1,3 +1,4 @@
+import { localDate, plus } from "@/lib/dates";
 import { useState, useEffect, type ReactNode } from "react";
 import {
   ArrowDown,
@@ -30,7 +31,6 @@ import {
 import { Button } from "@/ui/button";
 import { type AgendaTask, type Followup } from "@/state/model";
 import { go, setPlanningDay } from "@/state/navigation";
-import { localDate } from "@/lib/dates";
 import { useApp } from "@/state/store";
 import {
   t,
@@ -39,7 +39,6 @@ import {
   useLocale,
   type MessageKey,
 } from "@/locales/strings";
-import { plus } from "@/ui/calendar";
 import { plan, ActionIcon, FollowActions } from "./taskPlan";
 import "./daily.css";
 

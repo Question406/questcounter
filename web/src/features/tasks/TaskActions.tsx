@@ -6,7 +6,7 @@ import { type Task } from "@/state/model";
 import { call } from "@/state/mutations";
 import { useApp } from "@/state/store";
 import { go } from "@/state/navigation";
-import { plus } from "@/ui/calendar";
+import { plus } from "@/lib/dates";
 
 const Handoff = lazy(() => import("./Handoff"));
 const RuleForm = lazy(() =>

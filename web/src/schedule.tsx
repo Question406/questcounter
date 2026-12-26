@@ -29,11 +29,11 @@ import {
   type MessageKey,
 } from "@/locales/strings";
 import { type Spec } from "@/state/model";
-import { DateField, plus } from "@/ui/calendar";
+import { DateField } from "@/ui/calendar";
+import { plus } from "@/lib/dates";
 import { TimeField } from "@/ui/time";
 import { Picker, Property } from "@/ui/property";
 import { Choice, Toggle, type Option } from "@/ui/choices";
-export { plus } from "@/ui/calendar";
 
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const zones = Array.from(
