@@ -1,56 +1,22 @@
 import { useState, Fragment } from "react";
 import {
   ArrowUpRight,
-  BookOpen,
-  CheckCircle2,
-  CircleDot,
-  FlaskConical,
   History,
-  Milestone,
-  GitPullRequest,
   SlidersHorizontal,
   ArrowDownUp,
 } from "lucide-react";
-import { type Board, type Status } from "@/state/model";
-import { go } from "@/state/navigation";
+import { type Board } from "@/state/model";
 import { dueDate, historyNote, t, useLocale } from "@/locales/strings";
 import { Choice } from "@/ui/choices";
-import { ListSearch, DataPage, usePageData, zoneQuery } from "@/shared/pages/DataPage";
+import {
+  ListSearch,
+  DataPage,
+  usePageData,
+  zoneQuery,
+} from "@/shared/pages/DataPage";
+import { eventTypes, openEvent, type EventItem } from "./events";
 import "./timeline.css";
 
-const types = {
-  milestone: ["lineMilestone", Milestone],
-  task: ["lineTask", CircleDot],
-  experiment: ["lineExp", FlaskConical],
-  decision: ["DECISION", GitPullRequest],
-  progress: ["progress", BookOpen],
-  evidence: ["lineEvidence", CheckCircle2],
-} as const;
-export type EventItem = {
-  kind: keyof typeof types;
-  projectId: number;
-  id: number;
-  title: string;
-  day: string;
-  at?: string;
-  detail?: string;
-  results?: string;
-  conclusion?: string;
-  gpuHours?: number;
-  hypothesis?: string;
-  fromStatus?: Status;
-  toStatus?: Status;
-  stage?: string;
-  cancelled?: number;
-};
-export function openEvent(item: EventItem, fromTimeline = false) {
-  if (item.kind === "experiment")
-    go(item.projectId, 0, "experiments", false, 0, item.id);
-  else if (item.kind === "progress" || item.kind === "decision")
-    go(item.projectId, 0, "notes", false, 0, item.id);
-  else if (!item.cancelled)
-    go(item.projectId, item.id, fromTimeline ? "timeline" : "board");
-}
 function description(item: EventItem) {
   if (item.kind === "experiment")
     return (
@@ -100,7 +66,7 @@ export default function Timeline({ board }: { board: Board }) {
           labeled={false}
           options={[
             { value: "all", label: t("lineAll") },
-            ...Object.entries(types).map(([k, [label, Icon]]) => ({
+            ...Object.entries(eventTypes).map(([k, [label, Icon]]) => ({
               value: k,
               label: t(label),
               icon: <Icon />,
@@ -127,7 +93,7 @@ export default function Timeline({ board }: { board: Board }) {
         </p>
       )}
       {visible?.map((r, i) => {
-        const [label, Icon] = types[r.kind];
+        const [label, Icon] = eventTypes[r.kind];
         const timed =
           !["experiment", "progress"].includes(r.kind) &&
           r.at &&

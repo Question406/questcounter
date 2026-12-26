@@ -50,8 +50,8 @@ import { capture, commands, useLauncher } from "@/state/launcher";
 const CommandMenu = lazy(() => import("@/features/commands/CommandMenu"));
 const QuickAdd = lazy(() => import("@/features/commands/QuickAdd"));
 const CalendarPage = lazy(() => import("@/features/planning/CalendarPage"));
-const Weekly = lazy(() => import("./weekly"));
-const HealthPage = lazy(() => import("./health"));
+const Weekly = lazy(() => import("@/features/reports/Weekly"));
+const HealthPage = lazy(() => import("@/features/reports/HealthPage"));
 const personalPages = [
   ["today", "dayPlan", CalendarCheck2],
   ["waiting", "waitingList", MessagesSquare],
@@ -59,7 +59,7 @@ const personalPages = [
   ["health", "healthView", Activity],
   ["weekly", "reportView", CalendarRange],
 ] as const;
-const Timeline = lazy(() => import("./timeline"));
+const Timeline = lazy(() => import("@/features/reports/Timeline"));
 const Experiments = lazy(() => import("@/features/research/Experiments"));
 const Resources = lazy(() => import("@/features/research/Resources"));
 const Daily = lazy(() => import("@/features/planning/Daily"));

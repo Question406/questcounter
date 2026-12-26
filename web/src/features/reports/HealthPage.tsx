@@ -12,7 +12,12 @@ import {
   MessagesSquare,
   SlidersHorizontal,
 } from "lucide-react";
-import { DataPage, usePageData, zoneQuery, ListSearch } from "@/shared/pages/DataPage";
+import {
+  DataPage,
+  usePageData,
+  zoneQuery,
+  ListSearch,
+} from "@/shared/pages/DataPage";
 import { t, dueDate, stamp } from "@/locales/strings";
 import { go } from "@/state/navigation";
 import { localDate } from "@/lib/dates";
