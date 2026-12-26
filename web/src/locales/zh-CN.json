@@ -511,5 +511,19 @@
   "lineOldest": "最早优先",
   "lineNewest": "最新优先",
   "lineOrder": "按日期排序",
-  "lineUndated": "日期待定"
+  "lineUndated": "日期待定",
+  "healthView": "项目健康度",
+  "healthStale": "14 天无进展",
+  "healthMissing": "缺少下一步",
+  "healthDue": "即将截止",
+  "healthWait": "跟进已到期",
+  "healthClear": "暂无风险",
+  "healthFilter": "风险类型",
+  "healthAll": "全部活跃项目",
+  "healthFlagged": "需要关注",
+  "healthSummary": "{count} 个项目中有 {flagged} 个需要关注",
+  "healthLast": "最近活动 · {day}",
+  "healthRules": "判断依据",
+  "healthExplain": "连续 14 天无实质进展、到跟进时间仍未收到回复，或有任务已逾期或在 7 天内截止时标记。进展包括任务开始、完成、阶段证据、已发布的进展与决定、实验结果。可执行任务、待办复查或跟进、最近实验的下一步都算作后续安排。",
+  "healthAction": "可新建一项能直接开始的任务，或安排复查时间。"
 }

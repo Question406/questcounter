@@ -229,7 +229,7 @@ function route(): Route {
     tid: Number(q.get("task") || q.get("taskId")),
     view:
       !Number(q.get("project")) &&
-      ["today", "waiting"].includes(q.get("view") || "")
+      ["today", "waiting", "health"].includes(q.get("view") || "")
         ? q.get("view")!
         : q.get("view") === "knowledge"
           ? "notes"
@@ -317,7 +317,7 @@ export function go(
   if (ruleId) q.set("rule", String(ruleId));
   if (tid) {
     q.set("task", String(tid));
-    if (!get().pid && ["today", "waiting"].includes(get().view))
+    if (!get().pid && ["today", "waiting", "health"].includes(get().view))
       q.set("from", get().view);
   }
   if (view !== "board") q.set("view", view === "notes" ? "knowledge" : view);

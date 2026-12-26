@@ -6,6 +6,7 @@ import { createRoot } from "react-dom/client";
 import { toast, Toaster } from "sonner";
 import {
   History,
+  Activity,
   Library,
   CalendarCheck2,
   MessagesSquare,
@@ -45,6 +46,12 @@ import { Sheet, SheetContent, SheetTitle } from "./ui/sheet";
 import { capture, commands, useLauncher } from "./launcher";
 const CommandMenu = lazy(() => import("./commands"));
 const QuickAdd = lazy(() => import("./quickAdd"));
+const HealthPage = lazy(() => import("./health"));
+const personalPages = [
+  ["today", "dayPlan", CalendarCheck2],
+  ["waiting", "waitingList", MessagesSquare],
+  ["health", "healthView", Activity],
+] as const;
 const Timeline = lazy(() => import("./timeline"));
 const Experiments = lazy(() => import("./experiments"));
 const Resources = lazy(() => import("./resources"));
@@ -124,7 +131,7 @@ function Navigation({
   return (
     <nav aria-label={t("menu")}>
       <AboutQuestCounter />
-      {(["today", "waiting"] as const).map((key) => (
+      {personalPages.map(([key, label, Icon]) => (
         <button
           key={key}
           className="navlink"
@@ -134,8 +141,8 @@ function Navigation({
             hide();
           }}
         >
-          {key === "today" ? <CalendarCheck2 /> : <MessagesSquare />}
-          {t(key === "today" ? "dayPlan" : "waitingList")}
+          <Icon />
+          {t(label)}
         </button>
       ))}
       <button
@@ -813,9 +820,8 @@ function App() {
     document.documentElement.lang = lang;
     document.title =
       (data?.board?.name ||
-        t(
-          daily ? (view === "today" ? "dayPlan" : "waitingList") : "overview",
-        )) + " · QuestCounter";
+        t(personalPages.find(([key]) => key === view)?.[1] ?? "overview")) +
+      " · QuestCounter";
   }, [prefs.dark, lang, data?.board?.name, view, daily]);
   const nav = (
     <Navigation create={() => create(true)} hide={() => open(false)} />
@@ -855,7 +861,11 @@ function App() {
             ) : !data ? (
               <div className="welcome">…</div>
             ) : !pid ? (
-              daily ? (
+              view === "health" ? (
+                <Suspense fallback={null}>
+                  <HealthPage />
+                </Suspense>
+              ) : daily ? (
                 <Suspense fallback={<div className="welcome">…</div>}>
                   {data.agenda && (
                     <Daily key={view} waiting={view === "waiting"} />

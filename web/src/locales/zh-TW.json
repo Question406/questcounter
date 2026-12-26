@@ -511,5 +511,19 @@
   "lineOldest": "最早優先",
   "lineNewest": "最新優先",
   "lineOrder": "依日期排序",
-  "lineUndated": "日期待定"
+  "lineUndated": "日期待定",
+  "healthView": "專案健康度",
+  "healthStale": "14 天無進展",
+  "healthMissing": "缺少下一步",
+  "healthDue": "即將到期",
+  "healthWait": "跟進已到期",
+  "healthClear": "暫無風險",
+  "healthFilter": "風險類型",
+  "healthAll": "所有進行中專案",
+  "healthFlagged": "需要關注",
+  "healthSummary": "{count} 個專案中有 {flagged} 個需要關注",
+  "healthLast": "最近活動 · {day}",
+  "healthRules": "判斷依據",
+  "healthExplain": "連續 14 天無實質進展、到跟進時間仍未收到回覆，或有任務已逾期或在 7 天內截止時標示。進展包含任務開始、完成、階段證據、已發佈的進展與決定、實驗結果。可執行任務、待辦複查或跟進、最近實驗的下一步都算作後續安排。",
+  "healthAction": "可新增一項能直接開始的任務，或安排複查時間。"
 }

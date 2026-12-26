@@ -37,6 +37,14 @@ export function useResearch<T>(path: string) {
       });
     return () => ctrl.abort();
   }, [path, snapshot, attempt]);
+  useEffect(() => {
+    if (!path.startsWith("weekly?") && !path.startsWith("project-health?"))
+      return;
+    const id = window.setInterval(() => {
+      if (!document.hidden) retry((x) => x + 1);
+    }, 60000);
+    return () => window.clearInterval(id);
+  }, [path]);
   const current = read?.path === path ? read : undefined;
   return {
     value: current?.value,

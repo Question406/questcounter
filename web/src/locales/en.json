@@ -511,5 +511,19 @@
   "lineOldest": "Oldest first",
   "lineNewest": "Newest first",
   "lineOrder": "Sort by date",
-  "lineUndated": "Undated"
+  "lineUndated": "Undated",
+  "healthView": "Project health",
+  "healthStale": "Inactive for 14+ days",
+  "healthMissing": "No next step",
+  "healthDue": "Due soon",
+  "healthWait": "Follow-up overdue",
+  "healthClear": "On track",
+  "healthFilter": "Health signal",
+  "healthAll": "All active projects",
+  "healthFlagged": "Needs attention",
+  "healthSummary": "{flagged} of {count} projects need attention",
+  "healthLast": "Last activity · {day}",
+  "healthRules": "How signals work",
+  "healthExplain": "Look for 14 days without progress, a follow-up past its scheduled time, or an overdue deadline or one due in the next 7 days. Progress includes task starts, completions, evidence, published updates and experiment results. A next step can be an actionable task, a scheduled review or follow-up, or the latest experiment’s next step.",
+  "healthAction": "Add an actionable task or schedule the next review."
 }
