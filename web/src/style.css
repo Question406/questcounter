@@ -1613,3 +1613,39 @@ header .quickTrigger svg {
     display: none;
   }
 }
+
+.projectViews {
+  display: flex;
+  align-items: flex-end;
+  min-width: 0;
+}
+.projectViews .tabs {
+  flex: 1;
+  min-width: 0;
+  scrollbar-width: none;
+}
+.projectViews .tabs::-webkit-scrollbar {
+  display: none;
+}
+.projectViews .tabs button {
+  flex-shrink: 0;
+}
+.moreViews {
+  display: none;
+}
+@media (max-width: 992px) {
+  .moreViews {
+    display: grid;
+    place-items: center;
+    align-self: flex-end;
+    width: 34px;
+    height: 34px;
+    margin-bottom: 4px;
+    border-left: 1px solid var(--edge);
+    color: var(--soft);
+  }
+  .moreViews:is(:hover, [data-state="open"]) {
+    background: var(--wash);
+    color: var(--accent);
+  }
+}

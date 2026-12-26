@@ -6,6 +6,7 @@ import { createRoot } from "react-dom/client";
 import { toast, Toaster } from "sonner";
 import {
   History,
+  ChevronDown,
   CalendarRange,
   Activity,
   Library,
@@ -588,6 +589,14 @@ function Overview({
     </div>
   );
 }
+const projectViews = [
+  ["board", Columns3],
+  ["timeline", History],
+  ["notes", BookOpen],
+  ["reminders", Bell],
+  ["experiments", FlaskConical],
+  ["resources", Library],
+] as const;
 function Workspace({ board }: { board: Board }) {
   const { tid, view, data } = useApp();
   const [dialog, show] = useState(""),
@@ -675,36 +684,46 @@ function Workspace({ board }: { board: Board }) {
             )}
           </div>
         )}
-        <div className="tabs row">
-          {Object.entries({
-            board: Columns3,
-            timeline: History,
-            notes: BookOpen,
-            reminders: Bell,
-            experiments: FlaskConical,
-            resources: Library,
-          }).map(([key, Icon]) => (
-            <button
-              key={key}
-              className={key === view ? "activeTab" : ""}
-              aria-current={key === view ? "page" : undefined}
-              onClick={() => go(board.id, 0, key)}
-            >
-              <Icon />
-              {t(
-                key as
-                  | "board"
-                  | "notes"
-                  | "reminders"
-                  | "resources"
-                  | "experiments"
-                  | "timeline",
-              )}
-              {key === "board" && (
-                <span className="count">{allTasks(board).length}</span>
-              )}
-            </button>
-          ))}
+        <div className="projectViews">
+          <div className="tabs row">
+            {projectViews.map(([key, Icon]) => (
+              <button
+                key={key}
+                className={key === view ? "activeTab" : ""}
+                aria-current={key === view ? "page" : undefined}
+                onClick={() => go(board.id, 0, key)}
+              >
+                <Icon />
+                {t(key)}
+                {key === "board" && (
+                  <span className="count">{allTasks(board).length}</span>
+                )}
+              </button>
+            ))}
+          </div>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                className="moreViews"
+                aria-label={t("projectViews")}
+              >
+                <ChevronDown />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="labMenu">
+              {projectViews.map(([key, Icon]) => (
+                <DropdownMenuItem
+                  key={key}
+                  onSelect={() => go(board.id, 0, key)}
+                >
+                  <Icon />
+                  {t(key)}
+                  {key === view && <Check className="ml-auto" />}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </section>
       {view === "board" ? (

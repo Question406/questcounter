@@ -548,5 +548,6 @@
   "reportOverwrite": "Saving will replace the draft for this date and project selection.",
   "reportEvidence": "Based on board records. Review before sharing.",
   "reportOlder": "Draft ending {day}",
-  "reportGenerated": "Generate from current records"
+  "reportGenerated": "Generate from current records",
+  "projectViews": "Project views"
 }

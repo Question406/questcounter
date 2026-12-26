@@ -1984,3 +1984,47 @@ test.describe("Research workspace", () => {
     ).toBeTruthy();
   });
 });
+
+test.describe("Research workspace", () => {
+  test.use({
+    locale: "zh-CN",
+    colorScheme: "dark",
+    viewport: { width: 320, height: 810 },
+    timezoneId: "America/Los_Angeles",
+  });
+  test("mobile project switcher exposes all six views and preserves Chinese experiment results", async ({
+    page,
+  }) => {
+    const projectId = call("create_project", { name: "移动端试验组" }).id;
+    await open(page, projectId);
+    const jump = async (name: string) => {
+      await button(page, "项目视图").click();
+      await expect(page.getByRole("menuitem")).toHaveCount(6);
+      await page.getByRole("menuitem", { name, exact: true }).click();
+    };
+    await jump("实验记录");
+    await button(page, "新建实验").click();
+    await page.getByLabel("实验名称").fill("对照实验");
+    await page.getByLabel("研究假设").fill("调整顺序能减少等待时间");
+    await page.getByText("结果与结论", { exact: true }).click();
+    await page.getByLabel("实际结果").fill("平均等待减少 2 秒");
+    expect(
+      await page
+        .getByRole("dialog")
+        .evaluate((x) => x.scrollWidth <= x.clientWidth + 1),
+    ).toBeTruthy();
+    await button(page, "保存").click();
+    await expect(page.locator(".observation")).toContainText("平均等待");
+    await jump("资源与链接");
+    await expect(
+      page.getByRole("heading", { name: "资源与链接" }),
+    ).toBeVisible();
+    await jump("时间线");
+    await expect(page.locator(".lineEvent")).toContainText("平均等待");
+    expect(
+      await page
+        .locator(".labScroll")
+        .evaluate((x) => x.scrollWidth <= x.clientWidth + 1),
+    ).toBeTruthy();
+  });
+});

@@ -548,5 +548,6 @@
   "reportOverwrite": "儲存後會取代同一日期與專案範圍的週報草稿。",
   "reportEvidence": "依實際紀錄產生，分享前請確認。",
   "reportOlder": "截至 {day} 的草稿",
-  "reportGenerated": "從目前紀錄產生"
+  "reportGenerated": "從目前紀錄產生",
+  "projectViews": "專案檢視"
 }

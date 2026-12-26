@@ -548,5 +548,6 @@
   "reportOverwrite": "保存会替换相同日期和项目范围的周报草稿。",
   "reportEvidence": "根据实际记录生成，分享前请核对。",
   "reportOlder": "截至 {day} 的草稿",
-  "reportGenerated": "从当前记录生成"
+  "reportGenerated": "从当前记录生成",
+  "projectViews": "项目视图"
 }

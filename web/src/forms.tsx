@@ -718,7 +718,17 @@ export function QuestDetail({
       from === "weekly"
     )
       go(0, 0, from, true);
-    else go(board.id, 0, view, true);
+    else
+      go(
+        board.id,
+        0,
+        view,
+        true,
+        0,
+        view === "experiments"
+          ? Number(new URLSearchParams(location.search).get("entry"))
+          : 0,
+      );
   }
   return (
     <Sheet
