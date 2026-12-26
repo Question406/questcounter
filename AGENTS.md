@@ -10,6 +10,13 @@ This repository contains the application source. Use the running instance's API 
 - Use `/api/projects/<id>/tasks/<taskId>` for the current version, dependencies, blockers, evidence and history. Append `/history` for the log alone. Use `/api/projects/<id>/knowledge/<knowledgeId>` for a single entry or `/api/projects/<id>/knowledge?status=DRAFT` for drafts.
 - List write operations with `./board tools` and inspect arguments with `./board tools <name>`. Run `./board call <name> '<JSON>'` or pass multiline JSON on stdin. The CLI retains claim credentials. Never print or forward them.
 
+## Daily plans and task follow-ups
+
+- Search across projects with `/api/search?q=...` and read `agenda` and `followups` from `/api/snapshot`. Verify IDs and read the full task before editing.
+- Use `quick_add` for an individual task with an optional plan date and inbox reminder. Use a stable request ID for retries. Keep the plan date separate from the hard deadline.
+- Use `plan_task`, `save_check_item` and `delete_check_item` with the current task version. Planning and checklist progress leave the claim, prerequisites and completion criteria in place.
+- Use `save_followup` to record the contact, subject, local time and time zone. Pass the existing rule ID to reschedule. Confirm the response before calling `resolve_followup`. These reminders only go to the board inbox.
+
 ## Milestones, claims and evidence
 
 - Use `create_project` to record the deliverable, acceptance criteria and references. Check for existing tasks before creating any. Label milestones M1, M2 and so on. Record owner, deadline, acceptance criteria and decisions needed. Mark unknown details as TBD and leave unknown date fields blank.

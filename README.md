@@ -38,6 +38,26 @@ TRACKER_LANG=zh-CN ./board overview
 
 [Dark theme preview](docs/questboard-dark.png) · [Editing translations and testing locale changes](docs/localization.md)
 
+## Daily planning and follow-ups
+
+Open **Today** in the sidebar and choose unfinished tasks across projects. Pin a task, drag it into place, or focus its title and press Alt+↑ or Alt+↓ to reorder it within a group. The arrow on a row moves it to the following day. The plan date is independent of the deadline, board position and claim order. Use the date controls to plan ahead and share a link such as `/?view=today&day=2027-01-08`.
+
+![Today with a pinned task, checklist progress and a second project](docs/today.png)
+
+In [task details](docs/task-personal.png), add checklist items and check them off as you go. The card and daily list show the completed count. Checking the final item leaves the task open for verification.
+
+Use **Request follow-up** to record a contact, the feedback you need and when to check back. **Waiting for feedback** lists open requests across projects. The reminder goes to your own inbox. The contact receives no message and the assignee stays the same. Edit the follow-up to reschedule it or select **Reply received** to close it. Completing or cancelling the task closes its alerts.
+
+## Command menu and quick add
+
+Press **⌘K** on macOS or **Ctrl+K** on other systems, or select **Search**. The [command menu](docs/command-menu.png) finds projects, tasks, checklist text, notes, reminders and history. Try a task number such as `#12`. Use the arrow keys and Enter to open a result, switch views, create a project or schedule a reminder. Escape dismisses the menu.
+
+Select **Quick add** or turn a search phrase into a task. For example, type `Review the samples tomorrow at 3 pm #Field study`. The browser recognizes common English and Chinese date and time phrases locally. Use `#Project name` or `[Project name]` to select a project explicitly. Review the editable title, project, plan date and optional inbox time before saving.
+
+![Quick add with a parsed task title, project, plan date and inbox time](docs/quick-add.png)
+
+A date alone plans the task. A time adds a one-time inbox reminder in the browser's time zone. Quick add defaults to the day on screen when planning ahead. Saving creates the task and its reminder in one transaction. The server's default assignee applies.
+
 ## Project and task workflow
 
 - **Project overview.** Select a status count or use **Deadlines and follow-ups** to find overdue tasks, the next seven calendar days, review dates, work blocking other tasks, or tasks without deadlines. Open an item to see its task or note. Each row shows a project's goal, latest published progress and completion counts. Record the deliverable, acceptance criteria and key links in the description. Use tasks such as M1 and M2 for milestones, with an owner, category, due date and prerequisites.
@@ -96,6 +116,16 @@ Run `./board tools` to list operations or `./board tools <name>` to inspect para
 ```
 
 Use `update_project`, `update_task_details` and `set_task_dependencies` to edit by ID. A `block_task` request includes `taskId`, `reasonType`, `detail` and optional `blockingTaskIds`. Use the dedicated operations for blocking and completion. Completion requires at least one verification entry. A `FAILED` result prevents completion, and `NOT_RUN` requires an explanation. QuestCounter records the results you supply. Run external experiments and tests separately.
+
+### Planning commands
+
+Read `/api/snapshot` for the cross-project agenda and outstanding follow-ups. Search with `/api/search?q=...` using a URL-encoded query. The CLI takes structured fields for quick entry. For example, the following command plans a task with a one-time inbox reminder.
+
+```sh
+./board call quick_add '{"projectId":1,"title":"Compare samples","planDate":"2099-04-06","firstAt":"2099-04-06T15:00","timezone":"America/Los_Angeles","requestId":"samples-1"}'
+```
+
+Use `plan_task` to change or clear a day, `save_check_item` and `delete_check_item` to edit the checklist, and `save_followup` and `resolve_followup` to manage feedback. Read the current task version before each edit. See `./board tools <name>` for the individual fields.
 
 ## Configuration and storage
 
@@ -207,7 +237,7 @@ done
 
 ## SQLite backup and recovery
 
-Version 1.2.0 upgrades SQLite through schema version 5 in a single transaction on first service start. Take a consistent backup and keep the previous executable before upgrading. Rehearse on an isolated copy with the scheduler paused. Verify counts, claims, links, evidence and next runs. To roll back, stop the new service and restore the matching pre-upgrade database with its previous executable. Reconcile any writes accepted after the upgrade first.
+Version 1.3.0 upgrades SQLite through schema version 7 in a single transaction on first service start. Take a consistent backup and keep the previous executable before upgrading. Rehearse on an isolated copy with the scheduler paused. Verify counts, claims, links, evidence and next runs. To roll back, stop the new service and restore the matching pre-upgrade database with its previous executable. Reconcile any writes accepted after the upgrade first.
 
 Run `backup` on the database host. The command reads local files even when `TRACKER_URL` points elsewhere. It uses SQLite `VACUUM INTO` to include committed WAL data. Backup and restore check integrity and foreign keys and refuse to overwrite an existing destination. The target filesystem must support hard links within the same directory.
 
