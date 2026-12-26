@@ -26,12 +26,12 @@ import { dueDate, stamp, t } from "@/locales/strings";
 import { Merge } from "@/shared/editing/editor";
 import { openEvent, type EventItem } from "./timeline";
 import {
-  ResearchPage,
+  DataPage,
   Options,
   copyText,
-  useResearch,
+  usePageData,
   zoneQuery,
-} from "./researchUI";
+} from "@/shared/pages/DataPage";
 import "./weekly.css";
 
 const sections = [
@@ -320,7 +320,7 @@ function Review({
     editor && editor.endDay !== report.end
       ? report.drafts.find((x) => x.endDay === editor.endDay)
       : undefined;
-  const prior = useResearch<Draft>(
+  const prior = usePageData<Draft>(
     previous
       ? "weekly?draft=" + previous.id + (scope ? "&project=" + scope : "")
       : "",
@@ -350,7 +350,7 @@ function Review({
     </>
   );
   return (
-    <ResearchPage
+    <DataPage
       global
       title="reportView"
       icon={<CalendarRange />}
@@ -435,7 +435,7 @@ function Review({
           }}
         />
       )}
-    </ResearchPage>
+    </DataPage>
   );
 }
 
@@ -448,7 +448,7 @@ function PriorDraft({
   id: number;
   back: () => void;
 }) {
-  const { status, value } = useResearch<Draft>(
+  const { status, value } = usePageData<Draft>(
     "weekly?draft=" + id + (scope ? "&project=" + scope : ""),
   );
   return (
@@ -478,7 +478,7 @@ export default function Weekly() {
     s.data!.projects.find((x) => x.id === selected && x.status === "ACTIVE"),
   );
   const scope = project?.id ?? 0;
-  const { value, status } = useResearch<Report>(
+  const { value, status } = usePageData<Report>(
     "weekly?" + zoneQuery() + (scope ? "&project=" + scope : ""),
   );
   function choose(id: number) {

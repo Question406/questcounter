@@ -25,14 +25,14 @@ import { Input } from "@/ui/input";
 import { DropdownMenuItem } from "@/ui/dropdown-menu";
 import { Modal, Field, Actions, ignore } from "@/shared/editing/fields";
 import {
-  ResearchPage,
+  DataPage,
   IconAction,
   Options,
-  useResearch,
+  usePageData,
   ListSearch,
   copyText,
   entryId,
-} from "./researchUI";
+} from "@/shared/pages/DataPage";
 
 const kinds = {
   github: Code2,
@@ -183,7 +183,7 @@ function ResourceEditor({
 }
 
 export default function Resources({ board }: { board: Board }) {
-  const { value: items, status } = useResearch<Resource[]>(
+  const { value: items, status } = usePageData<Resource[]>(
     "projects/" + board.id + "/resources",
   );
   const focus = entryId();
@@ -290,7 +290,7 @@ export default function Resources({ board }: { board: Board }) {
     );
   }
   return (
-    <ResearchPage
+    <DataPage
       title="resources"
       icon={<Library />}
       actions={
@@ -317,6 +317,6 @@ export default function Resources({ board }: { board: Board }) {
           close={() => edit(undefined)}
         />
       )}
-    </ResearchPage>
+    </DataPage>
   );
 }

@@ -23,7 +23,7 @@ import { DateField } from "@/ui/calendar";
 import { TimeField } from "@/ui/time";
 import { Input } from "@/ui/input";
 import { Button } from "@/ui/button";
-import "./planning.css";
+import "./taskPlan.css";
 
 export function plan(
   task: Pick<AgendaTask, "id" | "version">,

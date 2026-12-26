@@ -39,7 +39,7 @@ import {
 import { TaskForm } from "./TaskForm";
 import { MoveForm, transitions } from "./MoveForm";
 
-const TaskPlan = lazy(() => import("@/taskPlan"));
+const TaskPlan = lazy(() => import("@/features/planning/TaskPlan"));
 export function QuestDetail({
   board,
   task,

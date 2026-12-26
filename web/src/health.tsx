@@ -12,7 +12,7 @@ import {
   MessagesSquare,
   SlidersHorizontal,
 } from "lucide-react";
-import { ResearchPage, useResearch, zoneQuery, ListSearch } from "./researchUI";
+import { DataPage, usePageData, zoneQuery, ListSearch } from "@/shared/pages/DataPage";
 import { t, dueDate, stamp } from "@/locales/strings";
 import { go } from "@/state/navigation";
 import { localDate } from "@/lib/dates";
@@ -55,7 +55,7 @@ function issues(p: Health, today: string) {
 }
 
 export default function HealthPage() {
-  const { value, status } = useResearch<Health[]>(
+  const { value, status } = usePageData<Health[]>(
     "project-health?" + zoneQuery(),
   );
   const [filter, choose] = useState("all");
@@ -79,7 +79,7 @@ export default function HealthPage() {
         b.flags.length - a.flags.length,
     );
   return (
-    <ResearchPage
+    <DataPage
       title="healthView"
       icon={<Activity />}
       global
@@ -191,6 +191,6 @@ export default function HealthPage() {
         </summary>
         <p>{t("healthExplain")}</p>
       </details>
-    </ResearchPage>
+    </DataPage>
   );
 }

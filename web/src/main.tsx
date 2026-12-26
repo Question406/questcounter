@@ -49,7 +49,7 @@ import { Sheet, SheetContent, SheetTitle } from "@/ui/sheet";
 import { capture, commands, useLauncher } from "@/state/launcher";
 const CommandMenu = lazy(() => import("@/features/commands/CommandMenu"));
 const QuickAdd = lazy(() => import("@/features/commands/QuickAdd"));
-const CalendarPage = lazy(() => import("./calendarPage"));
+const CalendarPage = lazy(() => import("@/features/planning/CalendarPage"));
 const Weekly = lazy(() => import("./weekly"));
 const HealthPage = lazy(() => import("./health"));
 const personalPages = [
@@ -62,7 +62,7 @@ const personalPages = [
 const Timeline = lazy(() => import("./timeline"));
 const Experiments = lazy(() => import("./experiments"));
 const Resources = lazy(() => import("./resources"));
-const Daily = lazy(() => import("./daily"));
+const Daily = lazy(() => import("@/features/planning/Daily"));
 const Agenda = lazy(() =>
   import("./agenda").then((m) => ({ default: m.Agenda })),
 );

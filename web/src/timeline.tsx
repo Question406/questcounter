@@ -15,7 +15,7 @@ import { type Board, type Status } from "@/state/model";
 import { go } from "@/state/navigation";
 import { dueDate, historyNote, t, useLocale } from "@/locales/strings";
 import { Choice } from "@/ui/choices";
-import { ListSearch, ResearchPage, useResearch, zoneQuery } from "./researchUI";
+import { ListSearch, DataPage, usePageData, zoneQuery } from "@/shared/pages/DataPage";
 import "./timeline.css";
 
 const types = {
@@ -68,7 +68,7 @@ function description(item: EventItem) {
 }
 
 export default function Timeline({ board }: { board: Board }) {
-  const { status, value } = useResearch<EventItem[]>(
+  const { status, value } = usePageData<EventItem[]>(
     "projects/" + board.id + "/timeline?" + zoneQuery(),
   );
   const [group, filter] = useState("all");
@@ -85,7 +85,7 @@ export default function Timeline({ board }: { board: Board }) {
   );
   if (order === "asc") visible?.reverse();
   return (
-    <ResearchPage
+    <DataPage
       title="timeline"
       icon={<History />}
       actions={<ListSearch value={query} change={find} />}
@@ -167,6 +167,6 @@ export default function Timeline({ board }: { board: Board }) {
           </Fragment>
         );
       })}
-    </ResearchPage>
+    </DataPage>
   );
 }

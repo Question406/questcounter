@@ -9,11 +9,11 @@ import { Button } from "@/ui/button";
 import { toast } from "sonner";
 import { useApp } from "@/state/store";
 import { t, type MessageKey } from "@/locales/strings";
-import "./research.css";
+import "./page.css";
 
 // Fetch these larger views only while visible. A new SSE snapshot invalidates
 // the view, but an already open editor keeps its original optimistic version.
-export function useResearch<T>(path: string) {
+export function usePageData<T>(path: string) {
   const snapshot = useApp((s) => s.data);
   const [read, set] = useState<{ path: string; value?: T; failed?: boolean }>();
   const [attempt, retry] = useState(0);
@@ -81,7 +81,7 @@ export async function copyText(value: string) {
   }
 }
 
-export function ResearchPage({
+export function DataPage({
   title,
   icon,
   actions,

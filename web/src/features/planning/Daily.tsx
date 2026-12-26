@@ -39,7 +39,7 @@ import {
   useLocale,
   type MessageKey,
 } from "@/locales/strings";
-import { plan, ActionIcon, FollowActions } from "./taskPlan";
+import { plan, ActionIcon, FollowActions } from "./TaskPlan";
 import "./daily.css";
 
 function Section({

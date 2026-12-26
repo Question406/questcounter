@@ -33,9 +33,9 @@ import {
   entryId,
   ListSearch,
   Options,
-  ResearchPage,
-  useResearch,
-} from "./researchUI";
+  DataPage,
+  usePageData,
+} from "@/shared/pages/DataPage";
 import "./experiments.css";
 
 const labels = {
@@ -342,7 +342,7 @@ function Observation({ item: r }: { item: Experiment }) {
 }
 
 function Revisions({ pid, id }: { pid: number; id: number }) {
-  const { value, status } = useResearch<Experiment[]>(
+  const { value, status } = usePageData<Experiment[]>(
     "projects/" + pid + "/experiments/" + id,
   );
   return (
@@ -366,7 +366,7 @@ function Revisions({ pid, id }: { pid: number; id: number }) {
 }
 
 export default function Experiments({ board }: { board: Board }) {
-  const { value, status } = useResearch<Experiment[]>(
+  const { value, status } = usePageData<Experiment[]>(
     "projects/" + board.id + "/experiments",
   );
   const [editor, edit] = useState<{
@@ -421,7 +421,7 @@ export default function Experiments({ board }: { board: Board }) {
   }
   const hours = list?.reduce((s, r) => s + (r.gpuHours ?? 0), 0);
   return (
-    <ResearchPage
+    <DataPage
       title="experiments"
       icon={<FlaskConical />}
       actions={
@@ -564,6 +564,6 @@ export default function Experiments({ board }: { board: Board }) {
           finish={finish}
         />
       )}
-    </ResearchPage>
+    </DataPage>
   );
 }

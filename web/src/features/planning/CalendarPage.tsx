@@ -13,13 +13,18 @@ import {
 } from "lucide-react";
 import { go, setPlanningDay } from "@/state/navigation";
 import { useApp } from "@/state/store";
-import { ResearchPage, useResearch, IconAction, zoneQuery } from "./researchUI";
+import {
+  DataPage,
+  usePageData,
+  IconAction,
+  zoneQuery,
+} from "@/shared/pages/DataPage";
 import { useLocale, t, dueDate, weekdays } from "@/locales/strings";
 import { Choice } from "@/ui/choices";
 import { Picker } from "@/ui/property";
 import { DateMenu } from "@/ui/calendar";
 import { capture } from "@/state/launcher";
-import "./calendarPage.css";
+import "./calendar.css";
 
 const modes = ["calDay", "calWeek", "calMonth"] as const;
 const kinds = {
@@ -70,7 +75,7 @@ export default function CalendarPage() {
       ? 7
       : 1;
   const dates = Array.from({ length: days }, (_, i) => plus(start, i));
-  const { value, status } = useResearch<Event[]>(
+  const { value, status } = usePageData<Event[]>(
     "calendar?start=" + start + "&end=" + plus(start, days) + "&" + zoneQuery(),
   );
   const list = (d: string) =>
@@ -139,7 +144,7 @@ export default function CalendarPage() {
     );
   }
   return (
-    <ResearchPage
+    <DataPage
       global
       title="calendar"
       icon={<CalendarDays />}
@@ -292,6 +297,6 @@ export default function CalendarPage() {
           {week ? dates.map(agenda) : agenda(day)}
         </>
       )}
-    </ResearchPage>
+    </DataPage>
   );
 }
