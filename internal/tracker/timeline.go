@@ -7,11 +7,6 @@ import (
 	"time"
 )
 
-func installPublicationDates(q query) {
-	// Existing notes have no publication timestamp. Preserve the known creation date.
-	q.exec("ALTER TABLE project_knowledge ADD COLUMN published_at TEXT")
-}
-
 func viewerZone(zone string) *time.Location {
 	if zone == "" {
 		return time.UTC

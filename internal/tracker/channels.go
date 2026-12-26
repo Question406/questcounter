@@ -9,14 +9,7 @@ import (
 	"time"
 )
 
-func installChannels(q query) {
-	q.exec(`CREATE TABLE channel(id INTEGER PRIMARY KEY, name TEXT UNIQUE NOT NULL COLLATE NOCASE, target TEXT UNIQUE NOT NULL, enabled INTEGER NOT NULL DEFAULT 1, version INTEGER NOT NULL DEFAULT 1);
- ALTER TABLE project ADD COLUMN defaults TEXT NOT NULL DEFAULT '{"board":true,"channelIds":[]}';
- ALTER TABLE project ADD COLUMN defaults_version INTEGER NOT NULL DEFAULT 1;
- ALTER TABLE rule ADD COLUMN archived INTEGER NOT NULL DEFAULT 0;
- ALTER TABLE delivery ADD COLUMN snooze_until INTEGER;
- ALTER TABLE delivery ADD COLUMN channel_name TEXT;
- CREATE INDEX delivery_rule ON delivery(rule_id,id);`)
+func migrateChannelTargets(q query) {
 	for _, r := range q.rows("SELECT id,spec FROM rule ORDER BY id") {
 		s := decodeRule(r.str("spec"))
 		for _, target := range s.Webhooks {

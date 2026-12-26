@@ -12,10 +12,6 @@ import (
 
 const maxFile = 10 << 20
 
-func installAttachments(q query) {
-	q.exec(`CREATE TABLE attachment(id TEXT PRIMARY KEY,name TEXT NOT NULL,media TEXT NOT NULL,data BLOB NOT NULL,created_at TEXT NOT NULL)`)
-}
-
 // Keep files inside the same backup and access boundary as their Markdown.
 // Never interpret the supplied name as a filesystem path or trust its MIME.
 func (s *Server) upload(w http.ResponseWriter, r *http.Request) {

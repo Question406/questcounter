@@ -2,13 +2,9 @@ package tracker
 
 import (
 	"database/sql"
-	_ "embed"
 	"strings"
 	"time"
 )
-
-//go:embed schema.sql
-var schema string
 
 type row map[string]any
 type query struct{ *sql.Tx }

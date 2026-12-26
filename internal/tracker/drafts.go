@@ -5,10 +5,6 @@ import (
 	"regexp"
 )
 
-func installDrafts(q query) {
-	q.exec("CREATE TABLE editor_draft(slot TEXT PRIMARY KEY, content TEXT NOT NULL, updated_at TEXT NOT NULL, version INTEGER NOT NULL)")
-}
-
 // Drafts are board-wide. Keep tombstones to prevent a disconnected browser
 // from reviving a draft another device already discarded or submitted.
 var editorKey = regexp.MustCompile(`^(project|task|note|experiment|weekly|capture|resource|reminder):[0-9:.-]{1,78}$`)

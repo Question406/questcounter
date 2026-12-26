@@ -2,11 +2,6 @@ package tracker
 
 import "slices"
 
-func installViews(q query) {
-	q.exec(`CREATE TABLE saved_view(id INTEGER PRIMARY KEY AUTOINCREMENT, project_id INTEGER NOT NULL REFERENCES project,
- name TEXT NOT NULL COLLATE NOCASE, filter TEXT NOT NULL,version INTEGER NOT NULL DEFAULT 1,UNIQUE(project_id,name))`)
-}
-
 type boardFilter struct {
 	Search   string `json:"search"`
 	Category string `json:"category"`

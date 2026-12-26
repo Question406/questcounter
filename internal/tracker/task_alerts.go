@@ -1,12 +1,5 @@
 package tracker
 
-func installTaskAlerts(q query) {
-	q.exec(`CREATE TABLE task_alert(
- rule_id INTEGER PRIMARY KEY REFERENCES rule, task_id INTEGER NOT NULL REFERENCES task,
- person TEXT NOT NULL, subject TEXT NOT NULL, follow_at INTEGER NOT NULL, closed INTEGER NOT NULL DEFAULT 0);
- CREATE INDEX task_alerts ON task_alert(task_id,closed);`)
-}
-
 // Fixed-time alerts are independent of hard deadlines. A named contact
 // identifies a follow-up managed through the task, never a delivery target.
 func (q query) taskAlert(pid, id int64, person, subject string, a args) int64 {

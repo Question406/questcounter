@@ -9,6 +9,14 @@ import (
 	"github.com/Question406/questcounter/internal/storage"
 )
 
+var schema = func() string {
+	b, err := scripts.ReadFile("schema/001_board.sql")
+	if err != nil {
+		panic(err)
+	}
+	return string(b)
+}()
+
 func TestUpgradeAndCreationReceipts(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "v1.sqlite")
 	old, e := sql.Open("sqlite", path)

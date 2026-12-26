@@ -2,30 +2,43 @@ package tracker
 
 import (
 	"database/sql"
+	"embed"
+	"fmt"
 	"strconv"
 
 	"github.com/Question406/questcounter/internal/storage"
 )
 
-// Each step upgrades one version. The transaction also covers new databases,
-// so an interrupted upgrade never leaves a partially installed schema.
-var upgrades = []func(query){
-	func(q query) { q.exec(schema) },
-	func(q query) {
-		q.exec("CREATE TABLE creation (request_id TEXT PRIMARY KEY, fingerprint TEXT NOT NULL, result TEXT NOT NULL)")
-	},
-	installChannels,
-	installTaskFields,
-	installProgress,
-	installPlanning,
-	installTaskAlerts,
-	installResources,
-	installExperiments,
-	installPublicationDates,
-	installReports,
-	installDrafts,
-	installViews,
-	installAttachments,
+//go:embed schema/*.sql
+var scripts embed.FS
+
+// Numbered files are append-only. Reject gaps and duplicate versions
+// before opening a board.
+var upgrades = migrations()
+
+func migrations() []func(query) {
+	entries, err := scripts.ReadDir("schema")
+	check(err)
+	steps := make([]func(query), 0, len(entries))
+	for i, entry := range entries {
+		v := i + 1
+		name := entry.Name()
+		if len(name) < 5 || name[:4] != fmt.Sprintf("%03d_", v) {
+			panic("non-consecutive schema step: " + name)
+		}
+		sql, err := scripts.ReadFile("schema/" + name)
+		check(err)
+		steps = append(steps, func(q query) {
+			q.exec(string(sql))
+			switch v {
+			case 3:
+				migrateChannelTargets(q)
+			case 5:
+				q.backfill()
+			}
+		})
+	}
+	return steps
 }
 
 // Database centralizes the schema used for live files and snapshots.

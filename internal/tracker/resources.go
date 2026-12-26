@@ -7,14 +7,6 @@ import (
 	"unicode"
 )
 
-func installResources(q query) {
-	q.exec(`CREATE TABLE resource(
- id INTEGER PRIMARY KEY AUTOINCREMENT,project_id INTEGER NOT NULL REFERENCES project,
- name TEXT NOT NULL,kind TEXT NOT NULL,url TEXT NOT NULL,pinned INTEGER NOT NULL DEFAULT 0,
- version INTEGER NOT NULL DEFAULT 1,updated_at TEXT NOT NULL);
- CREATE INDEX project_resources ON resource(project_id,pinned,id);`)
-}
-
 // The server stores references only. A directory is inert text, never a link
 // or a filesystem operation. HTTP links may not contain inline credentials.
 func reference(value string, directory bool) string {

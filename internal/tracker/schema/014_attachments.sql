@@ -1,0 +1,1 @@
+CREATE TABLE attachment(id TEXT PRIMARY KEY,name TEXT NOT NULL,media TEXT NOT NULL,data BLOB NOT NULL,created_at TEXT NOT NULL);

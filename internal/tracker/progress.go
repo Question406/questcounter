@@ -9,12 +9,6 @@ import (
 	"github.com/Question406/questcounter/web"
 )
 
-func installProgress(q query) {
-	q.exec(`ALTER TABLE project_knowledge ADD COLUMN progress_date TEXT NOT NULL DEFAULT '';
- ALTER TABLE project_knowledge ADD COLUMN review_date TEXT NOT NULL DEFAULT '';
- ALTER TABLE project_knowledge ADD COLUMN supersedes INTEGER REFERENCES project_knowledge;`)
-	q.backfill()
-}
 func legacyDate(title string) string {
 	for _, prefix := range []string{"Project progress · ", "项目进展 · ", "專案進展 · "} {
 		if strings.HasPrefix(title, prefix) && len(title) >= len(prefix)+10 {
