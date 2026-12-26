@@ -10,7 +10,9 @@ import { plus } from "@/lib/dates";
 
 const Handoff = lazy(() => import("./Handoff"));
 const RuleForm = lazy(() =>
-  import("@/reminders").then((m) => ({ default: m.RuleForm })),
+  import("@/features/reminders/RuleForm").then((m) => ({
+    default: m.RuleForm,
+  })),
 );
 export function TaskActions({
   task,

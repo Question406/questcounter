@@ -73,7 +73,7 @@ const Notes = lazy(() =>
   import("@/features/projects/Notes").then((m) => ({ default: m.Notes })),
 );
 const Reminders = lazy(() =>
-  import("./reminders").then((m) => ({ default: m.Reminders })),
+  import("@/features/reminders/Reminders").then((m) => ({ default: m.Reminders })),
 );
 import { QuestDetail } from "@/features/tasks/QuestDetail";
 import { TaskForm } from "@/features/tasks/TaskForm";
