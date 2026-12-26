@@ -23,7 +23,7 @@ func (q query) projectHealth(at time.Time) []row {
 			}
 		}
 		due := q.rows("SELECT id,title,due FROM task WHERE project_id=? AND cancelled=0 AND status<>'DONE' AND due<>'' AND due<? ORDER BY due,id", pid, limit)
-		late := q.rows(`SELECT t.id,t.title,a.person,a.subject,a.follow_at FROM task_alert a JOIN task t ON t.id=a.task_id
+		late := q.rows(`SELECT t.id,t.title,a.rule_id,a.person,a.subject,a.follow_at FROM task_alert a JOIN task t ON t.id=a.task_id
  WHERE t.project_id=? AND a.person<>'' AND a.closed=0 AND a.follow_at<=? AND t.status<>'DONE' AND t.cancelled=0 ORDER BY a.follow_at`, pid, at.Unix())
 		next := q.number(`SELECT EXISTS(SELECT 1 FROM task t WHERE t.project_id=? AND t.cancelled=0 AND t.status IN ('TODO','IN_PROGRESS')
  AND NOT EXISTS(SELECT 1 FROM task_dependency d JOIN task pre ON d.depends_on_task_id=pre.id WHERE d.task_id=t.id AND pre.status<>'DONE')

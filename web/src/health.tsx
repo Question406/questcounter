@@ -27,6 +27,7 @@ type Health = {
   missing: boolean;
   deadlines: { id: number; title: string; due: string }[];
   waiting: {
+    ruleId: number;
     id: number;
     title: string;
     person: string;
@@ -151,7 +152,7 @@ export default function HealthPage() {
               ))}
               {p.waiting.map((x) => (
                 <button
-                  key={x.id + "-" + x.followAt + x.subject}
+                  key={x.ruleId}
                   onClick={() => go(p.projectId, x.id)}
                 >
                   <MessagesSquare />
