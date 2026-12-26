@@ -29,7 +29,11 @@ func (q query) command(op string, a args, local bool) row {
 	if a.RequestID == "" {
 		return q.execute(op, a, local)
 	}
-	require(len(a.RequestID) <= 100 && (op == "save_resource" && a.ResourceID == 0 || op == "quick_add" || op == "create_project" || op == "create_tasks" || op == "submit_knowledge_draft" || op == "save_rule" && a.RuleID == 0), 422, "request_id")
+	creating := op == "save_experiment" && a.ExperimentID == 0 ||
+		op == "save_resource" && a.ResourceID == 0 ||
+		op == "save_rule" && a.RuleID == 0 ||
+		slices.Contains([]string{"quick_add", "create_project", "create_tasks", "submit_knowledge_draft"}, op)
+	require(len(a.RequestID) <= 100 && creating, 422, "request_id")
 	key := creationKey(op, a)
 	if op == "create_tasks" {
 		// Distinguish explicit blanks from omissions in new receipts only.

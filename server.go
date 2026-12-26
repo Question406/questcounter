@@ -244,6 +244,11 @@ func (s *server) read(q query, r *http.Request) any {
 	pid := number(parts[0])
 	project := q.project(pid)
 	switch parts[1] {
+	case "experiments":
+		if len(parts) == 3 {
+			return q.revisions(pid, number(parts[2]))
+		}
+		return q.experiments(pid)
 	case "resources":
 		return q.resources(pid)
 	case "board":
