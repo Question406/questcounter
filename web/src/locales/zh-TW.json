@@ -95,7 +95,7 @@
   "draft": "儲存草稿",
   "source": "來源任務",
   "content": "內容",
-  "snapshot": "階段\n推進狀態\n硬截止\n目前里程碑\n最新證據\n待做決策\n下一步\n負責人\n等待與跟進\n下次檢查",
+  "snapshot": "階段\n推進狀態\n硬截止\n目前里程碑\n最新證據\n待做決策\n下一步\n負責人{assignee}\n等待與跟進\n下次檢查",
   "decisionTemplate": "日期\n決策\n理由\n證據連結\n下一步",
   "addRule": "新增提醒",
   "editRule": "編輯提醒",

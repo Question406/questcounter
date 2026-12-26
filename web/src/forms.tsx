@@ -42,6 +42,7 @@ import {
   type Status,
   call,
   useApp,
+  useDefaultAssignee,
   go,
   allTasks,
 } from "./store";
@@ -233,21 +234,22 @@ export function ProjectForm({
     </Modal>
   );
 }
-function owners(tasks: Task[]) {
-  return Array.from(
-    new Set(
+function owners(tasks: Task[], defaultAssignee: string) {
+  return [
+    ...new Set(
       [...tasks]
         .sort((a, b) => b.id - a.id)
         .flatMap((task) => [task.assignee, task.plannedOwner])
+        .concat(defaultAssignee)
         .filter(Boolean),
     ),
-  );
+  ];
 }
-function draft(task?: Task) {
+function draft(task?: Task, defaultAssignee = "") {
   return {
     title: task?.title || "",
     description: task?.description || "",
-    assignee: task?.assignee || "",
+    assignee: task?.assignee ?? defaultAssignee,
     category: task?.category || "OTHER",
     due: task?.due || "",
     prerequisiteTaskIds: task?.prerequisites || [],
@@ -263,9 +265,10 @@ export function TaskForm({
   close: () => void;
 }) {
   const create = useCreate();
-  const [original, remember] = useState(draft(task));
+  const defaultAssignee = useDefaultAssignee();
+  const [original, remember] = useState(() => draft(task, defaultAssignee));
   const [base, setBase] = useState(task?.version),
-    [values, change] = useState(draft(task));
+    [values, change] = useState(original);
   const stale = task?.version !== base;
   const field = (k: keyof Omit<typeof values, "prerequisiteTaskIds">) => ({
     value: values[k],
@@ -388,7 +391,7 @@ export function TaskForm({
               value={values.assignee}
               onChange={(assignee) => change({ ...values, assignee })}
               disabled={task?.status === "BLOCKED"}
-              people={owners(tasks)}
+              people={owners(tasks, defaultAssignee)}
             />
           </>
         )}
@@ -472,9 +475,11 @@ export function MoveForm({
   close: () => void;
   stage?: boolean;
 }) {
+  const defaultAssignee = useDefaultAssignee();
   const { task, status } = move,
     [reason, setReason] = useState(""),
-    [person, setPerson] = useState(task.assignee || ""),
+    initialPerson = task.assignee || task.plannedOwner || defaultAssignee,
+    [person, setPerson] = useState(initialPerson),
     [summary, setSummary] = useState(""),
     [checks, setChecks] = useState([{ ...emptyCheck }]),
     [reasonType, setType] = useState("OTHER"),
@@ -568,7 +573,7 @@ export function MoveForm({
             blockers.length ||
             reasonType !== "OTHER" ||
             link ||
-            person !== (task.assignee || "")
+            person !== initialPerson
           )
         }
         onSubmit={(e) => {
@@ -580,12 +585,13 @@ export function MoveForm({
           <PersonInput
             value={person}
             onChange={setPerson}
-            people={current ? owners(allTasks(current)) : []}
+            people={owners(current ? allTasks(current) : [], defaultAssignee)}
           />
         )}
         {status === "TODO" && (
           <p className="notice">
-            {t("releaseHint")} {task.plannedOwner || t("unassigned")}
+            {t("releaseHint")}{" "}
+            {task.plannedOwner || defaultAssignee || t("unassigned")}
           </p>
         )}
         {status === "BLOCKED" && (

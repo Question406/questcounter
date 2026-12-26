@@ -20,6 +20,7 @@ import {
   allTasks,
   go,
   useApp,
+  useDefaultAssignee,
   call,
   localDate,
 } from "./store";
@@ -159,12 +160,15 @@ export function Notes({ board }: { board: Board }) {
     </div>
   );
 }
-function fields(n?: Note) {
+function progressTemplate(name = "") {
+  return t("snapshot", { assignee: name && " · " + name });
+}
+function fields(n?: Note, snapshot = progressTemplate()) {
   const today = localDate().slice(0, 10);
   return {
     kind: n?.kind ?? "CONVENTION",
     title: n?.title ?? t("progressPrefix") + " · " + today,
-    content: n?.content ?? t("snapshot"),
+    content: n?.content ?? snapshot,
     reviewDate: n?.reviewDate || "",
     progressDate: n?.progressDate || today,
     sourceTaskId: n?.sourceTaskId ?? null,
@@ -181,8 +185,11 @@ function NoteForm({
   note?: Note;
   correction?: Note;
 }) {
+  const defaultAssignee = useDefaultAssignee();
+  const snapshot = progressTemplate(defaultAssignee);
+  const templates = [snapshot, progressTemplate(), t("decisionTemplate")];
   const [base, remember] = useState(note),
-    [initial] = useState(() => fields(note || correction)),
+    [initial] = useState(() => fields(note || correction, snapshot)),
     [v, set] = useState(initial);
   const latest = useApp((s) => s.data!.notes.find((n) => n.id === note?.id));
   const stale = base && latest && latest.revision !== base.revision;
@@ -199,7 +206,7 @@ function NoteForm({
   });
   async function save() {
     if (stale) return;
-    if ([t("snapshot"), t("decisionTemplate")].includes(v.content.trim())) {
+    if (templates.includes(v.content.trim())) {
       fail(true);
       return;
     }
@@ -241,11 +248,7 @@ function NoteForm({
           ).map(([k, Icon]) => ({ value: k, label: t(k), icon: <Icon /> }))}
           onChange={(next) => {
             const kind = next as Note["kind"];
-            const template = [
-              t("snapshot"),
-              t("decisionTemplate"),
-              "",
-            ].includes(v.content);
+            const template = !v.content || templates.includes(v.content);
             const auto = v.title === fields().title || !v.title;
             set({
               ...v,
@@ -257,7 +260,7 @@ function NoteForm({
                 : v.title,
               content: template
                 ? kind === "CONVENTION"
-                  ? t("snapshot")
+                  ? snapshot
                   : kind === "DECISION"
                     ? t("decisionTemplate")
                     : ""

@@ -95,7 +95,7 @@
   "draft": "Save draft",
   "source": "Source task",
   "content": "Content",
-  "snapshot": "Stage\nStatus\nDeadline\nMilestone\nLatest evidence\nOpen decisions\nNext step\nOwner\nFollow-up\nNext review",
+  "snapshot": "Stage\nStatus\nDeadline\nMilestone\nLatest evidence\nOpen decisions\nNext step\nOwner{assignee}\nFollow-up\nNext review",
   "decisionTemplate": "Date\nDecision\nRationale\nEvidence links\nNext step",
   "addRule": "New reminder",
   "editRule": "Edit reminder",

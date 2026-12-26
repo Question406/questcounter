@@ -67,3 +67,19 @@ func TestDefaultAssigneeReceipts(t *testing.T) {
 	cmd(t, db, "create_tasks", batch)
 	count(t, db, "SELECT count(*) FROM task", 3)
 }
+
+func TestDefaultAssigneeTemplate(t *testing.T) {
+	for _, lang := range []string{"en", "zh-CN", "zh-TW"} {
+		b, err := messages.ReadFile("web/src/locales/" + lang + ".json")
+		must(t, err)
+		var catalog map[string]string
+		must(t, json.Unmarshal(b, &catalog))
+		filled := strings.ReplaceAll(catalog["snapshot"], "{assignee}", " · Alex")
+		blank := strings.ReplaceAll(catalog["snapshot"], "{assignee}", "")
+		want(t, strings.Contains(filled, "Alex"), true)
+		want(t, originalTemplate(filled, "Alex"), true)
+		want(t, originalTemplate(blank, "Alex"), true)
+		want(t, originalTemplate(filled+"\nReviewed", "Alex"), false)
+		want(t, originalTemplate(catalog["decisionTemplate"], "Alex"), true)
+	}
+}

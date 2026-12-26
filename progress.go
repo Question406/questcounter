@@ -30,14 +30,17 @@ func (q query) backfill() {
 		}
 	}
 }
-func originalTemplate(body string) bool {
+func originalTemplate(body, assignee string) bool {
+	content := strings.Join(strings.Fields(body), " ")
 	for _, lang := range []string{"en", "zh-CN", "zh-TW"} {
 		raw, err := messages.ReadFile("web/src/locales/" + lang + ".json")
 		check(err)
 		var templates struct{ Snapshot, DecisionTemplate string }
 		check(json.Unmarshal(raw, &templates))
-		for _, v := range []string{templates.Snapshot, templates.DecisionTemplate} {
-			if strings.Join(strings.Fields(body), " ") == strings.Join(strings.Fields(v), " ") {
+		blank := strings.ReplaceAll(templates.Snapshot, "{assignee}", "")
+		filled := strings.ReplaceAll(templates.Snapshot, "{assignee}", " · "+assignee)
+		for _, v := range []string{blank, filled, templates.DecisionTemplate} {
+			if content == strings.Join(strings.Fields(v), " ") {
 				return true
 			}
 		}

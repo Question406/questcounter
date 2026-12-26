@@ -881,6 +881,54 @@ test.describe("Selection controls", () => {
       },
     });
   }
+  test("task and progress forms respect a server default and explicit assignees", async ({
+    page,
+  }) => {
+    const projectId = call("create_project", { name: "Assignments" }).id;
+    const [named, openTask] = call("create_tasks", {
+      projectId,
+      tasks: [
+        { title: "Named", assignee: "Jo" },
+        { title: "Open", assignee: "" },
+      ],
+    }).ids;
+    await page.route("**/api/snapshot*", async (route) => {
+      const response = await route.fetch();
+      const snapshot = await response.json();
+      await route.fulfill({
+        response,
+        json: { ...snapshot, defaultAssignee: "Alex" },
+      });
+    });
+    await open(page, projectId);
+    const owner = page.getByLabel("Assignee", { exact: true });
+    await button(page, "New task").click();
+    await expect(owner).toHaveValue("Alex");
+    await page.getByLabel("Title", { exact: true }).fill("Default assignment");
+    await button(page, "Create").click();
+    await expect(
+      page.locator(".ticket").filter({ hasText: "Default assignment" }),
+    ).toContainText("Alex");
+
+    for (const [id, name] of [
+      [named, "Jo"],
+      [openTask, "Alex"],
+    ] as const) {
+      await card(page, id).click();
+      await button(page, "Claim task").click();
+      await expect(owner).toHaveValue(name);
+      await button(page, "Cancel").click();
+      await expect(owner).toHaveCount(0);
+      await button(page, "Close").click();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+    }
+    await page.getByRole("button", { name: /Progress & decisions/ }).click();
+    await button(page, "New entry").click();
+    await expect(page.getByLabel("Content")).toHaveValue(/Owner · Alex/);
+    await button(page, "Save draft").click();
+    await expect(page.getByRole("alert")).toContainText("Add details");
+  });
+
   test("keyboard calendar, recent owners, category menu and source search", async ({
     page,
   }) => {

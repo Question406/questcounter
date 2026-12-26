@@ -142,6 +142,7 @@ export type Review = {
   id: number;
 };
 export type Snapshot = {
+  defaultAssignee?: string;
   agenda?: AgendaTask[];
   reviews?: Review[];
   projects: Project[];
@@ -366,6 +367,8 @@ export async function call(
     set({ pending: false, optimistic: undefined });
   }
 }
+export const useDefaultAssignee = () =>
+  useApp((s) => s.data?.defaultAssignee ?? "");
 export const allTasks = (b: Board) => statuses.flatMap((s) => b.columns[s]);
 export function localDate(at = new Date()) {
   return new Date(+at - at.getTimezoneOffset() * 60000)
