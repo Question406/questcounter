@@ -183,7 +183,7 @@ func (q query) board(pid int64) row {
 			waiting[id] = append(waiting[id], pre)
 		}
 	}
-	for _, t := range q.rows("SELECT t.*,b.detail AS blocked_reason FROM task t LEFT JOIN task_block_event b ON t.current_block_event_id=b.id WHERE t.project_id=? AND t.cancelled=0 ORDER BY t.position,t.id", pid) {
+	for _, t := range q.rows("SELECT t.*,"+checkCounts+",b.detail AS blocked_reason FROM task t LEFT JOIN task_block_event b ON t.current_block_event_id=b.id WHERE t.project_id=? AND t.cancelled=0 ORDER BY t.position,t.id", pid) {
 		delete(t, "claimHash")
 		id := t.num("id")
 		t["prerequisites"] = append([]int64{}, deps[id]...)
@@ -199,6 +199,7 @@ func (q query) board(pid int64) row {
 func (q query) detail(pid, id int64) row {
 	t := q.one("SELECT * FROM task WHERE project_id=? AND id=?", pid, id)
 	delete(t, "claimHash")
+	t["checklist"] = q.rows("SELECT id,title,checked FROM check_item WHERE task_id=? ORDER BY id", id)
 	t["prerequisites"] = q.rows("SELECT t.id,t.title,t.status,t.category,t.assignee FROM task_dependency d JOIN task t ON t.id=d.depends_on_task_id WHERE task_id=?", id)
 	t["downstreamTasks"] = q.rows("SELECT t.id,t.title,t.status,t.category,t.assignee FROM task_dependency d JOIN task t ON t.id=d.task_id WHERE d.depends_on_task_id=?", id)
 	t["currentBlocker"] = nil

@@ -37,6 +37,9 @@ func (q query) taskAction(pid int64, t row, op string, a args) row {
 			require(q.number("SELECT count(*) FROM task_block_dependency d JOIN task_block_event b ON b.id=d.block_event_id WHERE d.blocking_task_id=? AND b.cleared_at IS NULL", id) == 0, 422, "dependency")
 		}
 		q.exec("UPDATE task SET cancelled=?,version=version+1,updated_at=? WHERE id=?", cancel, now(), id)
+		if cancel {
+			q.clearPlan(id)
+		}
 		q.syncDue(id, cancel, a.RestoreRules)
 	}
 	q.audit(id, "TODO", "TODO", op)

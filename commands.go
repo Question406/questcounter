@@ -18,6 +18,10 @@ type taskInput struct {
 }
 type verification struct{ Name, Result, Detail string }
 type args struct {
+	PlanDate string `json:",omitempty"`
+	Pinned   *bool  `json:",omitempty"`
+	ItemID   int64  `json:",omitempty"`
+	Checked  *bool  `json:",omitempty"`
 	// Server policy is not part of the client request or creation receipt.
 	defaultAssignee                                                                string
 	sharedDetailsOwner                                                             string
@@ -51,6 +55,9 @@ var operations = map[string]string{
 	"create_project":         "name, description?",
 	"update_project":         "projectId, version, name, description",
 	"create_tasks":           "projectId, tasks: [{title, description?, category?, due?, assignee?, dependsOnIndexes?: [1-based], dependsOnTaskIds?: [id]}]",
+	"plan_task":              "taskId, expectedVersion, planDate (YYYY-MM-DD or empty), pinned?, beforeId? or afterId?",
+	"save_check_item":        "taskId, expectedVersion, title for a new item, itemId? with checked? or title?",
+	"delete_check_item":      "taskId, expectedVersion, itemId",
 	"prioritize_task":        "taskId, expectedVersion",
 	"check_claim":            "taskId (claim auto)",
 	"handoff_task":           "taskId, expectedVersion, assignee, note",
@@ -252,6 +259,8 @@ func (q query) execute(op string, a args, localHooks bool) row {
 	t := q.one("SELECT * FROM task WHERE project_id=? AND id=?", pid, a.TaskID)
 	require(t.num("cancelled") == 0 || op == "restore_task", 409, "locked")
 	switch op {
+	case "plan_task", "save_check_item", "delete_check_item":
+		return q.organize(t, op, a)
 	case "handoff_task", "prioritize_task", "cancel_task", "restore_task":
 		return q.taskAction(pid, t, op, a)
 	}
@@ -448,6 +457,9 @@ func (q query) move(pid int64, t row, op string, a args) row {
 	}
 	q.exec("UPDATE task SET status=?,assignee=?,claim_hash=?,claimed_at=?,current_block_event_id=?,updated_at=?,version=version+1 WHERE id=?", to, owner, secret, claimed, block, now(), id)
 	if to == "DONE" || from == "DONE" {
+		if to == "DONE" {
+			q.clearPlan(id)
+		}
 		q.syncDue(id, to == "DONE", a.RestoreRules)
 	}
 	q.audit(id, from, to, note)
