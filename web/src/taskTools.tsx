@@ -4,10 +4,10 @@ import { Picker, Property } from "./ui/property";
 import { Choice } from "./ui/choices";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
-import { Textarea } from "./ui/textarea";
-import { Actions, Field, ignore, Modal } from "./forms";
+import { Field, ignore, Modal } from "./forms";
 import { t, dueDate } from "./strings";
 import { type Task, type Board, call, useApp, allTasks, go } from "./store";
+const Handoff = lazy(() => import("./handoff"));
 const RuleForm = lazy(() =>
   import("./reminders").then((m) => ({ default: m.RuleForm })),
 );
@@ -47,65 +47,6 @@ export function useClaim(task: Task) {
     };
   }, [task.version, task.id, task.status]);
   return state?.version === task.version ? state.valid : undefined;
-}
-function Handoff({ task, close }: { task: Task; close: () => void }) {
-  const [base] = useState(task);
-  const [assignee, set] = useState(task.assignee),
-    [note, write] = useState(""),
-    [confirmed, confirm] = useState(false);
-  const stale = base.version !== task.version;
-  return (
-    <Modal title={t("handoff")} close={close}>
-      <form
-        data-unsaved={!!note || assignee !== base.assignee}
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!confirmed || stale) return;
-          void call("handoff_task", {
-            taskId: task.id,
-            expectedVersion: base.version,
-            assignee,
-            note,
-          })
-            .then(close)
-            .catch(ignore);
-        }}
-      >
-        <p>
-          #{base.id} · {base.title} · {base.assignee}
-        </p>
-        <Field label="owner">
-          <Input
-            required
-            value={assignee}
-            onChange={(e) => set(e.target.value)}
-          />
-        </Field>
-        <Field label="handReason">
-          <Textarea
-            required
-            value={note}
-            onChange={(e) => write(e.target.value)}
-          />
-        </Field>
-        <label className="row">
-          <input
-            required
-            type="checkbox"
-            checked={confirmed}
-            onChange={(e) => confirm(e.target.checked)}
-          />
-          {t("confirmTransfer")}
-        </label>
-        {stale && <div role="alert">{t("conflict")}</div>}
-        <Actions
-          close={close}
-          submit="handoff"
-          disabled={stale || !confirmed || !note.trim()}
-        />
-      </form>
-    </Modal>
-  );
 }
 export function TaskTools({
   task,
@@ -188,12 +129,10 @@ export function TaskTools({
             : t("off")}
         </button>
       ))}
-      {modal === "handoff" && <Handoff task={task} close={() => open("")} />}
-      {modal === "rule" && (
-        <Suspense fallback={null}>
-          <RuleForm task={task} close={() => open("")} />
-        </Suspense>
-      )}
+      <Suspense fallback={null}>
+        {modal === "handoff" && <Handoff task={task} close={() => open("")} />}
+        {modal === "rule" && <RuleForm task={task} close={() => open("")} />}
+      </Suspense>
     </>
   );
 }
