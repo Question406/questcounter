@@ -524,7 +524,7 @@
   "healthSummary": "{flagged} of {count} projects need attention",
   "healthLast": "Last activity · {day}",
   "healthRules": "How signals work",
-  "healthExplain": "Look for 14 days without progress, a follow-up past its scheduled time, or an overdue deadline or one due in the next 7 days. Progress includes task starts, completions, evidence, published updates and experiment results. A next step can be an actionable task, a scheduled review or follow-up, or the latest experiment’s next step.",
+  "healthExplain": "Look for 14 days without progress, a follow-up past its scheduled time, or an overdue deadline or one due in the next 7 days. Progress includes task starts, completions, evidence, published updates and experiment results. A next step can be an actionable task, a scheduled review or follow-up, or the next step in the latest experiment or published progress note.",
   "healthAction": "Add an actionable task or schedule the next review.",
   "reportView": "Weekly report",
   "reportActive": "Latest records",

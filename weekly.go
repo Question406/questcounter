@@ -42,8 +42,14 @@ func (q query) weekly(scope int64, at time.Time) row {
 			r["projectId"] = pid
 			groups[group] = append(groups[group], r)
 		}
+		if next := q.projectNext(pid, end); next != nil && next.str("recorded") >= start {
+			add("upcoming", next)
+		}
 		for _, r := range q.timeline(pid, at.Location()) {
 			day := r.str("day")
+			if day > end && day <= through && r.str("kind") == "experiment" && r.str("results") == "" && r.str("conclusion") == "" {
+				add("upcoming", row{"id": r["id"], "kind": "experiment", "title": r["title"], "day": day, "reason": "planDate", "detail": r["hypothesis"]})
+			}
 			if day < start || day > end {
 				continue
 			}

@@ -33,7 +33,7 @@ func (q query) projectHealth(at time.Time) []row {
  OR EXISTS(SELECT 1 FROM task_block_event b JOIN task t ON t.id=b.task_id WHERE t.project_id=? AND b.cleared_at IS NULL AND b.review_date>=?)
  OR coalesce((SELECT next_step<>'' FROM experiment WHERE project_id=? AND archived=0 ORDER BY day DESC,id DESC LIMIT 1),0)`,
 			pid, pid, at.Unix(), pid, today, pid, today, pid)
-		out = append(out, row{"projectId": pid, "name": p["name"], "last": last, "stale": last != "" && last <= stale, "missing": next == 0, "deadlines": due, "waiting": late})
+		out = append(out, row{"projectId": pid, "name": p["name"], "last": last, "stale": last != "" && last <= stale, "missing": next == 0 && q.projectNext(pid, today) == nil, "deadlines": due, "waiting": late})
 	}
 	return out
 }

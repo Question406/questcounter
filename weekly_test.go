@@ -40,3 +40,25 @@ func TestWeeklyWindowsAndSavedDrafts(t *testing.T) {
 	must(t, err)
 	count(t, db, "SELECT count(*) FROM project_knowledge", 0)
 }
+
+func TestPublishedNextStep(t *testing.T) {
+	db := fresh(t)
+	cmd(t, db, "create_project", args{Name: "Study"})
+	at := time.Date(2027, 4, 4, 12, 0, 0, 0, time.UTC)
+	for ix, body := range []string{"- 下一步：重复实验", "**Next step** · Read results", "下一步 · 待定"} {
+		r := cmd(t, db, "submit_knowledge_draft", args{ProjectID: 1, Kind: "CONVENTION", Title: "Update", ProgressDate: "2027-04-02", Content: body})
+		cmd(t, db, "review_knowledge", args{ProjectID: 1, KnowledgeID: r.num("id"), ExpectedRevision: 1, Status: "ACTIVE"})
+		_, err := transaction(db, func(q query) any {
+			want(t, q.projectHealth(at)[0]["missing"], any(ix == 2))
+			list := q.weekly(1, at)["groups"].(map[string][]row)["upcoming"]
+			if ix == 2 {
+				want(t, len(list), 0)
+			} else {
+				want(t, len(list), 1)
+				want(t, list[0].str("title"), []string{"重复实验", "Read results"}[ix])
+			}
+			return nil
+		})
+		must(t, err)
+	}
+}
