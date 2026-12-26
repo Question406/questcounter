@@ -549,5 +549,10 @@
   "reportEvidence": "Based on board records. Review before sharing.",
   "reportOlder": "Draft ending {day}",
   "reportGenerated": "Generate from current records",
-  "projectViews": "Project views"
+  "projectViews": "Project views",
+  "undo": "Undo",
+  "undoExpired": "Undo is no longer available.",
+  "undoSuccess": "Change undone",
+  "batch_tasks": "Edit selected tasks",
+  "undoEmpty": "No changes to undo"
 }

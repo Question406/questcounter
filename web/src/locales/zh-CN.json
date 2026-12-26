@@ -549,5 +549,10 @@
   "reportEvidence": "根据实际记录生成，分享前请核对。",
   "reportOlder": "截至 {day} 的草稿",
   "reportGenerated": "从当前记录生成",
-  "projectViews": "项目视图"
+  "projectViews": "项目视图",
+  "undo": "撤销",
+  "undoExpired": "该操作已无法撤销。",
+  "undoSuccess": "已撤销更改",
+  "batch_tasks": "批量编辑任务",
+  "undoEmpty": "没有可撤销的操作"
 }

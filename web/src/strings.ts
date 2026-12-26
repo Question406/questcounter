@@ -70,6 +70,8 @@ export function categoryLabel(code: string) {
 
 export function historyNote(note: string) {
   switch (note) {
+    case "batch_tasks":
+    case "undo":
     case "plan_task":
     case "save_check_item":
     case "delete_check_item":

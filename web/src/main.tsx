@@ -1,3 +1,5 @@
+import { undo, useUndo } from "./store";
+import { Undo2 } from "lucide-react";
 import { type Group } from "./agenda";
 import { checkClaim } from "./taskTools";
 import { Links } from "./editor";
@@ -128,6 +130,7 @@ function Navigation({
   hide: () => void;
 }) {
   const { data, pid, view, pending, online } = useApp();
+  const canUndo = useUndo((s) => s.length > 0);
   function open(id = 0) {
     go(id);
     hide();
@@ -191,6 +194,22 @@ function Navigation({
       <div className="connection row">
         <span className={online ? "on" : ""} />
         {t(pending ? "saving" : online ? "synced" : "connecting")}
+        {canUndo && (
+          <button
+            type="button"
+            className="undoAction"
+            aria-label={t("undo")}
+            title={t("undo") + " · ⌘Z / Ctrl+Z"}
+            disabled={pending}
+            onClick={() => {
+              hide();
+              void undo();
+            }}
+          >
+            <Undo2 />
+            {t("undo")}
+          </button>
+        )}
       </div>
     </nav>
   );
@@ -808,6 +827,27 @@ function App() {
   const menu = useLauncher((s) => s.commands);
   useLayoutEffect(() => {
     function shortcut(e: KeyboardEvent) {
+      if (
+        (e.metaKey || e.ctrlKey) &&
+        !e.shiftKey &&
+        !e.altKey &&
+        e.key.toLowerCase() === "z"
+      ) {
+        if (
+          e.defaultPrevented ||
+          e.isComposing ||
+          useApp.getState().auth ||
+          (e.target instanceof Element &&
+            e.target.closest("input,textarea,select,[contenteditable]")) ||
+          document.querySelector(
+            '[role="dialog"][data-state="open"]:not(.details),[data-unsaved="true"],[role="menu"]',
+          )
+        )
+          return;
+        e.preventDefault();
+        if (!e.repeat) void undo();
+        return;
+      }
       if (
         !(e.metaKey || e.ctrlKey) ||
         e.altKey ||

@@ -2065,3 +2065,27 @@ test.describe("Research workspace", () => {
     expect(JSON.parse(cli("get", path)).draft.version).toBe(3);
   });
 });
+
+test.describe("Workspace undo", () => {
+  test.use({ locale: "en-US" });
+  test("the undo shortcut follows navigation and leaves text editing alone", async ({
+    page,
+  }) => {
+    const id = call("create_project", { name: "Reversible changes" }).id;
+    await open(page, id);
+    await button(page, "New task").click();
+    await page.getByLabel("Title", { exact: true }).fill("Undo this change");
+    await button(page, "Create").click();
+    await expect(page.locator(".ticket")).toHaveCount(1);
+    const search = page.locator(".toolbar input").first();
+    await search.fill("Undo");
+    await search.press("Control+z");
+    await expect(page.locator(".ticket")).toHaveCount(1);
+    await page.goto(url + "/?view=today");
+    await expect(button(page, "Undo")).toBeVisible();
+    await page.keyboard.press("Meta+z");
+    await expect(page.getByText("Change undone")).toBeVisible();
+    await open(page, id);
+    await expect(page.locator(".ticket")).toHaveCount(0);
+  });
+});

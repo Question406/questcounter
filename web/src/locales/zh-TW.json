@@ -549,5 +549,10 @@
   "reportEvidence": "依實際紀錄產生，分享前請確認。",
   "reportOlder": "截至 {day} 的草稿",
   "reportGenerated": "從目前紀錄產生",
-  "projectViews": "專案檢視"
+  "projectViews": "專案檢視",
+  "undo": "復原",
+  "undoExpired": "這次操作已無法復原。",
+  "undoSuccess": "已復原變更",
+  "batch_tasks": "批次編輯任務",
+  "undoEmpty": "沒有可復原的操作"
 }

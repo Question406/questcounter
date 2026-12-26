@@ -22,7 +22,8 @@ import {
 } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "./ui/dialog";
 import { t, historyNote } from "./strings";
-import { go, useApp } from "./store";
+import { Undo2 } from "lucide-react";
+import { undo, useUndo, go, useApp } from "./store";
 import { capture, commands, startReminder } from "./launcher";
 import "./commands.css";
 
@@ -115,6 +116,7 @@ export default function CommandMenu({ create }: { create: () => void }) {
       .includes(q.toLowerCase());
   const actions = t("cmdActions"),
     nav = t("cmdNavigate");
+  const canUndo = useUndo((s) => s.length > 0);
   const base: Item[] = [
     {
       title: t("quickAdd"),
@@ -202,6 +204,18 @@ export default function CommandMenu({ create }: { create: () => void }) {
       },
     });
   }
+  if (canUndo)
+    base.push({
+      title: t("undo"),
+      group: actions,
+      detail: "⌘Z",
+      keywords: "undo",
+      icon: <Undo2 />,
+      run: () => {
+        close();
+        void undo();
+      },
+    });
   const hits: Item[] =
     q && results.query === q
       ? results.hits.map((h) => {
