@@ -2116,6 +2116,26 @@ test.describe("Batch edits", () => {
       "Testing",
     ]);
     await expect(page.locator(".ticket time")).toHaveCount(2);
+    await button(page, "Select tasks").click();
+    await button(page, "Select visible").click();
+    await button(page, "Edit selected tasks").click();
+    await button(page, "Inbox reminder").click();
+    await page.getByRole("option", { name: "Clear upcoming alerts" }).click();
+    await button(page, "Apply changes").click();
+    await expect(page.locator(".batchForm")).toHaveCount(0);
+    const active = async () =>
+      (
+        (
+          await (
+            await page.request.get(
+              url + "/api/projects/" + projectId + "/reminders",
+            )
+          ).json()
+        ).rules as { enabled: number }[]
+      ).filter((x) => x.enabled).length;
+    await expect.poll(active).toBe(0);
+    await button(page, "Undo").click();
+    await expect.poll(active).toBe(2);
     await button(page, "Undo").click();
     await expect(page.locator(".ticket time")).toHaveCount(0);
     await expect(page.locator(".ticket .tag")).toHaveText(["Other", "Other"]);

@@ -616,5 +616,9 @@
   "mdAlt": "Image",
   "fileLimit": "Choose a non-empty file up to 10 MiB.",
   "fileQuota": "This board has reached the 512 MiB attachment limit.",
-  "mdTooLong": "The attachment link would exceed the field limit."
+  "mdTooLong": "The attachment link would exceed the field limit.",
+  "batchReplace": "Replace upcoming alerts",
+  "batchRemove": "Clear upcoming alerts",
+  "batchExisting": "{count} upcoming one-time inbox reminders. Follow-ups and deadline reminders stay unchanged.",
+  "batchDeselect": "Deselect all"
 }

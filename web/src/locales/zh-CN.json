@@ -616,5 +616,9 @@
   "mdAlt": "图片",
   "fileLimit": "请选择非空且不超过 10 MiB 的文件。",
   "fileQuota": "看板附件已达 512 MiB 上限。",
-  "mdTooLong": "插入附件后将超过字数限制。"
+  "mdTooLong": "插入附件后将超过字数限制。",
+  "batchReplace": "替换待触发提醒",
+  "batchRemove": "清除待触发提醒",
+  "batchExisting": "有 {count} 条待触发的单次站内提醒。跟进与截止日提醒不受影响。",
+  "batchDeselect": "取消全选"
 }

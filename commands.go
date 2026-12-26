@@ -18,9 +18,10 @@ type taskInput struct {
 }
 type verification struct{ Name, Result, Detail string }
 type args struct {
-	UndoKey string       `json:",omitempty"`
-	ViewID  int64        `json:",omitempty"`
-	View    *boardFilter `json:",omitempty"`
+	ReplaceAlerts bool         `json:",omitempty"`
+	UndoKey       string       `json:",omitempty"`
+	ViewID        int64        `json:",omitempty"`
+	View          *boardFilter `json:",omitempty"`
 
 	DraftKey string `json:",omitempty"`
 
@@ -71,7 +72,7 @@ var operations = map[string]string{
 
 	"sync_draft": "draftKey, content (editor JSON, empty to discard), expectedVersion",
 
-	"batch_tasks":            "projectId, selection: [{id,version,claimToken?}], plan?, due?, category?, firstAt? with timezone (add an inbox reminder to each task)",
+	"batch_tasks":            "projectId, selection: [{id,version,claimToken?}], plan?, due?, category?, firstAt? with timezone (add an inbox reminder to each task), replaceAlerts? with each selected task’s pending alerts: [{id,version}] in ascending ID order",
 	"save_weekly":            "projectId? (omit for all), progressDate (end day), content, expectedVersion (0 for a new draft)",
 	"save_experiment":        "projectId, title, sourceTaskId?, experiment: {day, hypothesis, configuration?, baseline?, metrics?, criteria?, results?, gpu?, gpuHours?, wandb?, conclusion?, nextStep?}, experimentId + expectedVersion for edits, requestId? for creation",
 	"archive_experiment":     "projectId, experimentId, expectedVersion, archived",

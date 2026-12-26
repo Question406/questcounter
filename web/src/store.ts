@@ -137,6 +137,7 @@ export type Spec = Targets & {
   webhooks?: string[];
 };
 export type Rule = {
+  inboxOnly?: boolean;
   captureId?: number | null;
   captureClosed?: number | null;
   archived: number;

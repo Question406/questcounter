@@ -190,6 +190,9 @@ func (q query) reminders(pid int64) row {
  WHERE r.project_id=? AND coalesce(a.person,'')='' ORDER BY r.id DESC`, pid)
 	for _, r := range list {
 		s := decodeRule(r.str("spec"))
+		if r["captureId"] != nil {
+			r["inboxOnly"] = s.Board && len(s.Webhooks) == 0 && len(s.ChannelIDs) == 0
+		}
 		s.Webhooks = nil
 		r["spec"] = s
 	}

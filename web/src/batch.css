@@ -52,3 +52,41 @@
 .batchMark svg {
   width: 13px;
 }
+.batchForm .properties .toggleRow {
+  width: 100%;
+  align-items: center;
+  min-height: 36px;
+  padding: 6px 9px;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 480;
+}
+.batchForm .properties .toggleRow span {
+  flex: 1;
+}
+.batchForm .toggleRow svg {
+  width: 15px;
+  height: 15px;
+  color: var(--ui-muted);
+}
+.batchForm .properties > small {
+  font-size: 12px;
+  padding: 2px 9px;
+}
+.batchForm .properties > .toggleRow:hover {
+  background: var(--ui-soft);
+  border-radius: 6px;
+}
+.ticket.picking {
+  width: 100%;
+  text-align: left;
+}
+.batchBar {
+  color: var(--ui-ink);
+}
+.batchBar b {
+  font-weight: 550;
+}
+.batchBar [data-slot="button"][data-variant="default"] {
+  background: var(--ui-solid);
+}

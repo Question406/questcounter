@@ -1,8 +1,19 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
-import { Check, SquareCheck, Tag, X, Pencil, Layers } from "lucide-react";
+import {
+  Check,
+  SquareCheck,
+  Tag,
+  X,
+  Pencil,
+  Layers,
+  Bell,
+  CalendarClock,
+  Flag,
+} from "lucide-react";
 import { toast } from "sonner";
 import {
   allTasks,
+  useApp,
   call,
   type Board,
   type Columns,
@@ -95,7 +106,7 @@ export function BatchTools({
       <b>{t("batchCount", { count: selected.length })}</b>
       <Button size="sm" variant="ghost" onClick={() => change(all ? [] : list)}>
         <SquareCheck />
-        {all ? t("reset") : t("batchAll")}
+        {all ? t("batchDeselect") : t("batchAll")}
       </Button>
       <span className="grow" />
       {stale ? (
@@ -141,9 +152,26 @@ function BatchEditor({
     [category, setCategory] = useState(""),
     [day, setDay] = useState(""),
     [time, setTime] = useState("09:00");
-  const firstAt = day ? day + "T" + time : "";
+  const rules = useApp((s) => s.data!.reminders.rules);
+  const [existing] = useState(() =>
+    rules
+      .filter(
+        (r) =>
+          r.inboxOnly &&
+          r.enabled &&
+          !r.captureClosed &&
+          !r.archived &&
+          r.nextAt &&
+          r.nextAt * 1000 > Date.now() &&
+          r.spec.frequency === "once" &&
+          selected.some((x) => x.id === r.captureId),
+      )
+      .sort((a, b) => a.id - b.id),
+  );
+  const [mode, action] = useState("");
+  const firstAt = mode && mode !== "clear" && day ? day + "T" + time : "";
   const past = !!firstAt && +new Date(firstAt) <= Date.now();
-  const dirty = due !== undefined || plan !== undefined || !!category || !!day;
+  const dirty = due !== undefined || plan !== undefined || !!category || !!mode;
   async function save() {
     if (stale || past || !dirty) return;
     await call("batch_tasks", {
@@ -151,12 +179,16 @@ function BatchEditor({
       selection: selected.map(({ id, version }) => ({
         id,
         version,
+        alerts: existing
+          .filter((r) => r.captureId === id)
+          .map(({ id, version }) => ({ id, version })),
         claimToken: localStorage.getItem("claim-" + id) || undefined,
       })),
       plan,
       due,
       category: category || undefined,
       firstAt,
+      replaceAlerts: mode === "clear" || mode === "replace",
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     });
     close(true);
@@ -165,6 +197,7 @@ function BatchEditor({
   return (
     <Modal title={t("batch_tasks")} icon={<Layers />} close={() => close()}>
       <form
+        className="batchForm"
         onSubmit={(e) => {
           e.preventDefault();
           void save().catch(ignore);
@@ -182,6 +215,7 @@ function BatchEditor({
         <div className="properties">
           <Toggle
             label="batchPlan"
+            icon={<CalendarClock />}
             checked={plan !== undefined}
             onChange={(v) => setPlan(v ? localDate().slice(0, 10) : undefined)}
           />
@@ -190,6 +224,7 @@ function BatchEditor({
           )}
           <Toggle
             label="batchDue"
+            icon={<Flag />}
             checked={due !== undefined}
             onChange={(v) =>
               setDue(v ? plus(localDate().slice(0, 10), 1) : undefined)
@@ -221,12 +256,40 @@ function BatchEditor({
           ) : (
             <small className="muted">{t("batchCategory")}</small>
           )}
-          <Toggle
-            label="batchAlarm"
-            checked={!!day}
-            onChange={(v) => setDay(v ? plus(localDate().slice(0, 10), 1) : "")}
-          />
-          {day && (
+          {existing.length ? (
+            <>
+              <Choice
+                name="captureAlarm"
+                property
+                icon={<Bell />}
+                value={mode}
+                onChange={(v) => {
+                  action(v);
+                  if (!day) setDay(plus(localDate().slice(0, 10), 1));
+                }}
+                options={[
+                  { value: "", label: t("batchKeep") },
+                  { value: "add", label: t("batchAlarm") },
+                  { value: "replace", label: t("batchReplace") },
+                  { value: "clear", label: t("batchRemove") },
+                ]}
+              />
+              <small className="muted">
+                {t("batchExisting", { count: existing.length })}
+              </small>
+            </>
+          ) : (
+            <Toggle
+              icon={<Bell />}
+              label="batchAlarm"
+              checked={!!mode}
+              onChange={(v) => {
+                action(v ? "add" : "");
+                setDay(v ? plus(localDate().slice(0, 10), 1) : "");
+              }}
+            />
+          )}
+          {mode && mode !== "clear" && day && (
             <>
               <DateField
                 property
