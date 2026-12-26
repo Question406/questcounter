@@ -227,6 +227,8 @@ func (s *server) read(q query, r *http.Request) any {
 		return q.weekly(scope, time.Now().In(viewerZone(opts.Get("timezone"))))
 	case "/api/project-health":
 		return q.projectHealth(time.Now().In(viewerZone(opts.Get("timezone"))))
+	case "/api/calendar":
+		return q.calendar(opts.Get("start"), opts.Get("end"), viewerZone(opts.Get("timezone")))
 	case "/api/search":
 		return q.search(opts.Get("q"))
 	case "/api/projects":
