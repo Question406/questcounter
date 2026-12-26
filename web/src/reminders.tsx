@@ -1,4 +1,4 @@
-import { useDraft } from "./drafts";
+import { useDraft } from "@/shared/editing/drafts";
 import { useState, useEffect } from "react";
 import { startReminder, useLauncher } from "@/state/launcher";
 import {
@@ -16,7 +16,7 @@ import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
 import { Input } from "@/ui/input";
 import { Choice, Toggle } from "@/ui/choices";
-import { Actions, ignore, Modal } from "./forms";
+import { Actions, ignore, Modal } from "@/shared/editing/fields";
 import { type Rule, type Spec, type Task, allTasks } from "@/state/model";
 import { go } from "@/state/navigation";
 import { useApp } from "@/state/store";
@@ -28,7 +28,7 @@ import {
   weekdays,
   errorText,
 } from "@/locales/strings";
-import { Merge, same, useCreate } from "./editor";
+import { Merge, same, useCreate } from "@/shared/editing/editor";
 import { initialSchedule, plus, Schedule, wallTime } from "./schedule";
 import { ChannelSettings, TargetPicker, defaults } from "./channels";
 

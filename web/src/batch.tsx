@@ -16,7 +16,7 @@ import { useApp } from "@/state/store";
 import { call } from "@/state/mutations";
 import { localDate } from "@/lib/dates";
 import { t, categories, categoryLabel } from "@/locales/strings";
-import { Actions, Modal, ignore } from "./forms";
+import { Actions, Modal, ignore } from "@/shared/editing/fields";
 import { Button } from "@/ui/button";
 import { Choice, Toggle } from "@/ui/choices";
 import { DateField, plus } from "@/ui/calendar";

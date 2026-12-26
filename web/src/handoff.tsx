@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Actions, Field, ignore, Modal } from "./forms";
+import { Actions, Field, ignore, Modal } from "@/shared/editing/fields";
 import { type Task } from "@/state/model";
 import { call } from "@/state/mutations";
 import { t } from "@/locales/strings";

@@ -3,12 +3,12 @@ import { Toggle } from "@/ui/choices";
 import { useState } from "react";
 import { Button } from "@/ui/button";
 import { Input } from "@/ui/input";
-import { Actions, Modal, Field, ignore } from "./forms";
+import { Actions, Modal, Field, ignore } from "@/shared/editing/fields";
 import { call } from "@/state/mutations";
 import { useApp } from "@/state/store";
 import { type Targets, type Channel, type Board } from "@/state/model";
 import { t, errorText } from "@/locales/strings";
-import { same } from "./editor";
+import { same } from "@/shared/editing/editor";
 import { toast } from "sonner";
 
 export function defaults(board: Board, channels: Channel[]): Targets {

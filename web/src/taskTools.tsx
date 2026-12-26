@@ -4,7 +4,7 @@ import { Picker, Property } from "@/ui/property";
 import { Choice } from "@/ui/choices";
 import { Button } from "@/ui/button";
 import { Input } from "@/ui/input";
-import { Field, ignore, Modal } from "./forms";
+import { Field, ignore, Modal } from "@/shared/editing/fields";
 import { t, dueDate } from "@/locales/strings";
 import { type Task, type Board, allTasks } from "@/state/model";
 import { call } from "@/state/mutations";

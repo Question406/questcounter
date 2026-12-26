@@ -3,8 +3,8 @@ import { undo, useUndo } from "@/state/mutations";
 import { Undo2 } from "lucide-react";
 import { type Group } from "./agenda";
 import { checkClaim } from "./taskTools";
-import { Links } from "./editor";
-import { Markdown } from "./markdown";
+import { Links } from "@/shared/editing/editor";
+import { Markdown } from "@/shared/markdown/markdown";
 import { lazy, Suspense, useLayoutEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { toast, Toaster } from "sonner";
@@ -89,10 +89,10 @@ import {
   TaskForm,
   ProjectForm,
   MoveForm,
-  ignore,
   transitions,
   moveTask,
 } from "./forms";
+import { ignore } from "@/shared/editing/fields";
 import {
   t,
   catalogs,
@@ -113,7 +113,7 @@ import { go } from "@/state/navigation";
 import { useApp, prefer } from "@/state/store";
 import { connect } from "@/state/connection";
 import { call } from "@/state/mutations";
-import { AboutQuestCounter, Wordmark, QuestMark } from "./brand";
+import { AboutQuestCounter, Wordmark, QuestMark } from "@/ui/brand";
 import "./style.css";
 import "./pickers.css";
 

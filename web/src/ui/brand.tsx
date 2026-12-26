@@ -4,7 +4,7 @@ import {
   DialogDescription,
   DialogTitle,
   DialogTrigger,
-} from "@/ui/dialog";
+} from "./dialog";
 import { t } from "@/locales/strings";
 
 export function QuestMark({ size }: { size: number }) {

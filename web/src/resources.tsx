@@ -1,4 +1,4 @@
-import { useDraft } from "./drafts";
+import { useDraft } from "@/shared/editing/drafts";
 import { useState, useEffect } from "react";
 import {
   Library,
@@ -18,12 +18,12 @@ import {
 import { type Board } from "@/state/model";
 import { call } from "@/state/mutations";
 import { t } from "@/locales/strings";
-import { useCreate, same } from "./editor";
+import { useCreate, same } from "@/shared/editing/editor";
 import { Button } from "@/ui/button";
 import { Choice, Toggle } from "@/ui/choices";
 import { Input } from "@/ui/input";
 import { DropdownMenuItem } from "@/ui/dropdown-menu";
-import { Modal, Field, Actions, ignore } from "./forms";
+import { Modal, Field, Actions, ignore } from "@/shared/editing/fields";
 import {
   ResearchPage,
   IconAction,

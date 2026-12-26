@@ -1,4 +1,4 @@
-import { useDraft } from "./drafts";
+import { useDraft } from "@/shared/editing/drafts";
 import { useState } from "react";
 import {
   CalendarRange,
@@ -19,11 +19,11 @@ import { call } from "@/state/mutations";
 import { useApp } from "@/state/store";
 import { Choice } from "@/ui/choices";
 import { Button } from "@/ui/button";
-import { MarkdownInput, Markdown } from "./markdown";
+import { MarkdownInput, Markdown } from "@/shared/markdown/markdown";
 import { DropdownMenuItem } from "@/ui/dropdown-menu";
-import { Modal, Actions, ignore } from "./forms";
+import { Modal, Actions, ignore } from "@/shared/editing/fields";
 import { dueDate, stamp, t } from "@/locales/strings";
-import { Merge } from "./editor";
+import { Merge } from "@/shared/editing/editor";
 import { openEvent, type EventItem } from "./timeline";
 import {
   ResearchPage,

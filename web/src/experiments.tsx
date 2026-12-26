@@ -1,4 +1,4 @@
-import { useDraft } from "./drafts";
+import { useDraft } from "@/shared/editing/drafts";
 import { useState, useEffect, type ReactNode } from "react";
 import {
   Archive,
@@ -20,12 +20,12 @@ import { allTasks, type Board } from "@/state/model";
 import { call } from "@/state/mutations";
 import { go } from "@/state/navigation";
 import { localDate } from "@/lib/dates";
-import { Actions, Field, ignore, Modal } from "./forms";
-import { Merge, same, useCreate } from "./editor";
+import { Actions, Field, ignore, Modal } from "@/shared/editing/fields";
+import { Merge, same, useCreate } from "@/shared/editing/editor";
 import { Button } from "@/ui/button";
 import { Choice } from "@/ui/choices";
 import { Input } from "@/ui/input";
-import { MarkdownInput, Markdown } from "./markdown";
+import { MarkdownInput, Markdown } from "@/shared/markdown/markdown";
 import { DateField } from "@/ui/calendar";
 import { DropdownMenuItem } from "@/ui/dropdown-menu";
 import { t, dueDate, stamp, type MessageKey } from "@/locales/strings";

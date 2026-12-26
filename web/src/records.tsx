@@ -1,4 +1,4 @@
-import { useDraft } from "./drafts";
+import { useDraft } from "@/shared/editing/drafts";
 import { useEffect, useState } from "react";
 import { Choice, Toggle } from "@/ui/choices";
 import { DateField } from "@/ui/calendar";
@@ -13,15 +13,15 @@ import {
 import { Button } from "@/ui/button";
 import { Badge } from "@/ui/badge";
 import { Input } from "@/ui/input";
-import { MarkdownInput, Markdown } from "./markdown";
-import { Actions, Field, ignore, Modal } from "./forms";
+import { MarkdownInput, Markdown } from "@/shared/markdown/markdown";
+import { Actions, Field, ignore, Modal } from "@/shared/editing/fields";
 import { type Board, type Note, allTasks } from "@/state/model";
 import { go } from "@/state/navigation";
 import { useApp, useDefaultAssignee } from "@/state/store";
 import { call } from "@/state/mutations";
 import { localDate } from "@/lib/dates";
 import { t, stamp, dueDate } from "@/locales/strings";
-import { Merge, Reference, same, useCreate } from "./editor";
+import { Merge, Reference, same, useCreate } from "@/shared/editing/editor";
 
 export function Notes({ board }: { board: Board }) {
   const [editor, edit] = useState<{ note?: Note; correction?: Note }>();

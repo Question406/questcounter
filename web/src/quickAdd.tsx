@@ -1,18 +1,18 @@
-import { useDraft } from "./drafts";
+import { useDraft } from "@/shared/editing/drafts";
 import { useState } from "react";
 import { Bell, Folder, Plus, X, CornerDownLeft } from "lucide-react";
 import { toast } from "sonner";
 import { useApp } from "@/state/store";
 import { go } from "@/state/navigation";
 import { localDate } from "@/lib/dates";
-import { Modal, Actions, ignore } from "./forms";
+import { Modal, Actions, ignore } from "@/shared/editing/fields";
 import { Button } from "@/ui/button";
 import { Choice, Toggle } from "@/ui/choices";
 import { TimeField } from "@/ui/time";
 import { DateField, plus } from "@/ui/calendar";
 import { t } from "@/locales/strings";
 import { parseCapture } from "./capture";
-import { useCreate } from "./editor";
+import { useCreate } from "@/shared/editing/editor";
 import { capture } from "@/state/launcher";
 import "./quickAdd.css";
 
