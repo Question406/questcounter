@@ -13,6 +13,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/Question406/questcounter/internal/storage"
 )
 
 func must(t *testing.T, err error) {
@@ -29,7 +31,7 @@ func want[T comparable](t *testing.T, got, expected T) {
 }
 func database(t *testing.T, path string) *sql.DB {
 	t.Helper()
-	db, e := Open(path, true)
+	db, e := Database.Open(path, true)
 	must(t, e)
 	t.Cleanup(func() { db.Close() })
 	return db
@@ -218,18 +220,18 @@ func TestDurableDelivery(t *testing.T) {
 	// Online backup while a single failed target has a pending retry.
 	backup := filepath.Join(dir, "snapshot.sqlite")
 	restored := filepath.Join(dir, "restored.sqlite")
-	must(t, Backup(path, backup))
-	if Backup(path, backup) == nil {
+	must(t, Database.Backup(path, backup))
+	if Database.Backup(path, backup) == nil {
 		t.Fatal("overwrote backup")
 	}
 	must(t, db.Close())
-	must(t, Backup(backup, restored))
+	must(t, Database.Backup(backup, restored))
 	db = database(t, restored)
 	engine.db = db
 	must(t, engine.tick(context.Background(), tick+3))
 	must(t, engine.tick(context.Background(), tick+6))
 	must(t, engine.tick(context.Background(), tick+60))
-	must(t, Check(db))
+	must(t, storage.Check(db))
 	count(t, db, "SELECT count(*) FROM delivery WHERE status='sent' AND attempts=2", 1)
 	count(t, db, "SELECT count(DISTINCT event_id) FROM delivery", 2)
 	mu.Lock()

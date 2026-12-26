@@ -15,6 +15,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/Question406/questcounter/internal/storage"
 	"github.com/Question406/questcounter/internal/tracker"
 	"github.com/Question406/questcounter/licenses"
 )
@@ -85,14 +86,14 @@ func Run(a []string) error {
 	}
 	switch cmd {
 	case "backup":
-		return tracker.Backup(dbpath, flags.Arg(0))
+		return tracker.Database.Backup(dbpath, flags.Arg(0))
 	case "restore":
 		for _, ext := range []string{"", "-shm", "-wal", "-journal"} {
 			if _, err := os.Lstat(dbpath + ext); !os.IsNotExist(err) {
 				return errors.New("restore requires a fresh data directory")
 			}
 		}
-		return tracker.Backup(flags.Arg(0), dbpath)
+		return tracker.Database.Backup(flags.Arg(0), dbpath)
 	case "start":
 		binary, err := os.Executable()
 		if err != nil {
@@ -157,13 +158,13 @@ func Run(a []string) error {
 			return errors.New("data directory in use")
 		}
 	}
-	db, err := tracker.Open(dbpath, cmd != "check")
+	db, err := tracker.Database.Open(dbpath, cmd != "check")
 	if err != nil {
 		return err
 	}
 	defer db.Close()
 	if cmd == "check" {
-		if err = tracker.Check(db); err == nil {
+		if err = storage.Check(db); err == nil {
 			fmt.Println("integrity + foreign keys OK")
 		}
 		return err

@@ -3,10 +3,6 @@ package tracker
 import (
 	"database/sql"
 	_ "embed"
-	"fmt"
-	_ "modernc.org/sqlite"
-	"net/url"
-	"path/filepath"
 	"strings"
 	"time"
 )
@@ -31,40 +27,6 @@ func check(err error) {
 	if err != nil {
 		panic(err)
 	}
-}
-
-// One connection serializes short snapshots and commands. Network I/O runs outside transactions.
-func Open(path string, init bool) (*sql.DB, error) {
-	path, err := filepath.Abs(path)
-	if err != nil {
-		return nil, err
-	}
-	mode := "rw"
-	if init {
-		mode = "rwc"
-	}
-	u := url.URL{Scheme: "file", Path: path}
-	db, err := sql.Open("sqlite", u.String()+"?mode="+mode+"&_pragma=busy_timeout(5000)&_pragma=foreign_keys(1)&_pragma=synchronous(FULL)")
-	if err != nil {
-		return nil, err
-	}
-	db.SetMaxOpenConns(1)
-	var v int
-	err = db.QueryRow("PRAGMA user_version").Scan(&v)
-	if err == nil && (v < 1 || v > len(upgrades)) && !(init && v == 0) {
-		err = fmt.Errorf("unknown schema version %d", v)
-	}
-	if err == nil && init {
-		_, err = db.Exec("PRAGMA journal_mode=WAL")
-		if err == nil {
-			err = upgrade(db, v)
-		}
-	}
-	if err != nil {
-		db.Close()
-		return nil, err
-	}
-	return db, nil
 }
 
 // All query, validation and constraint errors abort the full command, including batched inserts.

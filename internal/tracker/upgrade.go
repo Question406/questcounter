@@ -3,6 +3,8 @@ package tracker
 import (
 	"database/sql"
 	"strconv"
+
+	"github.com/Question406/questcounter/internal/storage"
 )
 
 // Each step upgrades one version. The transaction also covers new databases,
@@ -25,6 +27,9 @@ var upgrades = []func(query){
 	installViews,
 	installAttachments,
 }
+
+// Database centralizes the schema used for live files and snapshots.
+var Database = storage.Schema{Version: len(upgrades), Upgrade: upgrade}
 
 func upgrade(db *sql.DB, current int) error {
 	if current == len(upgrades) {

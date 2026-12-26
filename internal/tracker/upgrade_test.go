@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"path/filepath"
 	"testing"
+
+	"github.com/Question406/questcounter/internal/storage"
 )
 
 func TestUpgradeAndCreationReceipts(t *testing.T) {
@@ -30,7 +32,7 @@ func TestUpgradeAndCreationReceipts(t *testing.T) {
 	cmd(t, db, "create_tasks", a)
 	count(t, db, "SELECT count(*) FROM task WHERE project_id=7", 2)
 	count(t, db, "PRAGMA user_version", len(upgrades))
-	must(t, Check(db))
+	must(t, storage.Check(db))
 }
 
 func TestReplayProjectDraftAndReminder(t *testing.T) {
@@ -97,7 +99,7 @@ func TestPlanningUpgradeKeepsClaimedTask(t *testing.T) {
 	must(t, old.Close())
 
 	db := database(t, path)
-	must(t, Check(db))
+	must(t, storage.Check(db))
 	count(t, db, "PRAGMA user_version", len(upgrades))
 	count(t, db, "SELECT count(*) FROM task WHERE plan_date='' AND day_pinned=0 AND day_order=0 AND version=8", 1)
 	count(t, db, "SELECT count(*) FROM check_item", 0)
@@ -130,7 +132,7 @@ func TestResearchUpgradePreservesPersonalWorkspace(t *testing.T) {
 	must(t, err)
 	must(t, old.Close())
 	db := database(t, path)
-	must(t, Check(db))
+	must(t, storage.Check(db))
 	count(t, db, "PRAGMA user_version", len(upgrades))
 	count(t, db, "SELECT count(*) FROM task WHERE plan_date='2099-02-02' AND day_pinned=1 AND day_order=3 AND due='2099-02-07' AND assignee='Jo' AND version=4", 1)
 	count(t, db, "SELECT count(*) FROM check_item WHERE checked=1", 1)
@@ -163,7 +165,7 @@ func TestUpgradeFromResearchBoard(t *testing.T) {
 	must(t, err)
 	must(t, old.Close())
 	db := database(t, path)
-	must(t, Check(db))
+	must(t, storage.Check(db))
 	count(t, db, "PRAGMA user_version", len(upgrades))
 	count(t, db, "SELECT count(*) FROM experiment WHERE hypothesis='H'", 1)
 	count(t, db, "SELECT count(*) FROM resource WHERE pinned=1", 1)
@@ -173,9 +175,9 @@ func TestUpgradeFromResearchBoard(t *testing.T) {
 	_, err = db.Exec("INSERT INTO attachment VALUES('test','memo','application/octet-stream',X'00415AFF','')")
 	must(t, err)
 	snapshot := filepath.Join(t.TempDir(), "snapshot.sqlite")
-	must(t, Backup(path, snapshot))
+	must(t, Database.Backup(path, snapshot))
 	saved := database(t, snapshot)
-	must(t, Check(saved))
+	must(t, storage.Check(saved))
 	count(t, saved, "SELECT count(*) FROM editor_draft WHERE version=1", 1)
 	count(t, saved, "SELECT count(*) FROM saved_view WHERE name='Plan'", 1)
 	count(t, saved, "SELECT count(*) FROM attachment WHERE hex(data)='00415AFF'", 1)
