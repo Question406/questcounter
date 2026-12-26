@@ -715,6 +715,7 @@ export function QuestDetail({
       from === "today" ||
       from === "waiting" ||
       from === "health" ||
+      from === "calendar" ||
       from === "weekly"
     )
       go(0, 0, from, true);

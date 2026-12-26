@@ -29,7 +29,7 @@ export function plus(date: string, days: number) {
 function valid(value: string) {
   return /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value) && plus(value, 0) === value;
 }
-function shift(date: string, offset: number) {
+export function shift(date: string, offset: number) {
   const d = day(date),
     n = d.getUTCDate();
   d.setUTCDate(1);

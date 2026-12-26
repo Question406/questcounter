@@ -39,7 +39,11 @@ export function useResearch<T>(path: string) {
     return () => ctrl.abort();
   }, [path, snapshot, attempt]);
   useEffect(() => {
-    if (!path.startsWith("weekly?") && !path.startsWith("project-health?"))
+    if (
+      !path.startsWith("calendar?") &&
+      !path.startsWith("weekly?") &&
+      !path.startsWith("project-health?")
+    )
       return;
     const id = window.setInterval(() => {
       if (!document.hidden) retry((x) => x + 1);

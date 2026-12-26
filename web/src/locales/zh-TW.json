@@ -578,5 +578,14 @@
   "viewRecent": "最新建立",
   "viewPriority": "認領順序",
   "viewSaveHint": "儲存目前篩選與排序",
-  "viewSorted": "切換為手動排序後即可調整卡片順序。"
+  "viewSorted": "切換為手動排序後即可調整卡片順序。",
+  "calDay": "日",
+  "calWeek": "週",
+  "calMonth": "月",
+  "calPrev": "上一時段",
+  "calNext": "下一時段",
+  "calEmpty": "當天沒有計劃、截止日或提醒",
+  "calAll": "全部專案",
+  "calReminder": "提醒",
+  "calMore": "另有 {count} 項"
 }

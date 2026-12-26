@@ -237,7 +237,9 @@ function route(): Route {
     tid: Number(q.get("task") || q.get("taskId")),
     view:
       !Number(q.get("project")) &&
-      ["today", "waiting", "health", "weekly"].includes(q.get("view") || "")
+      ["today", "waiting", "health", "weekly", "calendar"].includes(
+        q.get("view") || "",
+      )
         ? q.get("view")!
         : q.get("view") === "knowledge"
           ? "notes"
@@ -327,7 +329,7 @@ export function go(
     q.set("task", String(tid));
     if (
       !get().pid &&
-      ["today", "waiting", "health", "weekly"].includes(get().view)
+      ["today", "waiting", "health", "weekly", "calendar"].includes(get().view)
     )
       q.set("from", get().view);
   }
@@ -337,7 +339,10 @@ export function go(
   if (view !== "board") q.set("view", view === "notes" ? "knowledge" : view);
   if (
     get().planDay &&
-    (q.get("from") === "today" || (replace && view === "today"))
+    (q.get("from") === "today" ||
+      (replace && view === "today") ||
+      q.get("from") === "calendar" ||
+      (replace && view === "calendar"))
   )
     q.set("day", get().planDay);
   history[replace ? "replaceState" : "pushState"](

@@ -183,11 +183,13 @@ export default function CommandMenu({ create }: { create: () => void }) {
   for (const [view, label, Icon] of [
     ["health", "healthView", Activity],
     ["weekly", "reportView", CalendarRange],
+    ["calendar", "calendar", CalendarRange],
     ["timeline", "timeline", History],
     ["experiments", "experiments", FlaskConical],
     ["resources", "resources", Library],
   ] as const) {
-    const scoped = view !== "health" && view !== "weekly";
+    const scoped =
+      view !== "calendar" && view !== "health" && view !== "weekly";
     if (scoped && !pid && !projects.length) continue;
     base.push({
       title: t(label),

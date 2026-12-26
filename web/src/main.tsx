@@ -50,11 +50,13 @@ import { Sheet, SheetContent, SheetTitle } from "./ui/sheet";
 import { capture, commands, useLauncher } from "./launcher";
 const CommandMenu = lazy(() => import("./commands"));
 const QuickAdd = lazy(() => import("./quickAdd"));
+const CalendarPage = lazy(() => import("./calendarPage"));
 const Weekly = lazy(() => import("./weekly"));
 const HealthPage = lazy(() => import("./health"));
 const personalPages = [
   ["today", "dayPlan", CalendarCheck2],
   ["waiting", "waitingList", MessagesSquare],
+  ["calendar", "calendar", CalendarRange],
   ["health", "healthView", Activity],
   ["weekly", "reportView", CalendarRange],
 ] as const;
@@ -923,7 +925,11 @@ function App() {
             ) : !data ? (
               <div className="welcome">…</div>
             ) : !pid ? (
-              view === "weekly" ? (
+              view === "calendar" ? (
+                <Suspense fallback={null}>
+                  <CalendarPage />
+                </Suspense>
+              ) : view === "weekly" ? (
                 <Suspense fallback={null}>
                   <Weekly />
                 </Suspense>

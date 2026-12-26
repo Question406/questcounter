@@ -578,5 +578,14 @@
   "viewRecent": "Newest first",
   "viewPriority": "Claim order",
   "viewSaveHint": "Save current filters and sort order",
-  "viewSorted": "Switch to manual order to rearrange cards."
+  "viewSorted": "Switch to manual order to rearrange cards.",
+  "calDay": "Day",
+  "calWeek": "Week",
+  "calMonth": "Month",
+  "calPrev": "Previous period",
+  "calNext": "Next period",
+  "calEmpty": "No plans, deadlines or reminders",
+  "calAll": "All projects",
+  "calReminder": "Reminder",
+  "calMore": "+{count} more"
 }

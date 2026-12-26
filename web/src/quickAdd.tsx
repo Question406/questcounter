@@ -43,7 +43,9 @@ export default function QuickAdd({
   const active = projects.some((p) => p.id === owner);
   const title = edited ?? parsed.title;
   const day =
-    date ?? (parsed.day || (view === "today" ? planDay || today : ""));
+    date ??
+    (parsed.day ||
+      (view === "today" || view === "calendar" ? planDay || today : ""));
   const notify = alarm ?? !!parsed.time;
   const at = time ?? (parsed.time || "09:00");
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
