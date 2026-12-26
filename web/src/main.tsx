@@ -44,6 +44,7 @@ import { Sheet, SheetContent, SheetTitle } from "./ui/sheet";
 import { capture, commands, useLauncher } from "./launcher";
 const CommandMenu = lazy(() => import("./commands"));
 const QuickAdd = lazy(() => import("./quickAdd"));
+const Experiments = lazy(() => import("./experiments"));
 const Resources = lazy(() => import("./resources"));
 const Daily = lazy(() => import("./daily"));
 const Agenda = lazy(() =>
@@ -667,6 +668,7 @@ function Workspace({ board }: { board: Board }) {
             board: Columns3,
             notes: BookOpen,
             reminders: Bell,
+            experiments: FlaskConical,
             resources: Library,
           }).map(([key, Icon]) => (
             <button
@@ -676,7 +678,10 @@ function Workspace({ board }: { board: Board }) {
               onClick={() => go(board.id, 0, key)}
             >
               <Icon />
-              {t(key as "board" | "notes" | "reminders" | "resources")}
+              {t(
+                key as
+                  "board" | "notes" | "reminders" | "resources" | "experiments",
+              )}
               {key === "board" && (
                 <span className="count">{allTasks(board).length}</span>
               )}
@@ -691,6 +696,10 @@ function Workspace({ board }: { board: Board }) {
             create={() => show("task")}
             request={request}
           />
+        </Suspense>
+      ) : view === "experiments" ? (
+        <Suspense fallback={null}>
+          <Experiments key={location.search} board={board} />
         </Suspense>
       ) : view === "resources" ? (
         <Suspense fallback={null}>
