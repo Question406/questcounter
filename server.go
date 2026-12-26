@@ -128,6 +128,8 @@ func (s *server) handler() http.Handler {
 	s.session = rand.Text()
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/events", s.events)
+	mux.HandleFunc("POST /api/attachments", s.upload)
+	mux.HandleFunc("GET /api/attachments/{id}", s.download)
 	mux.HandleFunc("POST /api/session", func(w http.ResponseWriter, r *http.Request) { respond(w, 200, row{"ok": true}) })
 	mux.HandleFunc("POST /api/call/{op}", func(w http.ResponseWriter, r *http.Request) {
 		dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 2<<20))
