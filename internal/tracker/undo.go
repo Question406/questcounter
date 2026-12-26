@@ -151,7 +151,7 @@ func (q query) undo(session, key string) row {
 					t := q.one("SELECT * FROM task WHERE id=?", s.TaskID)
 					require(t.num("cancelled") == 0 && t["status"] != "DONE" && t.str("due") != "", 409, "conflict")
 					original := s.FirstAt
-					s.relative(t.str("due"))
+					s.Relative(t.str("due"))
 					require(original == s.FirstAt, 409, "conflict")
 				}
 			}

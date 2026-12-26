@@ -17,6 +17,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/Question406/questcounter/internal/validation"
 	"github.com/Question406/questcounter/web"
 )
 
@@ -73,9 +74,9 @@ func respond(w http.ResponseWriter, code int, out any) {
 	json.NewEncoder(w).Encode(out)
 }
 func failure(w http.ResponseWriter, err error) {
-	var f fault
+	var f validation.Error
 	if errors.As(err, &f) {
-		respond(w, f.code, row{"error": f.message})
+		respond(w, f.Status, row{"error": f.Code})
 		return
 	}
 	log.Print(err)
@@ -166,7 +167,7 @@ func (s *Server) Handler() http.Handler {
 			return
 		}
 		if r.PathValue("op") == "preview_rule" && a.Rule != nil {
-			runs, err := transaction(s.db, func(q query) any { return a.Rule.preview(time.Now().Unix()) })
+			runs, err := transaction(s.db, func(q query) any { return a.Rule.Preview(time.Now().Unix()) })
 			if err != nil {
 				failure(w, err)
 			} else {
@@ -315,5 +316,5 @@ func (s *Server) read(q query, r *http.Request) any {
 		}
 		return t
 	}
-	panic(fault{404, fmt.Sprintf("unknown path %s", path)})
+	panic(validation.Error{Status: 404, Code: fmt.Sprintf("unknown path %s", path)})
 }

@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/Question406/questcounter/internal/schedule"
 )
 
 func migrateChannelTargets(q query) {
@@ -59,7 +61,7 @@ func (q query) saveChannel(a args, local bool) row {
 	q.exec("UPDATE channel SET name=?,target=?,enabled=?,version=version+1 WHERE id=?", name, target, a.Enabled, a.ChannelID)
 	return row{"id": a.ChannelID}
 }
-func (q query) resolved(s ruleSpec) ruleSpec {
+func (q query) resolved(s schedule.Spec) schedule.Spec {
 	for _, id := range s.ChannelIDs {
 		c := q.one("SELECT target,enabled FROM channel WHERE id=?", id)
 		if c.num("enabled") == 1 {
@@ -68,7 +70,7 @@ func (q query) resolved(s ruleSpec) ruleSpec {
 	}
 	return s
 }
-func (q query) validateChannels(s *ruleSpec, old ruleSpec, local bool) {
+func (q query) validateChannels(s *schedule.Spec, old schedule.Spec, local bool) {
 	for _, raw := range s.Webhooks {
 		for j, target := range q.resolved(old).Webhooks {
 			if raw == mask(j, target) {
@@ -121,7 +123,7 @@ func (q query) ruleState(pid int64, a args) row {
 		if s.TaskID != 0 {
 			q.one("SELECT id FROM task WHERE id=? AND status<>'DONE' AND cancelled=0 AND due<>''", s.TaskID)
 		}
-		next = s.occurrence(time.Now().Unix(), true)
+		next = s.Occurrence(time.Now().Unix(), true)
 	}
 	if a.Archived {
 		q.exec("UPDATE delivery SET status='cancelled',last_result='cancelled',retry_at=NULL WHERE rule_id=? AND status IN ('pending','sending')", a.RuleID)

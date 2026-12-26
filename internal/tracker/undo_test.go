@@ -4,6 +4,8 @@ import (
 	"database/sql"
 	"errors"
 	"testing"
+
+	"github.com/Question406/questcounter/internal/validation"
 )
 
 func tracked(t *testing.T, db *sql.DB, op string, a args) string {
@@ -23,8 +25,8 @@ func reverse(t *testing.T, db *sql.DB, k, client, code string) {
 		must(t, err)
 		return
 	}
-	var f fault
-	if !errors.As(err, &f) || f.message != code {
+	var f validation.Error
+	if !errors.As(err, &f) || f.Code != code {
 		t.Fatalf("expected %s, got %v", code, err)
 	}
 }

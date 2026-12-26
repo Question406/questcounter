@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/Question406/questcounter/internal/schedule"
 )
 
 type taskInput struct {
@@ -62,7 +64,7 @@ type args struct {
 	Status, Note, ClaimToken, Detail, ReasonType, Summary, ChangedFiles, CommitRef string
 	VerificationResults                                                            []verification
 	ExpectedVersion, Version, BoardVersion, BeforeID, AfterID                      *int64
-	Rule                                                                           *ruleSpec
+	Rule                                                                           *schedule.Spec
 	Enabled                                                                        bool
 }
 
@@ -284,8 +286,8 @@ func (q query) execute(op string, a args, localHooks bool) row {
 	case "save_defaults":
 		version(a.Version, p.num("defaultsVersion"))
 		require(a.Rule != nil, 422, "rule")
-		targets := ruleSpec{Board: a.Rule.Board, ChannelIDs: a.Rule.ChannelIDs}
-		q.validateChannels(&targets, ruleSpec{}, localHooks)
+		targets := schedule.Spec{Board: a.Rule.Board, ChannelIDs: a.Rule.ChannelIDs}
+		q.validateChannels(&targets, schedule.Spec{}, localHooks)
 		q.exec("UPDATE project SET defaults=?,defaults_version=defaults_version+1 WHERE id=?", encode(row{"board": targets.Board, "channelIds": targets.ChannelIDs}), pid)
 		return row{"ok": true}
 	case "rule_state":

@@ -1,5 +1,7 @@
 package tracker
 
+import "github.com/Question406/questcounter/internal/schedule"
+
 // Fixed-time alerts are independent of hard deadlines. A named contact
 // identifies a follow-up managed through the task, never a delivery target.
 func (q query) taskAlert(pid, id int64, person, subject string, a args) int64 {
@@ -7,7 +9,7 @@ func (q query) taskAlert(pid, id int64, person, subject string, a args) int64 {
 	if person != "" {
 		title = person + " · " + subject
 	}
-	s := ruleSpec{Title: title, Frequency: "once", FirstAt: a.FirstAt, Timezone: a.Timezone, Board: true}
+	s := schedule.Spec{Title: title, Frequency: "once", FirstAt: a.FirstAt, Timezone: a.Timezone, Board: true}
 	r := q.saveRule(pid, args{Rule: &s, Enabled: true, FutureOnly: true}, false)
 	rule := r.num("id")
 	q.exec("INSERT INTO task_alert(rule_id,task_id,person,subject,follow_at) VALUES(?,?,?,?,?)", rule, id, person, subject, r["nextAt"])
@@ -23,7 +25,7 @@ func (q query) stopAlerts(id, rule int64) {
 		rid := a.num("ruleId")
 		q.exec("UPDATE task_alert SET closed=1 WHERE rule_id=?", rid)
 		q.exec("UPDATE rule SET enabled=0,archived=1,next_at=NULL,version=version+1 WHERE id=?", rid)
-		q.reconcile(rid, ruleSpec{}, true)
+		q.reconcile(rid, schedule.Spec{}, true)
 		q.exec("UPDATE delivery SET seen=1,snooze_until=NULL WHERE rule_id=? AND target='board'", rid)
 	}
 }

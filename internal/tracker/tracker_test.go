@@ -14,7 +14,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Question406/questcounter/internal/schedule"
 	"github.com/Question406/questcounter/internal/storage"
+	"github.com/Question406/questcounter/internal/validation"
 )
 
 func must(t *testing.T, err error) {
@@ -46,8 +48,8 @@ func cmd(t *testing.T, db *sql.DB, op string, a args) row {
 func rejects(t *testing.T, db *sql.DB, op string, a args, code string) {
 	t.Helper()
 	_, e := transaction(db, func(q query) any { return q.command(op, a, true) })
-	var f fault
-	if !errors.As(e, &f) || f.message != code {
+	var f validation.Error
+	if !errors.As(e, &f) || f.Code != code {
 		t.Fatalf("%s: got %v, want %s", op, e, code)
 	}
 }
@@ -160,17 +162,6 @@ func ts(s string) int64 {
 	}
 	return v.Unix()
 }
-func TestWallClock(t *testing.T) {
-	s := ruleSpec{Frequency: "days", Interval: 1, FirstAt: "2026-03-07T08:00", LocalTime: "08:00", Timezone: "America/New_York"}
-	want(t, *s.occurrence(ts("2026-03-07T13:00:00Z"), true), ts("2026-03-08T12:00:00Z"))
-	s.LocalTime = "02:30"
-	want(t, *s.occurrence(s.first().Unix(), true), ts("2026-03-09T06:30:00Z"))
-	s.Frequency = "weekly"
-	s.Weekdays = []int{1, 3}
-	s.Timezone = "UTC"
-	want(t, *s.occurrence(ts("2027-01-07T00:00:00Z"), false), ts("2027-01-06T02:30:00Z"))
-	want(t, *s.occurrence(ts("2027-01-07T00:00:00Z"), true), ts("2027-01-11T02:30:00Z"))
-}
 func TestDurableDelivery(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "live.sqlite")
@@ -195,7 +186,7 @@ func TestDurableDelivery(t *testing.T) {
 	defer receiver.Close()
 	cmd(t, db, "create_project", args{Name: "First"})
 	cmd(t, db, "create_project", args{Name: "Second"})
-	s := ruleSpec{Title: "review", FirstAt: "2026-01-01T09:00", LocalTime: "10:00", Timezone: "UTC", Frequency: "days", Interval: 2, Board: true, Webhooks: []string{receiver.URL + "/ok", receiver.URL + "/retry"}}
+	s := schedule.Spec{Title: "review", FirstAt: "2026-01-01T09:00", LocalTime: "10:00", Timezone: "UTC", Frequency: "days", Interval: 2, Board: true, Webhooks: []string{receiver.URL + "/ok", receiver.URL + "/retry"}}
 	cmd(t, db, "save_rule", args{ProjectID: 1, Enabled: true, Rule: &s})
 	s.Frequency = "weekly"
 	s.Weekdays = []int{1}
@@ -291,9 +282,9 @@ func TestColdStartCoalescesUnsentEvents(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "cold.sqlite")
 	db := database(t, path)
 	cmd(t, db, "create_project", args{Name: "personal"})
-	spec := ruleSpec{FirstAt: "2026-01-01T09:00", Frequency: "days", LocalTime: "09:00", Timezone: "UTC", Interval: 1, Board: true, Title: "Daily"}
+	spec := schedule.Spec{FirstAt: "2026-01-01T09:00", Frequency: "days", LocalTime: "09:00", Timezone: "UTC", Interval: 1, Board: true, Title: "Daily"}
 	cmd(t, db, "save_rule", args{ProjectID: 1, Enabled: true, Rule: &spec})
-	_, err := transaction(db, func(q query) any { return q.enqueue(spec.first().Unix()) })
+	_, err := transaction(db, func(q query) any { return q.enqueue(spec.First().Unix()) })
 	must(t, err)
 	must(t, db.Close())
 	db = database(t, path)

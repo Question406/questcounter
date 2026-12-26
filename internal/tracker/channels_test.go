@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/Question406/questcounter/internal/schedule"
 )
 
 func TestChannelUpgrade(t *testing.T) {
@@ -16,7 +18,7 @@ func TestChannelUpgrade(t *testing.T) {
 	must(t, e)
 	_, e = db.Exec("INSERT INTO project(id,name,normalized_name,created_at,updated_at) VALUES(1,'A','a','','')")
 	must(t, e)
-	s := ruleSpec{Title: "Review", FirstAt: "2024-01-01T09:00", Frequency: "once", Timezone: "UTC", Board: true, Webhooks: []string{"http://127.0.0.1/private-a", "http://127.0.0.1/private-b"}}
+	s := schedule.Spec{Title: "Review", FirstAt: "2024-01-01T09:00", Frequency: "once", Timezone: "UTC", Board: true, Webhooks: []string{"http://127.0.0.1/private-a", "http://127.0.0.1/private-b"}}
 	for j := 0; j < 2; j++ {
 		_, e = db.Exec("INSERT INTO rule(project_id,title,spec,enabled,next_at) VALUES(1,'Review',?,1,123)", encode(s))
 		must(t, e)
@@ -28,7 +30,7 @@ func TestChannelUpgrade(t *testing.T) {
 	out, e := transaction(db, func(q query) any { return encode([]row{q.channels(true), q.reminders(1)}) })
 	must(t, e)
 	want(t, strings.Contains(out.(string), "private-"), false)
-	cmd(t, db, "save_defaults", args{ProjectID: 1, Version: i(1), Rule: &ruleSpec{ChannelIDs: []int64{1}}})
+	cmd(t, db, "save_defaults", args{ProjectID: 1, Version: i(1), Rule: &schedule.Spec{ChannelIDs: []int64{1}}})
 	_, e = transaction(db, func(q query) any { return q.enqueue(1705000000) })
 	must(t, e)
 	cmd(t, db, "save_channel", args{ChannelID: 1, Version: i(1), Name: "Team", Enabled: true, URL: "http://127.0.0.1/replaced"})
@@ -40,7 +42,7 @@ func TestChannelUpgrade(t *testing.T) {
 func TestInboxActions(t *testing.T) {
 	db := fresh(t)
 	cmd(t, db, "create_project", args{Name: "A"})
-	s := ruleSpec{Board: true, Title: "Observe", Frequency: "once", FirstAt: "2024-01-01T09:00", Timezone: "UTC"}
+	s := schedule.Spec{Board: true, Title: "Observe", Frequency: "once", FirstAt: "2024-01-01T09:00", Timezone: "UTC"}
 	cmd(t, db, "save_rule", args{ProjectID: 1, Enabled: true, Rule: &s})
 	eng := scheduler{db, false, func() {}}
 	must(t, eng.tick(context.Background(), 1800000000))

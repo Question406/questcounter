@@ -3,13 +3,15 @@ package tracker
 import (
 	"testing"
 	"time"
+
+	"github.com/Question406/questcounter/internal/schedule"
 )
 
 func TestCalendarZoneAndRecurrence(t *testing.T) {
 	db := fresh(t)
 	cmd(t, db, "create_project", args{Name: "Forecast"})
 	cmd(t, db, "create_tasks", args{ProjectID: 1, Tasks: []taskInput{{Title: "Publication", Due: "2025-03-09"}}})
-	cmd(t, db, "save_rule", args{ProjectID: 1, Enabled: true, Rule: &ruleSpec{Board: true, Title: "Check", FirstAt: "2025-03-07T21:00", Frequency: "days", LocalTime: "21:00", Interval: 1, Timezone: "America/New_York"}})
+	cmd(t, db, "save_rule", args{ProjectID: 1, Enabled: true, Rule: &schedule.Spec{Board: true, Title: "Check", FirstAt: "2025-03-07T21:00", Frequency: "days", LocalTime: "21:00", Interval: 1, Timezone: "America/New_York"}})
 	_, err := transaction(db, func(q query) any {
 		q.enqueue(time.Date(2025, 3, 8, 3, 0, 0, 0, time.UTC).Unix())
 		q.exec("UPDATE delivery SET status='sent'")

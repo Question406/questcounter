@@ -4,21 +4,14 @@ import (
 	"database/sql"
 	"strings"
 	"time"
+
+	"github.com/Question406/questcounter/internal/validation"
 )
 
 type row map[string]any
 type query struct{ *sql.Tx }
-type fault struct {
-	code    int
-	message string
-}
 
-func (e fault) Error() string { return e.message }
-func require(ok bool, code int, message string) {
-	if !ok {
-		panic(fault{code, message})
-	}
-}
+func require(ok bool, code int, message string) { validation.Require(ok, code, message) }
 func check(err error) {
 	if err != nil {
 		panic(err)

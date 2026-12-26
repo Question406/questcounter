@@ -14,107 +14,10 @@ import (
 	"slices"
 	"strings"
 	"time"
-	_ "time/tzdata"
+
+	"github.com/Question406/questcounter/internal/schedule"
 )
 
-type ruleSpec struct {
-	TaskID     int64    `json:"taskId,omitempty"`
-	BeforeDays int      `json:"beforeDays,omitempty"`
-	ChannelIDs []int64  `json:"channelIds"`
-	Align      bool     `json:"align,omitempty"`
-	Title      string   `json:"title"`
-	FirstAt    string   `json:"firstAt"` // local wall time, to the minute
-	Frequency  string   `json:"frequency"`
-	Interval   int      `json:"interval"`
-	Weekdays   []int    `json:"weekdays"`
-	LocalTime  string   `json:"localTime"`
-	Timezone   string   `json:"timezone"`
-	Board      bool     `json:"board"`
-	Webhooks   []string `json:"webhooks,omitempty"`
-}
-
-const wall = "2006-01-02T15:04"
-
-func (s ruleSpec) first() time.Time {
-	require(s.Timezone != "" && s.Timezone != "Local", 422, "timezone")
-	loc, e := time.LoadLocation(s.Timezone)
-	require(e == nil, 422, "timezone")
-	if s.Align && s.Frequency != "once" {
-		anchor, err := time.Parse(wall, s.FirstAt)
-		require(err == nil, 422, "date")
-		clock, err := time.Parse("15:04", s.LocalTime)
-		require(err == nil, 422, "date")
-		for n := 0; n < 16; n++ {
-			step := n
-			if s.Frequency == "days" {
-				step *= s.Interval
-			}
-			d := anchor.AddDate(0, 0, step)
-			if s.Frequency == "weekly" && !slices.Contains(s.Weekdays, int(d.Weekday())) {
-				continue
-			}
-			t := time.Date(d.Year(), d.Month(), d.Day(), clock.Hour(), clock.Minute(), 0, 0, loc)
-			if t.Format(wall) == d.Format(time.DateOnly)+"T"+s.LocalTime {
-				return t
-			}
-		}
-		panic(fault{422, "date"})
-	}
-	t, e := time.ParseInLocation(wall, s.FirstAt, loc)
-	require(e == nil && t.Format(wall) == s.FirstAt, 422, "date")
-	return t
-}
-
-// Search calendar dates instead of adding 24h across DST. At most two weekly
-// cycles or three interval boundaries are needed, even after years offline.
-func (s ruleSpec) occurrence(at int64, forward bool) *int64 {
-	first := s.first()
-	start := first.Unix()
-	if at < start {
-		if forward {
-			return &start
-		}
-		return nil
-	}
-	if s.Frequency == "once" {
-		if forward {
-			return nil
-		}
-		return &start
-	}
-	base := time.Unix(at, 0).In(first.Location())
-	civil := func(t time.Time) int64 {
-		return time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, time.UTC).Unix() / 86400
-	}
-	diff := int(civil(base) - civil(first))
-	step := 1
-	if s.Frequency == "days" {
-		step = s.Interval
-		diff -= diff % step
-	}
-	if !forward {
-		step = -step
-	}
-	clock, _ := time.Parse("15:04", s.LocalTime)
-	for i := 0; i < 16 && diff >= 0; i, diff = i+1, diff+step {
-		day := time.Date(first.Year(), first.Month(), first.Day()+diff, 12, 0, 0, 0, first.Location())
-		if s.Frequency == "weekly" && !slices.Contains(s.Weekdays, int(day.Weekday())) {
-			continue
-		}
-		t := time.Date(day.Year(), day.Month(), day.Day(), clock.Hour(), clock.Minute(), 0, 0, day.Location())
-		if t.Format("15:04") != s.LocalTime || civil(t)-civil(first) != int64(diff) {
-			continue
-		}
-		ts := t.Unix()
-		if ts > start && (ts > at) == forward && (diff > 0 || s.Frequency == "weekly") {
-			return &ts
-		}
-	}
-	if !forward {
-		return &start
-	}
-	return nil
-}
 func validTarget(raw string, local bool) bool {
 	u, e := url.Parse(raw)
 	if e != nil || u.Host == "" || u.User != nil || u.Fragment != "" {
@@ -125,8 +28,8 @@ func validTarget(raw string, local bool) bool {
 	}
 	return u.Scheme == "https" && slices.Contains(strings.Split(os.Getenv("TRACKER_WEBHOOK_HOSTS"), ","), u.Host)
 }
-func decodeRule(raw string) ruleSpec {
-	var s ruleSpec
+func decodeRule(raw string) schedule.Spec {
+	var s schedule.Spec
 	check(json.Unmarshal([]byte(raw), &s))
 	return s
 }
@@ -137,15 +40,15 @@ func (q query) saveRule(pid int64, a args, local bool) row {
 	if s.TaskID != 0 {
 		t := q.one("SELECT * FROM task WHERE id=? AND project_id=? AND status<>'DONE' AND cancelled=0", s.TaskID, pid)
 		version(a.TaskVersion, t.num("version"))
-		s.relative(t.str("due"))
+		s.Relative(t.str("due"))
 	}
-	s.validateTime()
-	first := s.first()
+	s.ValidateTime()
+	first := s.First()
 
-	var old ruleSpec
+	var old schedule.Spec
 	var next any = first.Unix()
 	if (s.Align || a.FutureOnly) && a.RuleID == 0 {
-		upcoming := s.occurrence(time.Now().Unix(), true)
+		upcoming := s.Occurrence(time.Now().Unix(), true)
 		require(upcoming != nil, 422, "past")
 		next = *upcoming
 	}
@@ -161,11 +64,11 @@ func (q query) saveRule(pid int64, a args, local bool) row {
 		require(r.num("archived") == 0, 422, "archived")
 		old = decodeRule(r.str("spec"))
 		// Editing a title, target or enabled flag never replays a finished occurrence.
-		changed = !s.sameSchedule(old)
+		changed = !s.SameSchedule(old)
 		if !changed && !(a.Enabled && r.num("enabled") == 0) {
 			next = r["nextAt"]
 		} else {
-			next = s.occurrence(time.Now().Unix(), true)
+			next = s.Occurrence(time.Now().Unix(), true)
 		}
 	}
 	q.validateChannels(&s, old, local)
@@ -218,7 +121,7 @@ func (q query) enqueue(ts int64) bool {
 	due := q.rows("SELECT * FROM rule WHERE enabled=1 AND next_at<=?", ts)
 	for _, r := range due {
 		s := decodeRule(r.str("spec"))
-		occ := s.occurrence(ts, false)
+		occ := s.Occurrence(ts, false)
 		if occ == nil {
 			continue
 		}
@@ -232,7 +135,7 @@ func (q query) enqueue(ts int64) bool {
 		for _, target := range targets {
 			q.exec("INSERT INTO delivery(rule_id,event_id,title,due,target,retry_at,channel_name) VALUES(?,?,?,?,?,?,(SELECT name FROM channel WHERE target=?)) ON CONFLICT(event_id,target) DO NOTHING", r["id"], event, s.Title, *occ, target, ts, target)
 		}
-		q.exec("UPDATE rule SET next_at=? WHERE id=?", s.occurrence(ts, true), r["id"])
+		q.exec("UPDATE rule SET next_at=? WHERE id=?", s.Occurrence(ts, true), r["id"])
 	}
 	return len(due) > 0
 }
@@ -269,48 +172,15 @@ func (s scheduler) send(ctx context.Context, d row) (bool, string) {
 }
 
 // Any schedule edit invalidates old pending occurrences, including retries.
-func (q query) reconcile(id int64, s ruleSpec, changed bool) {
+func (q query) reconcile(id int64, s schedule.Spec, changed bool) {
 	for _, d := range q.rows("SELECT id,target FROM delivery WHERE rule_id=? AND status IN ('pending','sending')", id) {
-		if changed || !s.includes(d.str("target")) {
+		if changed || !s.Includes(d.str("target")) {
 			q.cancelDelivery(d.num("id"))
 		}
 	}
 }
 func (q query) cancelDelivery(id int64) {
 	q.exec("UPDATE delivery SET status='cancelled',retry_at=NULL,last_result='cancelled' WHERE id=?", id)
-}
-func (s ruleSpec) includes(target string) bool {
-	return target == "board" && s.Board || slices.Contains(s.Webhooks, target)
-}
-func (s ruleSpec) sameSchedule(old ruleSpec) bool {
-	return s.TaskID == old.TaskID && s.BeforeDays == old.BeforeDays && old.Align == s.Align && old.FirstAt == s.FirstAt && old.Timezone == s.Timezone && old.Frequency == s.Frequency && old.Interval == s.Interval && old.LocalTime == s.LocalTime && slices.Equal(old.Weekdays, s.Weekdays)
-}
-func (s *ruleSpec) validateTime() {
-	if s.Frequency == "once" && s.LocalTime == "" {
-		s.LocalTime = s.first().Format("15:04")
-	}
-	if s.Weekdays == nil {
-		s.Weekdays = []int{}
-	}
-	_, err := time.Parse("15:04", s.LocalTime)
-	require(err == nil && len(s.LocalTime) == 5, 422, "date")
-	require(s.Frequency == "once" || s.Frequency == "days" && s.Interval >= 1 && s.Interval <= 3650 || s.Frequency == "weekly" && len(s.Weekdays) > 0, 422, "frequency")
-	for _, d := range s.Weekdays {
-		require(d >= 0 && d <= 6, 422, "frequency")
-	}
-}
-func (s ruleSpec) preview(at int64) []int64 {
-	s.validateTime()
-	runs := []int64{}
-	for len(runs) < 3 {
-		next := s.occurrence(at, true)
-		if next == nil {
-			break
-		}
-		at = *next
-		runs = append(runs, at)
-	}
-	return runs
 }
 
 // Inbox deliveries and the schedule cursor advance without waiting for HTTP.
@@ -342,7 +212,7 @@ func (s scheduler) dispatch(ctx context.Context, ts int64) error {
 				return nil
 			}
 			d := rows[0]
-			if !q.resolved(decodeRule(d.str("spec"))).includes(d.str("target")) {
+			if !q.resolved(decodeRule(d.str("spec"))).Includes(d.str("target")) {
 				q.cancelDelivery(d.num("id"))
 				return false
 			}

@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/Question406/questcounter/internal/schedule"
 	"github.com/Question406/questcounter/internal/storage"
 )
 
@@ -51,7 +52,7 @@ func TestReplayProjectDraftAndReminder(t *testing.T) {
 	}{
 		{"create_project", args{RequestID: "project", Name: "Test"}, "project"},
 		{"submit_knowledge_draft", args{RequestID: "draft", ProjectID: 1, Kind: "CONVENTION", Title: "Review", Content: "Check the sample"}, "project_knowledge"},
-		{"save_rule", args{RequestID: "reminder", ProjectID: 1, Enabled: true, Rule: &ruleSpec{Title: "Review", Board: true, Frequency: "once", Timezone: "UTC", FirstAt: "2099-01-01T12:00"}}, "rule"},
+		{"save_rule", args{RequestID: "reminder", ProjectID: 1, Enabled: true, Rule: &schedule.Spec{Title: "Review", Board: true, Frequency: "once", Timezone: "UTC", FirstAt: "2099-01-01T12:00"}}, "rule"},
 	} {
 		t.Run(test.op, func(t *testing.T) {
 			db := fresh(t)

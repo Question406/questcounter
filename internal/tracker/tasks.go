@@ -40,15 +40,6 @@ func (q query) taskAction(pid int64, t row, op string, a args) row {
 	return row{"id": id}
 }
 
-// Link to a civil deadline in the chosen zone. The server is authoritative
-// even if the form has been open while another client changed the deadline.
-func (s *ruleSpec) relative(due string) {
-	d, err := time.Parse(time.DateOnly, due)
-	require(err == nil && s.BeforeDays >= 0 && s.BeforeDays <= 3650, 422, "missingDue")
-	s.FirstAt = d.AddDate(0, 0, -s.BeforeDays).Format(time.DateOnly) + "T" + s.LocalTime
-	s.Frequency = "once"
-	s.Align = true
-}
 func (q query) syncDue(id int64, stop, resume bool) {
 	t := q.one("SELECT due FROM task WHERE id=?", id)
 	for _, r := range q.rows("SELECT * FROM rule WHERE json_extract(spec,'$.taskId')=? AND archived=0", id) {
@@ -60,8 +51,8 @@ func (q query) syncDue(id int64, stop, resume bool) {
 			suspended = enabled || suspended
 			enabled = false
 		} else {
-			s.relative(t.str("due"))
-			next = s.occurrence(time.Now().Unix(), true)
+			s.Relative(t.str("due"))
+			next = s.Occurrence(time.Now().Unix(), true)
 			enabled = enabled || resume && suspended
 			suspended = false
 		}

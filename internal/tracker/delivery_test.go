@@ -7,11 +7,13 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/Question406/questcounter/internal/schedule"
 )
 
 func TestAlignedClockAndEditedSchedule(t *testing.T) {
-	s := ruleSpec{Title: "Weekly", Frequency: "weekly", Timezone: "Asia/Shanghai", FirstAt: "2027-01-06T15:00", Weekdays: []int{1}, LocalTime: "09:00", Align: true, Board: true}
-	runs := s.preview(ts("2027-01-01T01:00:00Z"))
+	s := schedule.Spec{Title: "Weekly", Frequency: "weekly", Timezone: "Asia/Shanghai", FirstAt: "2027-01-06T15:00", Weekdays: []int{1}, LocalTime: "09:00", Align: true, Board: true}
+	runs := s.Preview(ts("2027-01-01T01:00:00Z"))
 	for j, w := range []string{"2027-01-11T01:00:00Z", "2027-01-18T01:00:00Z", "2027-01-25T01:00:00Z"} {
 		want(t, runs[j], ts(w))
 	}
@@ -19,7 +21,7 @@ func TestAlignedClockAndEditedSchedule(t *testing.T) {
 	s.FirstAt = "2026-03-08T02:30"
 	s.LocalTime = "02:30"
 	s.Weekdays = []int{0}
-	want(t, s.first().Format(wall), "2026-03-15T02:30")
+	want(t, s.First().Format(schedule.Wall), "2026-03-15T02:30")
 	db := fresh(t)
 	cmd(t, db, "create_project", args{Name: "A"})
 	s.Align = false
@@ -47,7 +49,7 @@ func TestRemovedTargetAndPauseDuringDispatch(t *testing.T) {
 		w.WriteHeader(503)
 	}))
 	defer receiver.Close()
-	s := ruleSpec{Title: "Send", Frequency: "once", Timezone: "UTC", FirstAt: "2020-01-01T09:00", Webhooks: []string{receiver.URL + "/first", receiver.URL + "/second"}}
+	s := schedule.Spec{Title: "Send", Frequency: "once", Timezone: "UTC", FirstAt: "2020-01-01T09:00", Webhooks: []string{receiver.URL + "/first", receiver.URL + "/second"}}
 	a := args{ProjectID: 1, Enabled: true, Rule: &s}
 	cmd(t, db, "save_rule", a)
 	engine := scheduler{db, true, func() {}}
@@ -82,8 +84,8 @@ func TestRemovedTargetAndPauseDuringDispatch(t *testing.T) {
 func TestPreviewMatchesNewScheduleWithFirstException(t *testing.T) {
 	db := fresh(t)
 	cmd(t, db, "create_project", args{Name: "Test"})
-	s := ruleSpec{Title: "Monday", Frequency: "weekly", FirstAt: "2020-01-01T14:00", LocalTime: "09:00", Timezone: "UTC", Weekdays: []int{1}, Board: true}
-	runs := s.preview(time.Now().Unix())
+	s := schedule.Spec{Title: "Monday", Frequency: "weekly", FirstAt: "2020-01-01T14:00", LocalTime: "09:00", Timezone: "UTC", Weekdays: []int{1}, Board: true}
+	runs := s.Preview(time.Now().Unix())
 	cmd(t, db, "save_rule", args{ProjectID: 1, Enabled: true, Rule: &s, FutureOnly: true})
 	var at int64
 	must(t, db.QueryRow("SELECT next_at FROM rule").Scan(&at))

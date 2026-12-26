@@ -31,7 +31,7 @@ func (q query) calendar(start, end string, zone *time.Location) []row {
 	}
 	for _, r := range q.rows("SELECT r.id,r.project_id,r.title,r.spec,r.next_at,"+task+source+` WHERE p.status='ACTIVE' AND r.enabled=1 AND r.archived=0 AND r.next_at<?`, last.Unix()) {
 		rule := decodeRule(r.str("spec"))
-		for next := rule.occurrence(max(begin.Unix(), r.num("nextAt"))-1, true); next != nil && *next < last.Unix(); next = rule.occurrence(*next, true) {
+		for next := rule.Occurrence(max(begin.Unix(), r.num("nextAt"))-1, true); next != nil && *next < last.Unix(); next = rule.Occurrence(*next, true) {
 			add(r, *next)
 		}
 	}
