@@ -3,7 +3,6 @@ package main
 import (
 	"bytes"
 	"context"
-	"embed"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -21,10 +20,9 @@ import (
 	"strings"
 	"syscall"
 	"time"
-)
 
-//go:embed licenses/*
-var notices embed.FS
+	"github.com/Question406/questcounter/licenses"
+)
 
 func env(key, def string) string {
 	if v := os.Getenv(key); v != "" {
@@ -90,12 +88,12 @@ func run(a []string) error {
 	local := flags.Bool("local-hooks", false, "allow test hooks over HTTP on loopback")
 	switch cmd {
 	case "licenses":
-		files, err := notices.ReadDir("licenses")
+		files, err := licenses.Files.ReadDir(".")
 		if err != nil {
 			return err
 		}
 		for _, file := range files {
-			b, err := notices.ReadFile("licenses/" + file.Name())
+			b, err := licenses.Files.ReadFile(file.Name())
 			if err != nil {
 				return err
 			}

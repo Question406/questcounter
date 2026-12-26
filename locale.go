@@ -1,7 +1,8 @@
 package main
 
 import (
-	"embed"
+	"github.com/Question406/questcounter/web"
+
 	"encoding/json"
 	"strconv"
 	"strings"
@@ -9,9 +10,6 @@ import (
 
 // The CLI and browser share the same wording. Machine-readable API output
 // always uses the original field names, status codes and user content.
-//
-//go:embed web/src/locales/*.json
-var messages embed.FS
 
 type overviewText struct {
 	Overview       string
@@ -36,7 +34,7 @@ func overviewLanguage(tag string) string {
 
 func overviewMessages() (overviewText, error) {
 	tag := env("TRACKER_LANG", env("LC_ALL", env("LC_MESSAGES", env("LANG", "en"))))
-	raw, err := messages.ReadFile("web/src/locales/" + overviewLanguage(tag) + ".json")
+	raw, err := web.Catalog(overviewLanguage(tag))
 	if err != nil {
 		return overviewText{}, err
 	}

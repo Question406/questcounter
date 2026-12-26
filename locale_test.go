@@ -1,6 +1,8 @@
 package main
 
 import (
+	"github.com/Question406/questcounter/web"
+
 	"encoding/json"
 	"regexp"
 	"slices"
@@ -12,7 +14,7 @@ import (
 func TestCatalogParity(t *testing.T) {
 	tokens := regexp.MustCompile(`\{[a-zA-Z0-9_]+\}`)
 	read := func(locale string) map[string]string {
-		b, err := messages.ReadFile("web/src/locales/" + locale + ".json")
+		b, err := web.Catalog(locale)
 		must(t, err)
 		var catalog map[string]string
 		must(t, json.Unmarshal(b, &catalog))

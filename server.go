@@ -4,12 +4,10 @@ import (
 	"crypto/rand"
 	"crypto/subtle"
 	"database/sql"
-	"embed"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
-	"io/fs"
 	"log"
 	"net"
 	"net/http"
@@ -18,10 +16,9 @@ import (
 	"strings"
 	"sync"
 	"time"
-)
 
-//go:embed web/dist
-var assets embed.FS
+	"github.com/Question406/questcounter/web"
+)
 
 type server struct {
 	defaultAssignee    string
@@ -200,8 +197,7 @@ func (s *server) handler() http.Handler {
 		}
 		respond(w, 200, result)
 	})
-	ui, _ := fs.Sub(assets, "web/dist")
-	mux.Handle("GET /", http.FileServerFS(ui))
+	mux.Handle("GET /", http.FileServerFS(web.Dist()))
 	return s.authorize(mux)
 }
 func number(raw string) int64 {

@@ -1,6 +1,8 @@
 package main
 
 import (
+	"github.com/Question406/questcounter/web"
+
 	"encoding/json"
 	"regexp"
 	"strings"
@@ -34,7 +36,7 @@ func (q query) backfill() {
 func originalTemplate(body, assignee string) bool {
 	content := strings.Join(strings.Fields(body), " ")
 	for _, lang := range []string{"en", "zh-CN", "zh-TW"} {
-		raw, err := messages.ReadFile("web/src/locales/" + lang + ".json")
+		raw, err := web.Catalog(lang)
 		check(err)
 		var templates struct{ Snapshot, DecisionTemplate string }
 		check(json.Unmarshal(raw, &templates))

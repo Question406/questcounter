@@ -2,17 +2,17 @@ package main
 
 import (
 	"database/sql"
-	_ "embed"
 	"encoding/json"
 	"fmt"
 	"io"
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/Question406/questcounter/migration"
 )
 
-//go:embed migration/columns.txt
-var columns string
+var columns = migration.Columns
 
 type snapshot struct {
 	Format string

@@ -1,6 +1,8 @@
 package main
 
 import (
+	"github.com/Question406/questcounter/web"
+
 	"encoding/json"
 	"net/http/httptest"
 	"strings"
@@ -70,7 +72,7 @@ func TestDefaultAssigneeReceipts(t *testing.T) {
 
 func TestDefaultAssigneeTemplate(t *testing.T) {
 	for _, lang := range []string{"en", "zh-CN", "zh-TW"} {
-		b, err := messages.ReadFile("web/src/locales/" + lang + ".json")
+		b, err := web.Catalog(lang)
 		must(t, err)
 		var catalog map[string]string
 		must(t, json.Unmarshal(b, &catalog))
