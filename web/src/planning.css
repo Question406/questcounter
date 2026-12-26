@@ -43,8 +43,8 @@
   color: var(--accent);
   background: var(--tint);
 }
-.checkRow,
-.checkRow label,
+.subtaskRow,
+.subtaskRow label,
 .checkDraft,
 .followMini,
 .followNote {
@@ -54,22 +54,22 @@
   flex-direction: row;
   min-width: 0;
 }
-.checkRow {
+.subtaskRow {
   gap: 1px;
   margin-top: 4px;
 }
-.checkRow label {
+.subtaskRow label {
   flex: 1;
   overflow-wrap: anywhere;
 }
-.checkRow label:has(:checked) span {
+.subtaskRow label:has(:checked) span {
   color: var(--soft);
   text-decoration: line-through;
 }
-.checkRow input {
+.subtaskRow input {
   border-radius: 4px;
 }
-.checkRow .actionIcon {
+.subtaskRow .actionIcon {
   opacity: 0.68;
 }
 .checkMeter {

@@ -215,7 +215,10 @@ function Checklist({
       ...changes,
     });
   }
-  const done = items.filter((i) => i.checked).length;
+  const [pending, preview] = useState<{ id: number; checked: boolean }>();
+  const checked = (item: CheckItem) =>
+    pending?.id === item.id ? pending.checked : !!item.checked;
+  const done = items.filter(checked).length;
   if (!editable && !items.length) return null;
   return (
     <section className="taskExtras">
@@ -244,17 +247,19 @@ function Checklist({
         )}
       </div>
       {items.map((i) => (
-        <div key={i.id} className="checkRow">
+        <div key={i.id} className="subtaskRow">
           <label>
             <input
               type="checkbox"
-              checked={!!i.checked}
+              checked={checked(i)}
               disabled={!editable || busy}
-              onChange={(e) =>
-                void save({ itemId: i.id, checked: e.target.checked }).catch(
-                  ignore,
-                )
-              }
+              onChange={(e) => {
+                const value = e.target.checked;
+                preview({ id: i.id, checked: value });
+                void save({ itemId: i.id, checked: value })
+                  .catch(ignore)
+                  .finally(() => preview(undefined));
+              }}
             />
             <span>{i.title}</span>
           </label>
