@@ -10,12 +10,16 @@ import (
 )
 
 type taskInput struct {
-	Title, Description, Category, Assignee, Due string
-	DependsOnTaskIds                            []int64
-	DependsOnIndexes                            []int
+	Title, Description, Category string
+	Assignee                     *string
+	Due                          string
+	DependsOnTaskIds             []int64
+	DependsOnIndexes             []int
 }
 type verification struct{ Name, Result, Detail string }
 type args struct {
+	// Server policy is not part of the client request or creation receipt.
+	defaultAssignee                                                                string
 	FutureOnly                                                                     bool
 	ProgressDate                                                                   string
 	Supersedes                                                                     *int64
@@ -51,8 +55,8 @@ var operations = map[string]string{
 	"handoff_task":           "taskId, expectedVersion, assignee, note",
 	"cancel_task":            "taskId, expectedVersion",
 	"restore_task":           "taskId, expectedVersion, restoreRules?",
-	"claim_next_task":        "projectName or projectId, category, assignee",
-	"claim_task":             "taskId, assignee, expectedVersion",
+	"claim_next_task":        "projectName or projectId, category, assignee (optional with a server default)",
+	"claim_task":             "taskId, expectedVersion, assignee (optional with a matching server default)",
 	"update_task_details":    "taskId, expectedVersion, title?, description?, category?, assignee?, due?, prerequisiteTaskIds?",
 	"set_task_dependencies":  "taskId, expectedVersion, prerequisiteTaskIds",
 	"move_task":              "projectId, taskId, version, boardVersion, status, beforeId? or afterId?, assignee? (claim), detail? (block), summary? + verificationResults? (finish)",
@@ -164,8 +168,11 @@ func (q query) execute(op string, a args, localHooks bool) row {
 		pos := q.number("SELECT coalesce(max(position),0) FROM task WHERE project_id=? AND status='TODO'", pid)
 		ids := make([]int64, len(a.Tasks))
 		for i, t := range a.Tasks {
-			ids[i] = q.exec("INSERT INTO task(project_id,title,description,status,category,sort_order,position,assignee,due,created_at,updated_at) VALUES(?,?,?,'TODO',?,?,?,?,?,?,?)", pid, text(t.Title, 300), t.Description, category(t.Category), maxOrder+int64(i)+1, pos+int64(i)+1, t.Assignee, date(t.Due), now(), now())
-			q.exec("UPDATE task SET planned_owner=? WHERE id=?", t.Assignee, ids[i])
+			owner := a.defaultAssignee
+			if t.Assignee != nil {
+				owner = *t.Assignee
+			}
+			ids[i] = q.exec("INSERT INTO task(project_id,title,description,status,category,sort_order,position,assignee,planned_owner,due,created_at,updated_at) VALUES(?,?,?,'TODO',?,?,?,?,?,?,?,?)", pid, text(t.Title, 300), t.Description, category(t.Category), maxOrder+int64(i)+1, pos+int64(i)+1, owner, owner, date(t.Due), now(), now())
 			q.audit(ids[i], "", "TODO", "create_tasks")
 		}
 		for i, t := range a.Tasks {
@@ -226,6 +233,9 @@ func (q query) execute(op string, a args, localHooks bool) row {
 	case "delivery_action":
 		return q.deliveryAction(pid, a)
 	case "claim_next_task":
+		if a.Assignee == nil {
+			a.Assignee = &a.defaultAssignee
+		}
 		candidates := q.rows("SELECT id FROM task t WHERE project_id=? AND status='TODO' AND cancelled=0 AND category=? AND (planned_owner='' OR planned_owner=?) AND NOT EXISTS(SELECT 1 FROM task_dependency d JOIN task p ON p.id=d.depends_on_task_id WHERE d.task_id=t.id AND p.status<>'DONE') ORDER BY sort_order,id LIMIT 1", pid, text(ptr(a.Category), 30), text(ptr(a.Assignee), 60))
 		require(len(candidates) > 0, 409, "no_candidate")
 		a.TaskID = candidates[0].num("id")
@@ -367,6 +377,10 @@ func (q query) move(pid int64, t row, op string, a args) row {
 		require(q.number("SELECT count(*) FROM task_dependency d JOIN task t ON t.id=d.task_id WHERE d.depends_on_task_id=? AND t.status<>'TODO'", id) == 0, 422, "dependency")
 	}
 	if to == "IN_PROGRESS" && (from == "TODO" || from == "DONE") {
+		// An implicit claim must not silently take a task assigned to someone else.
+		if a.Assignee == nil && (owner == "" || owner == a.defaultAssignee) {
+			a.Assignee = &a.defaultAssignee
+		}
 		owner = text(ptr(a.Assignee), 60)
 		token := rand.Text()
 		secret = hash(token)
@@ -378,6 +392,10 @@ func (q query) move(pid int64, t row, op string, a args) row {
 		claimed = nil
 		if to == "TODO" {
 			owner = t.str("plannedOwner")
+			if owner == "" && a.defaultAssignee != "" {
+				owner = a.defaultAssignee
+				q.exec("UPDATE task SET planned_owner=? WHERE id=?", owner, id)
+			}
 		}
 	}
 	var block any

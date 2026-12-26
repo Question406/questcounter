@@ -24,6 +24,7 @@ import (
 var assets embed.FS
 
 type server struct {
+	defaultAssignee    string
 	db                 *sql.DB
 	token, session     string
 	localHooks, paused bool
@@ -170,6 +171,7 @@ func (s *server) handler() http.Handler {
 			}
 			return
 		}
+		a.defaultAssignee = s.defaultAssignee
 		result, e := transaction(s.db, func(q query) any { return q.command(r.PathValue("op"), a, s.localHooks) })
 		if e != nil {
 			failure(w, e)
@@ -206,7 +208,7 @@ func (s *server) read(q query, r *http.Request) any {
 	case "/api/projects":
 		return q.projects()
 	case "/api/snapshot":
-		out := row{"projects": q.projects(), "paused": s.paused,
+		out := row{"projects": q.projects(), "paused": s.paused, "defaultAssignee": s.defaultAssignee,
 			"inbox": q.inbox(false), "seen": q.inbox(true)}
 		if opts.Get("project") == "" {
 			out["agenda"] = q.agenda()
