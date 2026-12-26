@@ -1920,3 +1920,67 @@ test.describe("Research workspace", () => {
     await expect(page.locator(".observation")).toContainText("8 more sites");
   });
 });
+
+test.describe("Research workspace", () => {
+  test.use({
+    locale: "en-US",
+    colorScheme: "dark",
+    viewport: { width: 360, height: 810 },
+    timezoneId: "America/Los_Angeles",
+  });
+  test("command search opens research records and selects a project on mobile", async ({
+    page,
+  }) => {
+    const projectId = call("create_project", { name: "Energy study" }).id;
+    call("save_experiment", {
+      projectId,
+      title: "Peak power",
+      experiment: {
+        day: "2027-01-01",
+        hypothesis: "Measure load",
+        results: "Unique watts result",
+      },
+    });
+    call("save_resource", {
+      projectId,
+      kind: "paper",
+      name: "Measurement handbook",
+      url: "https://example.org/guide",
+    });
+    await page.goto(url);
+    await expect(page.locator(".overview")).toBeVisible();
+    const input = page.getByRole("combobox", { name: "Command menu" });
+    await page.keyboard.press("Meta+k");
+    await input.fill("experiments");
+    await page
+      .getByRole("option", { name: "Experiments", exact: true })
+      .click();
+    await page
+      .getByRole("option", { name: "Energy study", exact: true })
+      .click();
+    await expect(page.locator(".expRow")).toContainText("Peak power");
+    await page.keyboard.press("Control+k");
+    await input.fill("Measurement handbook");
+    await page
+      .getByRole("option", { name: /Measurement handbook.*Energy study/ })
+      .first()
+      .click();
+    await expect(page.locator(".labRow.focused")).toContainText(
+      "Measurement handbook",
+    );
+    await page.keyboard.press("Meta+k");
+    await input.fill("Unique watts");
+    await page
+      .getByRole("option", { name: /Peak power/ })
+      .first()
+      .click();
+    await expect(page.locator(".observation")).toContainText(
+      "Unique watts result",
+    );
+    expect(
+      await page
+        .locator(".labScroll")
+        .evaluate((x) => x.scrollWidth <= x.clientWidth + 1),
+    ).toBeTruthy();
+  });
+});

@@ -1,5 +1,9 @@
 import { useState, useEffect, useRef, type ReactNode } from "react";
 import {
+  Activity,
+  CalendarRange,
+  FlaskConical,
+  Library,
   ArrowLeft,
   ArrowDown,
   ArrowUp,
@@ -23,7 +27,14 @@ import { capture, commands, startReminder } from "./launcher";
 import "./commands.css";
 
 type Hit = {
-  kind: "project" | "task" | "note" | "rule" | "history";
+  kind:
+    | "project"
+    | "task"
+    | "note"
+    | "rule"
+    | "history"
+    | "experiment"
+    | "resource";
   projectId: number;
   id: number;
   title: string;
@@ -43,12 +54,14 @@ const icons = {
   note: BookOpen,
   history: History,
   rule: Bell,
+  experiment: FlaskConical,
+  resource: Library,
 };
 
 export default function CommandMenu({ create }: { create: () => void }) {
   const { pid, data } = useApp();
   const [query, search] = useState("");
-  const [choosing, pick] = useState(false);
+  const [choosing, pick] = useState("");
   const [active, select] = useState(0);
   const [results, set] = useState<{
     query: string;
@@ -70,7 +83,7 @@ export default function CommandMenu({ create }: { create: () => void }) {
     search(value);
     select(0);
   }
-  function choose(show: boolean) {
+  function choose(show: string) {
     pick(show);
     reset("");
     input.current?.focus();
@@ -121,7 +134,7 @@ export default function CommandMenu({ create }: { create: () => void }) {
       run: () => {
         const project = projects.find((x) => x.id === pid);
         if (project) openReminder(project.id);
-        else if (projects.length) choose(true);
+        else if (projects.length) choose("reminders");
         else {
           close();
           create();
@@ -165,6 +178,30 @@ export default function CommandMenu({ create }: { create: () => void }) {
       },
     },
   ];
+  for (const [view, label, Icon] of [
+    ["health", "healthView", Activity],
+    ["weekly", "reportView", CalendarRange],
+    ["timeline", "timeline", History],
+    ["experiments", "experiments", FlaskConical],
+    ["resources", "resources", Library],
+  ] as const) {
+    const scoped = view !== "health" && view !== "weekly";
+    if (scoped && !pid && !projects.length) continue;
+    base.push({
+      title: t(label),
+      group: nav,
+      keywords: view,
+      icon: <Icon />,
+      run: () => {
+        if (scoped && !pid) {
+          choose(view);
+          return;
+        }
+        close();
+        go(scoped ? pid : 0, 0, view);
+      },
+    });
+  }
   const hits: Item[] =
     q && results.query === q
       ? results.hits.map((h) => {
@@ -183,6 +220,15 @@ export default function CommandMenu({ create }: { create: () => void }) {
               close();
               if (h.kind === "note")
                 go(h.projectId, 0, "notes", false, 0, h.id);
+              else if (h.kind === "experiment" || h.kind === "resource")
+                go(
+                  h.projectId,
+                  0,
+                  h.kind === "experiment" ? "experiments" : "resources",
+                  false,
+                  0,
+                  h.id,
+                );
               else if (h.kind === "rule")
                 go(h.projectId, 0, "reminders", false, h.id);
               else go(h.projectId, h.kind === "project" ? 0 : h.id);
@@ -196,7 +242,13 @@ export default function CommandMenu({ create }: { create: () => void }) {
           title: p.name,
           icon: <Folder />,
           group: t("cmdGoProject"),
-          run: () => openReminder(p.id),
+          run: () => {
+            if (choosing === "reminders") openReminder(p.id);
+            else {
+              close();
+              go(p.id, 0, choosing);
+            }
+          },
         }))
         .filter(matches)
     : [...base.filter(matches), ...hits];
@@ -230,14 +282,14 @@ export default function CommandMenu({ create }: { create: () => void }) {
         onEscapeKeyDown={(e) => {
           if (choosing) {
             e.preventDefault();
-            choose(false);
+            choose("");
           }
         }}
       >
         <DialogTitle className="sr-only">{t("commands")}</DialogTitle>
         <div className="commandSearch">
           {choosing ? (
-            <button aria-label={t("cmdBack")} onClick={() => choose(false)}>
+            <button aria-label={t("cmdBack")} onClick={() => choose("")}>
               <ArrowLeft />
             </button>
           ) : (
@@ -271,7 +323,7 @@ export default function CommandMenu({ create }: { create: () => void }) {
                 e.preventDefault();
                 items[active]?.run();
               } else if (e.key === "Backspace" && !query && choosing)
-                choose(false);
+                choose("");
             }}
           />
           <button aria-label={t("close")} onClick={close}>

@@ -29,5 +29,10 @@ func (q query) search(term string) []row {
  ORDER BY e.dt DESC LIMIT 8`, term)
 	add(`SELECT 'rule' kind,r.project_id,r.id,r.title,p.name context FROM rule r JOIN project p ON p.id=r.project_id
  WHERE instr(lower(r.title),lower(?)) AND r.archived=0 AND r.id NOT IN (SELECT rule_id FROM task_alert WHERE person<>'') ORDER BY r.id DESC LIMIT 5`, term)
+	add(`SELECT 'experiment' kind,x.project_id,x.id,x.title,p.name context FROM experiment x JOIN project p ON p.id=x.project_id
+ WHERE x.archived=0 AND instr(lower(x.title||' '||x.hypothesis||' '||x.configuration||' '||x.baseline||' '||x.metrics||' '||x.criteria||' '||x.results||' '||x.conclusion||' '||x.next_step||' '||x.gpu),lower(?))
+ ORDER BY x.day DESC,x.id DESC LIMIT 8`, term)
+	add(`SELECT 'resource' kind,r.project_id,r.id,r.name title,p.name context FROM resource r JOIN project p ON p.id=r.project_id
+ WHERE instr(lower(r.name||' '||r.kind),lower(?)) ORDER BY r.pinned DESC,r.id DESC LIMIT 6`, term)
 	return out
 }
