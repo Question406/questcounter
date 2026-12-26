@@ -46,7 +46,7 @@ import {
 } from "@/state/model";
 import { blank, prefer, set, useApp } from "@/state/store";
 import { go } from "@/state/navigation";
-import { Cancelled } from "./taskTools";
+import { Cancelled } from "@/features/tasks/Cancelled";
 import { ListChecks } from "lucide-react";
 import { t, categoryLabel, dueDate } from "@/locales/strings";
 export const icons = {

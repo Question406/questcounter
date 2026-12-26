@@ -1,12 +1,8 @@
 import { useDraft } from "@/shared/editing/drafts";
-import {
-  useClaim,
-  TaskTools,
-  TaskPicker,
-  DueChanges,
-  Checks,
-  emptyCheck,
-} from "./taskTools";
+import { useClaim } from "@/features/tasks/claims";
+import { TaskActions, DueChanges } from "@/features/tasks/TaskActions";
+import { TaskPicker } from "@/features/tasks/TaskPicker";
+import { Checks, emptyCheck } from "@/features/tasks/Checks";
 import { Choice, PersonInput } from "@/ui/choices";
 import { DateField } from "@/ui/calendar";
 import {
@@ -797,7 +793,7 @@ export function QuestDetail({
             )}
             {task.status === "TODO" && <small>{t("orderHint")}</small>}
             {active && (
-              <TaskTools
+              <TaskActions
                 task={task}
                 valid={valid}
                 stage={() => report(true)}

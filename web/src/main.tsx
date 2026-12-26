@@ -2,7 +2,7 @@ import { DesktopSettings } from "./desktop";
 import { undo, useUndo } from "@/state/mutations";
 import { Undo2 } from "lucide-react";
 import { type Group } from "./agenda";
-import { checkClaim } from "./taskTools";
+import { checkClaim } from "@/features/tasks/claims";
 import { Links } from "@/shared/editing/editor";
 import { Markdown } from "@/shared/markdown/markdown";
 import { lazy, Suspense, useLayoutEffect, useState } from "react";
