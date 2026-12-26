@@ -18,8 +18,9 @@ type taskInput struct {
 }
 type verification struct{ Name, Result, Detail string }
 type args struct {
-	ViewID int64        `json:",omitempty"`
-	View   *boardFilter `json:",omitempty"`
+	UndoKey string       `json:",omitempty"`
+	ViewID  int64        `json:",omitempty"`
+	View    *boardFilter `json:",omitempty"`
 
 	DraftKey string `json:",omitempty"`
 

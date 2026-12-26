@@ -176,7 +176,13 @@ func (s *server) handler() http.Handler {
 		}
 		a.defaultAssignee = s.defaultAssignee
 		a.sharedDetailsOwner = s.sharedDetailsOwner
-		result, e := transaction(s.db, func(q query) any { return q.command(r.PathValue("op"), a, s.localHooks) })
+		result, e := transaction(s.db, func(q query) any {
+			client := r.Header.Get("X-Undo-Session")
+			if r.PathValue("op") == "undo" {
+				return q.undo(client, a.UndoKey)
+			}
+			return q.withUndo(r.PathValue("op"), a, s.localHooks, client)
+		})
 		if e != nil {
 			failure(w, e)
 			return
