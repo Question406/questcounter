@@ -34,7 +34,7 @@ func env(key, def string) string {
 }
 
 const product = "QuestCounter"
-const release = "1.3.0"
+const release = "1.4.0"
 
 // A rename must not silently open an empty database after upgrading.
 func dataHome(home string) string {
