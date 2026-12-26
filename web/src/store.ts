@@ -233,9 +233,12 @@ function route(): Route {
         ? q.get("view")!
         : q.get("view") === "knowledge"
           ? "notes"
-          : q.get("view") === "reminders"
-            ? "reminders"
-            : "board",
+          : Number(q.get("project")) &&
+              ["resources"].includes(q.get("view") || "")
+            ? q.get("view")!
+            : q.get("view") === "reminders"
+              ? "reminders"
+              : "board",
   };
 }
 type State = Route & {

@@ -5,6 +5,7 @@ import { lazy, Suspense, useLayoutEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { toast, Toaster } from "sonner";
 import {
+  Library,
   CalendarCheck2,
   MessagesSquare,
   ArrowRight,
@@ -43,6 +44,7 @@ import { Sheet, SheetContent, SheetTitle } from "./ui/sheet";
 import { capture, commands, useLauncher } from "./launcher";
 const CommandMenu = lazy(() => import("./commands"));
 const QuickAdd = lazy(() => import("./quickAdd"));
+const Resources = lazy(() => import("./resources"));
 const Daily = lazy(() => import("./daily"));
 const Agenda = lazy(() =>
   import("./agenda").then((m) => ({ default: m.Agenda })),
@@ -579,6 +581,14 @@ function Workspace({ board }: { board: Board }) {
     [expanded, expand] = useState(false),
     [move, ask] = useState<Move>();
   const task = allTasks(board).find((task) => task.id === tid);
+  useLayoutEffect(() => {
+    const active = document.querySelector<HTMLElement>(".tabs .activeTab");
+    if (active && active.parentElement)
+      active.parentElement.scrollLeft = Math.max(
+        0,
+        active.offsetLeft - active.parentElement.offsetLeft - 40,
+      );
+  }, [view]);
   function request(m: Move) {
     if (board.status !== "ACTIVE") return;
     if (m.status === m.task.status) {
@@ -657,14 +667,16 @@ function Workspace({ board }: { board: Board }) {
             board: Columns3,
             notes: BookOpen,
             reminders: Bell,
+            resources: Library,
           }).map(([key, Icon]) => (
             <button
               key={key}
               className={key === view ? "activeTab" : ""}
+              aria-current={key === view ? "page" : undefined}
               onClick={() => go(board.id, 0, key)}
             >
               <Icon />
-              {t(key as "board" | "notes" | "reminders")}
+              {t(key as "board" | "notes" | "reminders" | "resources")}
               {key === "board" && (
                 <span className="count">{allTasks(board).length}</span>
               )}
@@ -679,6 +691,10 @@ function Workspace({ board }: { board: Board }) {
             create={() => show("task")}
             request={request}
           />
+        </Suspense>
+      ) : view === "resources" ? (
+        <Suspense fallback={null}>
+          <Resources key={location.search} board={board} />
         </Suspense>
       ) : view === "notes" ? (
         <Suspense fallback={<p className="welcome">…</p>}>
