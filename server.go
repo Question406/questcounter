@@ -212,6 +212,8 @@ func (s *server) read(q query, r *http.Request) any {
 	switch path {
 	case "/api/health", "/api/health/ready":
 		return row{"name": product, "version": release, "paused": s.paused}
+	case "/api/draft":
+		return q.editorDraft(opts.Get("key"))
 	case "/api/channels":
 		return q.channels(s.localHooks)
 	case "/api/weekly":

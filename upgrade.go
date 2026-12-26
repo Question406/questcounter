@@ -21,6 +21,7 @@ var upgrades = []func(query){
 	installExperiments,
 	installPublicationDates,
 	installReports,
+	installDrafts,
 }
 
 func upgrade(db *sql.DB, current int) error {
