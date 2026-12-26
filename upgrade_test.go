@@ -77,3 +77,35 @@ func TestFailedUpgradePreservesOriginalSchema(t *testing.T) {
 	count(t, old, "SELECT count(*) FROM rule WHERE spec='invalid'", 1)
 	count(t, old, "SELECT count(*) FROM pragma_table_info('project') WHERE name='defaults'", 0)
 }
+
+func TestPlanningUpgradeKeepsClaimedTask(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "v5.sqlite")
+	old, err := sql.Open("sqlite", path)
+	must(t, err)
+	const token = "original-client"
+	_, err = transaction(old, func(q query) any {
+		for _, step := range upgrades[:5] {
+			step(q)
+		}
+		q.exec("PRAGMA user_version=5")
+		q.exec("INSERT INTO project(id,name,normalized_name,created_at,updated_at) VALUES(1,'Test','test','','')")
+		q.exec(`INSERT INTO task(id,project_id,title,description,status,category,sort_order,position,version,assignee,due,claim_hash,claimed_at,created_at,updated_at)
+		VALUES(1,1,'Review','Check results','IN_PROGRESS','TEST',3,4,8,'Kai','2099-01-01',?,'','','')`, hash(token))
+		return nil
+	})
+	must(t, err)
+	must(t, old.Close())
+
+	db := database(t, path)
+	must(t, verifyDB(db))
+	count(t, db, "PRAGMA user_version", len(upgrades))
+	count(t, db, "SELECT count(*) FROM task WHERE plan_date='' AND day_pinned=0 AND day_order=0 AND version=8", 1)
+	count(t, db, "SELECT count(*) FROM check_item", 0)
+	count(t, db, "SELECT count(*) FROM task_alert", 0)
+	cmd(t, db, "plan_task", args{TaskID: 1, ExpectedVersion: i(8), PlanDate: "2098-12-28"})
+	cmd(t, db, "save_check_item", args{TaskID: 1, ExpectedVersion: i(9), Title: "Read report"})
+	count(t, db, `SELECT count(*) FROM task WHERE title='Review' AND description='Check results' AND status='IN_PROGRESS'
+	 AND sort_order=3 AND position=4 AND assignee='Kai' AND due='2099-01-01' AND plan_date='2098-12-28'`, 1)
+	cmd(t, db, "block_task", args{TaskID: 1, ClaimToken: token, Detail: "Awaiting review"})
+	count(t, db, "SELECT count(*) FROM task WHERE id=1 AND status='BLOCKED' AND assignee='Kai'", 1)
+}
