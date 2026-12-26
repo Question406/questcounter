@@ -4,8 +4,8 @@ import {
   DialogDescription,
   DialogTitle,
   DialogTrigger,
-} from "./ui/dialog";
-import { t } from "./strings";
+} from "@/ui/dialog";
+import { t } from "@/locales/strings";
 
 export function QuestMark({ size }: { size: number }) {
   return <img width={size} height={size} src="/questcounter.png" alt="" />;

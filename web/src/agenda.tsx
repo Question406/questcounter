@@ -17,9 +17,9 @@ import {
   type AgendaTask,
   type Review,
 } from "./store";
-import { t, dueDate } from "./strings";
-import { plus } from "./ui/calendar";
-import { Input } from "./ui/input";
+import { t, dueDate } from "@/locales/strings";
+import { plus } from "@/ui/calendar";
+import { Input } from "@/ui/input";
 
 const groups = [
   "overdue",

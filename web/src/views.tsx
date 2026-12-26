@@ -18,9 +18,9 @@ import {
   type Filters,
   type Task,
 } from "./store";
-import { t } from "./strings";
-import { Choice } from "./ui/choices";
-import { Input } from "./ui/input";
+import { t } from "@/locales/strings";
+import { Choice } from "@/ui/choices";
+import { Input } from "@/ui/input";
 import "./views.css";
 export function sortCards(list: Task[], sort: string) {
   list.sort((a, b) => {

@@ -26,8 +26,8 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "./ui/dropdown-menu";
-import { Button } from "./ui/button";
+} from "@/ui/dropdown-menu";
+import { Button } from "@/ui/button";
 import {
   type AgendaTask,
   type Followup,
@@ -36,8 +36,8 @@ import {
   useApp,
   setPlanningDay,
 } from "./store";
-import { t, dueDate, stamp, useLocale, type MessageKey } from "./strings";
-import { plus } from "./ui/calendar";
+import { t, dueDate, stamp, useLocale, type MessageKey } from "@/locales/strings";
+import { plus } from "@/ui/calendar";
 import { plan, ActionIcon, FollowActions } from "./taskPlan";
 import "./daily.css";
 

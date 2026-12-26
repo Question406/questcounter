@@ -20,12 +20,12 @@ import {
   type Task,
   localDate,
 } from "./store";
-import { t, categories, categoryLabel } from "./strings";
+import { t, categories, categoryLabel } from "@/locales/strings";
 import { Actions, Modal, ignore } from "./forms";
-import { Button } from "./ui/button";
-import { Choice, Toggle } from "./ui/choices";
-import { DateField, plus } from "./ui/calendar";
-import { TimeField } from "./ui/time";
+import { Button } from "@/ui/button";
+import { Choice, Toggle } from "@/ui/choices";
+import { DateField, plus } from "@/ui/calendar";
+import { TimeField } from "@/ui/time";
 import "./batch.css";
 
 const Selection = createContext<{

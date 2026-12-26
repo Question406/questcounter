@@ -12,8 +12,8 @@ import {
   ArrowDownUp,
 } from "lucide-react";
 import { type Board, type Status, go } from "./store";
-import { dueDate, historyNote, t, useLocale } from "./strings";
-import { Choice } from "./ui/choices";
+import { dueDate, historyNote, t, useLocale } from "@/locales/strings";
+import { Choice } from "@/ui/choices";
 import { ListSearch, ResearchPage, useResearch, zoneQuery } from "./researchUI";
 import "./timeline.css";
 

@@ -7,8 +7,8 @@ import {
   Checks,
   emptyCheck,
 } from "./taskTools";
-import { Choice, PersonInput } from "./ui/choices";
-import { DateField } from "./ui/calendar";
+import { Choice, PersonInput } from "@/ui/choices";
+import { DateField } from "@/ui/calendar";
 import { Merge, same, canClose, useCreate, Links, Reference } from "./editor";
 import { lazy, Suspense, useRef, useState, type ReactNode } from "react";
 import {
@@ -27,13 +27,13 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "./ui/button";
-import { Dialog, DialogContent, DialogTitle } from "./ui/dialog";
-import { Sheet, SheetContent, SheetTitle } from "./ui/sheet";
-import { Input } from "./ui/input";
+import { Button } from "@/ui/button";
+import { Dialog, DialogContent, DialogTitle } from "@/ui/dialog";
+import { Sheet, SheetContent, SheetTitle } from "@/ui/sheet";
+import { Input } from "@/ui/input";
 import { MarkdownInput, Markdown } from "./markdown";
-import { Label } from "./ui/label";
-import { Badge } from "./ui/badge";
+import { Label } from "@/ui/label";
+import { Badge } from "@/ui/badge";
 import {
   type Board,
   type Log,
@@ -56,7 +56,7 @@ import {
   errorText,
   historyNote,
   type MessageKey,
-} from "./strings";
+} from "@/locales/strings";
 import { QuestMark } from "./brand";
 const TaskPlan = lazy(() => import("./taskPlan"));
 export const ignore = () => {};

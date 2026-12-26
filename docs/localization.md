@@ -22,7 +22,7 @@ The CLI reads `TRACKER_LANG`, then `LC_ALL`, `LC_MESSAGES` and `LANG` for `./boa
 4. Keep new accessibility labels, keyboard instructions, drag announcements and validation messages in the catalogs. Map stable API values to labels at the display boundary.
 5. Run the checks below. TypeScript checks keys against the English catalog. `TestCatalogParity` compares all three sets of keys and variable names, including repeated variables and empty translations.
 
-The browser imports the JSON files through [strings.ts](../web/src/strings.ts). Go embeds the same catalogs for [CLI summaries](../internal/cli/locale.go). Rebuild the web bundle and executable after editing a translation.
+The browser imports the JSON files through [strings.ts](../web/src/locales/strings.ts). Go embeds the same catalogs for [CLI summaries](../internal/cli/locale.go). Rebuild the web bundle and executable after editing a translation.
 
 ## Calendar and time zone labels
 

@@ -1,7 +1,7 @@
 import { useDraft } from "./drafts";
 import { useEffect, useState } from "react";
-import { Choice, Toggle } from "./ui/choices";
-import { DateField } from "./ui/calendar";
+import { Choice, Toggle } from "@/ui/choices";
+import { DateField } from "@/ui/calendar";
 import {
   Plus,
   BookOpen,
@@ -10,9 +10,9 @@ import {
   TriangleAlert,
   Wrench,
 } from "lucide-react";
-import { Button } from "./ui/button";
-import { Badge } from "./ui/badge";
-import { Input } from "./ui/input";
+import { Button } from "@/ui/button";
+import { Badge } from "@/ui/badge";
+import { Input } from "@/ui/input";
 import { MarkdownInput, Markdown } from "./markdown";
 import { Actions, Field, ignore, Modal } from "./forms";
 import {
@@ -25,7 +25,7 @@ import {
   call,
   localDate,
 } from "./store";
-import { t, stamp, dueDate } from "./strings";
+import { t, stamp, dueDate } from "@/locales/strings";
 import { Merge, Reference, same, useCreate } from "./editor";
 
 export function Notes({ board }: { board: Board }) {

@@ -1,7 +1,7 @@
 import { create } from "zustand";
-import en from "./locales/en.json";
-import simplified from "./locales/zh-CN.json";
-import traditional from "./locales/zh-TW.json";
+import en from "./en.json";
+import simplified from "./zh-CN.json";
+import traditional from "./zh-TW.json";
 
 export type MessageKey = keyof typeof en;
 export const catalogs = {

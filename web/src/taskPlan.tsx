@@ -17,12 +17,12 @@ import {
   call,
   localDate,
 } from "./store";
-import { t, stamp, type MessageKey } from "./strings";
+import { t, stamp, type MessageKey } from "@/locales/strings";
 import { Modal, Actions, ignore } from "./forms";
-import { DateField, plus } from "./ui/calendar";
-import { TimeField } from "./ui/time";
-import { Input } from "./ui/input";
-import { Button } from "./ui/button";
+import { DateField, plus } from "@/ui/calendar";
+import { TimeField } from "@/ui/time";
+import { Input } from "@/ui/input";
+import { Button } from "@/ui/button";
 import "./planning.css";
 
 export function plan(

@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { t } from "../strings"
+import { t } from "@/locales/strings"
 import { cn } from "../lib/utils"
 import { XIcon } from "lucide-react"
 import { Dialog as SheetPrimitive } from "radix-ui"

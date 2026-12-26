@@ -16,12 +16,12 @@ import {
   ArrowUpRight,
 } from "lucide-react";
 import { type Board, call } from "./store";
-import { t } from "./strings";
+import { t } from "@/locales/strings";
 import { useCreate, same } from "./editor";
-import { Button } from "./ui/button";
-import { Choice, Toggle } from "./ui/choices";
-import { Input } from "./ui/input";
-import { DropdownMenuItem } from "./ui/dropdown-menu";
+import { Button } from "@/ui/button";
+import { Choice, Toggle } from "@/ui/choices";
+import { Input } from "@/ui/input";
+import { DropdownMenuItem } from "@/ui/dropdown-menu";
 import { Modal, Field, Actions, ignore } from "./forms";
 import {
   ResearchPage,

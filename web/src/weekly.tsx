@@ -16,12 +16,12 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { call, useApp } from "./store";
-import { Choice } from "./ui/choices";
-import { Button } from "./ui/button";
+import { Choice } from "@/ui/choices";
+import { Button } from "@/ui/button";
 import { MarkdownInput, Markdown } from "./markdown";
-import { DropdownMenuItem } from "./ui/dropdown-menu";
+import { DropdownMenuItem } from "@/ui/dropdown-menu";
 import { Modal, Actions, ignore } from "./forms";
-import { dueDate, stamp, t } from "./strings";
+import { dueDate, stamp, t } from "@/locales/strings";
 import { Merge } from "./editor";
 import { openEvent, type EventItem } from "./timeline";
 import {

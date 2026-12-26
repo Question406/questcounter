@@ -12,10 +12,10 @@ import {
 } from "lucide-react";
 import { go, localDate, setPlanningDay, useApp } from "./store";
 import { ResearchPage, useResearch, IconAction, zoneQuery } from "./researchUI";
-import { useLocale, t, dueDate, weekdays } from "./strings";
-import { Choice } from "./ui/choices";
-import { Picker } from "./ui/property";
-import { plus, shift, DateMenu } from "./ui/calendar";
+import { useLocale, t, dueDate, weekdays } from "@/locales/strings";
+import { Choice } from "@/ui/choices";
+import { Picker } from "@/ui/property";
+import { plus, shift, DateMenu } from "@/ui/calendar";
 import { capture } from "./launcher";
 import "./calendarPage.css";
 

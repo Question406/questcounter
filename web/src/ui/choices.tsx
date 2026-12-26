@@ -9,7 +9,7 @@ import {
 import { Property, usePlacement, usePickerContent } from "./property";
 import { Popover } from "radix-ui";
 import { Check, ChevronDown, Search, UserRound } from "lucide-react";
-import { t, type MessageKey } from "../strings";
+import { t, type MessageKey } from "@/locales/strings";
 
 export type Option = {
   value: string;

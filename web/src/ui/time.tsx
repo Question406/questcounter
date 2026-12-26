@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Picker, Property } from "./property";
 import { Clock3, Check } from "lucide-react";
-import { t, type MessageKey } from "../strings";
+import { t, type MessageKey } from "@/locales/strings";
 
 const pad = (v: number) => String(v).padStart(2, "0");
 

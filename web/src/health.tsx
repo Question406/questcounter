@@ -13,10 +13,10 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import { ResearchPage, useResearch, zoneQuery, ListSearch } from "./researchUI";
-import { t, dueDate, stamp } from "./strings";
+import { t, dueDate, stamp } from "@/locales/strings";
 import { go, localDate } from "./store";
-import { Choice } from "./ui/choices";
-import { Button } from "./ui/button";
+import { Choice } from "@/ui/choices";
+import { Button } from "@/ui/button";
 import "./health.css";
 
 type Health = {

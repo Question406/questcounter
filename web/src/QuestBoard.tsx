@@ -29,12 +29,12 @@ import {
   KanbanColumn,
   KanbanItem,
   KanbanOverlay,
-} from "./ui/kanban";
+} from "@/ui/kanban";
 import { Popover } from "radix-ui";
-import { Choice, Toggle } from "./ui/choices";
-import { Input } from "./ui/input";
-import { Button } from "./ui/button";
-import { Badge } from "./ui/badge";
+import { Choice, Toggle } from "@/ui/choices";
+import { Input } from "@/ui/input";
+import { Button } from "@/ui/button";
+import { Badge } from "@/ui/badge";
 import {
   allTasks,
   blank,
@@ -51,7 +51,7 @@ import {
 } from "./store";
 import { Cancelled } from "./taskTools";
 import { ListChecks } from "lucide-react";
-import { t, categoryLabel, dueDate } from "./strings";
+import { t, categoryLabel, dueDate } from "@/locales/strings";
 export const icons = {
   TODO: Circle,
   IN_PROGRESS: CircleDotDashed,

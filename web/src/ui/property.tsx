@@ -7,7 +7,7 @@ import {
 } from "react";
 import { Dialog, Popover } from "radix-ui";
 import { ChevronDown, X } from "lucide-react";
-import { t, type MessageKey } from "../strings";
+import { t, type MessageKey } from "@/locales/strings";
 
 const wide = window.matchMedia("(min-width: 1200px)");
 function subscribe(refresh: () => void) {

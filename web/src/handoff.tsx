@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Actions, Field, ignore, Modal } from "./forms";
 import { type Task, call } from "./store";
-import { t } from "./strings";
-import { Input } from "./ui/input";
-import { Textarea } from "./ui/textarea";
+import { t } from "@/locales/strings";
+import { Input } from "@/ui/input";
+import { Textarea } from "@/ui/textarea";
 
 export default function Handoff({
   task,

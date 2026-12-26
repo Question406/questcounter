@@ -19,13 +19,13 @@ import {
 import { allTasks, call, go, localDate, type Board } from "./store";
 import { Actions, Field, ignore, Modal } from "./forms";
 import { Merge, same, useCreate } from "./editor";
-import { Button } from "./ui/button";
-import { Choice } from "./ui/choices";
-import { Input } from "./ui/input";
+import { Button } from "@/ui/button";
+import { Choice } from "@/ui/choices";
+import { Input } from "@/ui/input";
 import { MarkdownInput, Markdown } from "./markdown";
-import { DateField } from "./ui/calendar";
-import { DropdownMenuItem } from "./ui/dropdown-menu";
-import { t, dueDate, stamp, type MessageKey } from "./strings";
+import { DateField } from "@/ui/calendar";
+import { DropdownMenuItem } from "@/ui/dropdown-menu";
+import { t, dueDate, stamp, type MessageKey } from "@/locales/strings";
 import {
   entryId,
   ListSearch,

@@ -4,11 +4,11 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuTrigger,
-} from "./ui/dropdown-menu";
-import { Button } from "./ui/button";
+} from "@/ui/dropdown-menu";
+import { Button } from "@/ui/button";
 import { toast } from "sonner";
 import { useApp } from "./store";
-import { t, type MessageKey } from "./strings";
+import { t, type MessageKey } from "@/locales/strings";
 import "./research.css";
 
 // Fetch these larger views only while visible. A new SSE snapshot invalidates

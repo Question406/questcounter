@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { toast } from "sonner";
-import { t, errorText } from "./strings";
+import { t, errorText } from "@/locales/strings";
 export const statuses = ["TODO", "IN_PROGRESS", "BLOCKED", "DONE"] as const;
 export type Status = (typeof statuses)[number];
 export type Task = {

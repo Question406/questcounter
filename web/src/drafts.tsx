@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CloudCheck, CloudOff, Trash2, Cloud } from "lucide-react";
 import { toast } from "sonner";
-import { stamp, t } from "./strings";
+import { stamp, t } from "@/locales/strings";
 import "./drafts.css";
 type Entry = { version: number; content: string; updatedAt?: string };
 const empty: Entry = { version: 0, content: "" };

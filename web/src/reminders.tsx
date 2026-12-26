@@ -11,11 +11,11 @@ import {
   RotateCw,
   Settings2,
 } from "lucide-react";
-import { Picker, Property } from "./ui/property";
-import { Badge } from "./ui/badge";
-import { Button } from "./ui/button";
-import { Input } from "./ui/input";
-import { Choice, Toggle } from "./ui/choices";
+import { Picker, Property } from "@/ui/property";
+import { Badge } from "@/ui/badge";
+import { Button } from "@/ui/button";
+import { Input } from "@/ui/input";
+import { Choice, Toggle } from "@/ui/choices";
 import { Actions, ignore, Modal } from "./forms";
 import {
   type Rule,
@@ -26,7 +26,7 @@ import {
   useApp,
   call,
 } from "./store";
-import { t, deliveryResult, stamp, weekdays, errorText } from "./strings";
+import { t, deliveryResult, stamp, weekdays, errorText } from "@/locales/strings";
 import { Merge, same, useCreate } from "./editor";
 import { initialSchedule, plus, Schedule, wallTime } from "./schedule";
 import { ChannelSettings, TargetPicker, defaults } from "./channels";

@@ -1,11 +1,11 @@
 import { Inbox, Webhook } from "lucide-react";
-import { Toggle } from "./ui/choices";
+import { Toggle } from "@/ui/choices";
 import { useState } from "react";
-import { Button } from "./ui/button";
-import { Input } from "./ui/input";
+import { Button } from "@/ui/button";
+import { Input } from "@/ui/input";
 import { Actions, Modal, Field, ignore } from "./forms";
 import { call, useApp, type Targets, type Channel, type Board } from "./store";
-import { t, errorText } from "./strings";
+import { t, errorText } from "@/locales/strings";
 import { same } from "./editor";
 import { toast } from "sonner";
 

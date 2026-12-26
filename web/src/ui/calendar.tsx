@@ -8,7 +8,7 @@ import {
   X,
 } from "lucide-react";
 import { Picker, Property } from "./property";
-import { t, dueDate, useLocale, weekdays, type MessageKey } from "../strings";
+import { t, dueDate, useLocale, weekdays, type MessageKey } from "@/locales/strings";
 
 // Operate on civil dates. UTC noon never crosses a date boundary during DST.
 function day(iso: string) {

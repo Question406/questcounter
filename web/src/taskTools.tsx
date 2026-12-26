@@ -1,17 +1,17 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Search, Check, X, Minus, CircleDashed, GitBranch } from "lucide-react";
-import { Picker, Property } from "./ui/property";
-import { Choice } from "./ui/choices";
-import { Button } from "./ui/button";
-import { Input } from "./ui/input";
+import { Picker, Property } from "@/ui/property";
+import { Choice } from "@/ui/choices";
+import { Button } from "@/ui/button";
+import { Input } from "@/ui/input";
 import { Field, ignore, Modal } from "./forms";
-import { t, dueDate } from "./strings";
+import { t, dueDate } from "@/locales/strings";
 import { type Task, type Board, call, useApp, allTasks, go } from "./store";
 const Handoff = lazy(() => import("./handoff"));
 const RuleForm = lazy(() =>
   import("./reminders").then((m) => ({ default: m.RuleForm })),
 );
-import { plus } from "./ui/calendar";
+import { plus } from "@/ui/calendar";
 
 export async function checkClaim(task: Task) {
   if (!["IN_PROGRESS", "BLOCKED"].includes(task.status)) return true;

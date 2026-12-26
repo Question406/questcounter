@@ -3,8 +3,8 @@ import { BellRing, Download } from "lucide-react";
 import { toast } from "sonner";
 import { create } from "zustand";
 import { useApp, type Delivery } from "./store";
-import { t } from "./strings";
-import { Toggle } from "./ui/choices";
+import { t } from "@/locales/strings";
+import { Toggle } from "@/ui/choices";
 import "./desktop.css";
 type InstallRequest = Event & { prompt: () => Promise<unknown> };
 const useInstall = create<{ request?: InstallRequest; standalone: boolean }>(

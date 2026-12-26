@@ -40,15 +40,15 @@ import {
   Braces,
   FileText,
 } from "lucide-react";
-import { Button } from "./ui/button";
+import { Button } from "@/ui/button";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
-} from "./ui/dropdown-menu";
-import { Input } from "./ui/input";
-import { Sheet, SheetContent, SheetTitle } from "./ui/sheet";
+} from "@/ui/dropdown-menu";
+import { Input } from "@/ui/input";
+import { Sheet, SheetContent, SheetTitle } from "@/ui/sheet";
 import { capture, commands, useLauncher } from "./launcher";
 const CommandMenu = lazy(() => import("./commands"));
 const QuickAdd = lazy(() => import("./quickAdd"));
@@ -101,7 +101,7 @@ import {
   locales,
   stamp,
   useLocale,
-} from "./strings";
+} from "@/locales/strings";
 import {
   type Board,
   type Move,

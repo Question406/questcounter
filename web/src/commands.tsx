@@ -20,8 +20,8 @@ import {
   BookOpen,
   MessagesSquare,
 } from "lucide-react";
-import { Dialog, DialogContent, DialogTitle } from "./ui/dialog";
-import { t, historyNote } from "./strings";
+import { Dialog, DialogContent, DialogTitle } from "@/ui/dialog";
+import { t, historyNote } from "@/locales/strings";
 import { Undo2 } from "lucide-react";
 import { undo, useUndo, go, useApp } from "./store";
 import { capture, commands, startReminder } from "./launcher";
