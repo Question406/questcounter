@@ -1,0 +1,128 @@
+.commandPanel[data-slot="dialog-content"] {
+  top: clamp(26px, 16dvh, 155px);
+  translate: -50% 0;
+  width: min(588px, calc(100vw - 26px));
+  max-width: none;
+  max-height: min(520px, 80dvh);
+  padding: 0;
+  gap: 0;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  border: 1px solid var(--ui-line);
+  border-radius: 15px;
+  box-shadow:
+    var(--ui-shadow),
+    0 26px 75px -20px #11122545;
+  overflow: hidden;
+}
+.commandPanel kbd {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--soft);
+  border-radius: 5px;
+  border: 1px solid var(--edge);
+  box-shadow: 0 1px 1px #1415250a;
+  background: var(--bg);
+}
+.commandSearch,
+.commandFoot,
+.commandList button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.commandSearch {
+  padding: 14px 17px;
+  border-bottom: 1px solid var(--edge);
+  color: var(--soft);
+}
+.commandSearch > svg {
+  width: 19px;
+  height: 19px;
+}
+.commandSearch input {
+  font-size: 15px;
+  height: 28px;
+  outline: none;
+  flex: 1;
+  min-width: 0;
+  color: var(--fg);
+}
+.commandList {
+  overflow-y: auto;
+  padding: 5px 7px 9px;
+  scroll-padding: 12px;
+  overscroll-behavior: contain;
+}
+.commandList button {
+  width: 100%;
+  padding: 0 10px;
+  height: 38px;
+  text-align: left;
+  border-radius: 7px;
+  font-size: 13.5px;
+  font-weight: 480;
+}
+.commandList button[aria-selected="true"] {
+  background: var(--ui-hover);
+}
+.commandList button[aria-selected="true"] svg:first-child {
+  color: var(--ui-on);
+}
+.commandList svg {
+  color: var(--soft);
+  width: 16px;
+  height: 16px;
+}
+.commandList span,
+.commandList small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.commandList span {
+  flex: 1;
+}
+.commandList small {
+  max-width: 44%;
+  font-size: 12px;
+}
+.commandGroup {
+  font-size: 11.5px;
+  font-weight: 550;
+  padding: 10px 11px 6px;
+  color: var(--soft);
+}
+.commandFoot {
+  border-top: 1px solid var(--edge);
+  padding: 10px 16px;
+  gap: 5px;
+  font-size: 11.5px;
+  color: var(--soft);
+  background: var(--wash);
+}
+.commandFoot svg {
+  width: 12px;
+  height: 12px;
+}
+@media (max-width: 560px) {
+  .commandPanel[data-slot="dialog-content"] {
+    top: 5dvh;
+  }
+  .commandSearch input {
+    font-size: 16px;
+  }
+  .commandList button {
+    height: 42px;
+  }
+  .commandList small {
+    max-width: 33%;
+  }
+}

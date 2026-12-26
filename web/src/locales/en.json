@@ -435,5 +435,19 @@
   "captureClear": "Clear input",
   "captureCreate": "Create task",
   "captureBad": "Check the date and time in the input.",
-  "captureLiteral": "Keep as text"
+  "captureLiteral": "Keep as text",
+  "commands": "Command menu",
+  "searchAll": "Search across projects or run a command…",
+  "cmdActions": "Actions",
+  "cmdNavigate": "Go to",
+  "cmdResults": "Results",
+  "cmdOpen": "Open",
+  "cmdChoose": "Select",
+  "cmdSearchFail": "Search unavailable",
+  "cmdNew": "Add “{title}”",
+  "cmdBack": "Back",
+  "cmdSearching": "Searching…",
+  "cmdNoResults": "No matches",
+  "cmdGoProject": "Which project?",
+  "cmdSearch": "Search"
 }

@@ -435,5 +435,19 @@
   "captureClear": "清空输入",
   "captureCreate": "创建任务",
   "captureBad": "请检查输入中的日期和时间。",
-  "captureLiteral": "保留原文"
+  "captureLiteral": "保留原文",
+  "commands": "命令面板",
+  "searchAll": "搜索所有项目、任务、记录，或执行命令…",
+  "cmdActions": "操作",
+  "cmdNavigate": "跳转",
+  "cmdResults": "搜索结果",
+  "cmdOpen": "打开",
+  "cmdChoose": "选择",
+  "cmdSearchFail": "搜索暂不可用",
+  "cmdNew": "添加「{title}」",
+  "cmdBack": "返回",
+  "cmdSearching": "搜索中…",
+  "cmdNoResults": "没有匹配项",
+  "cmdGoProject": "选择所属项目",
+  "cmdSearch": "搜索"
 }

@@ -40,7 +40,8 @@ import {
 } from "./ui/dropdown-menu";
 import { Input } from "./ui/input";
 import { Sheet, SheetContent, SheetTitle } from "./ui/sheet";
-import { capture, useLauncher } from "./launcher";
+import { capture, commands, useLauncher } from "./launcher";
+const CommandMenu = lazy(() => import("./commands"));
 const QuickAdd = lazy(() => import("./quickAdd"));
 const Daily = lazy(() => import("./daily"));
 const Agenda = lazy(() =>
@@ -286,6 +287,18 @@ function Header({
       <span className="grow" />
       {data?.paused && <small>{t("paused")}</small>}
       <div className="row controls">
+        <button
+          title={t("commands")}
+          aria-label={t("commands")}
+          className="cmdTrigger"
+          onClick={() => commands(true)}
+        >
+          <Search />
+          <span>{t("cmdSearch")}</span>
+          <kbd>
+            {/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl "}K
+          </kbd>
+        </button>
         <Button
           className="quickTrigger"
           aria-label={t("quickAdd")}
@@ -669,7 +682,7 @@ function Workspace({ board }: { board: Board }) {
         </Suspense>
       ) : view === "notes" ? (
         <Suspense fallback={<p className="welcome">…</p>}>
-          <Notes board={board} />
+          <Notes board={board} key={location.search} />
         </Suspense>
       ) : (
         <Suspense fallback={<p className="welcome">…</p>}>
@@ -726,6 +739,34 @@ function App() {
   const { data, pid, view, prefs, auth, error } = useApp();
   const daily = view === "today" || view === "waiting";
   const seed = useLauncher((s) => s.capture);
+  const menu = useLauncher((s) => s.commands);
+  useLayoutEffect(() => {
+    function shortcut(e: KeyboardEvent) {
+      if (
+        !(e.metaKey || e.ctrlKey) ||
+        e.altKey ||
+        e.isComposing ||
+        e.key.toLowerCase() !== "k"
+      )
+        return;
+      if (useApp.getState().auth) return;
+      e.preventDefault();
+      if (e.repeat) return;
+      if (useLauncher.getState().commands) {
+        commands(false);
+        return;
+      }
+      if (
+        document.querySelector(
+          '[role="dialog"][data-state="open"]:not(.details),[data-unsaved="true"]',
+        )
+      )
+        return;
+      commands(true);
+    }
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  }, []);
   const lang = useLocale();
   const [show, create] = useState(false),
     [mobile, open] = useState(false),
@@ -797,6 +838,11 @@ function App() {
               )
             )}
           </main>
+          {data && menu && (
+            <Suspense fallback={null}>
+              <CommandMenu create={() => create(true)} />
+            </Suspense>
+          )}
           {data && seed !== undefined && (
             <Suspense fallback={null}>
               <QuickAdd seed={seed} createProject={() => create(true)} />

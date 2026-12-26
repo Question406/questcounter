@@ -38,7 +38,9 @@ export function Notes({ board }: { board: Board }) {
         ?.scrollIntoView({ block: "center" });
   }, [focusId]);
   const active = board.status === "ACTIVE";
-  const [history, show] = useState(false);
+  const [history, show] = useState(() =>
+    notes.some((n) => n.id === focusId && n.status === "DEPRECATED"),
+  );
   const archived = notes.filter((n) => n.status === "DEPRECATED");
   const entries = notes.filter((n) => (n.status === "DEPRECATED") === history);
   function review(n: Note, status: "ACTIVE" | "DEPRECATED") {

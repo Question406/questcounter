@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { startReminder, useLauncher } from "./launcher";
 import {
   CalendarClock,
   Bell,
@@ -330,6 +331,13 @@ export function Reminders() {
     () => Number(new URLSearchParams(location.search).get("rule")) || 0,
   );
   const active = board?.status === "ACTIVE";
+  const launch = useLauncher((s) => s.reminder);
+  useEffect(() => {
+    if (launch && launch === board?.id) {
+      startReminder(0);
+      if (active) edit({});
+    }
+  }, [launch, board?.id, active]);
   const list = rules.filter(
     (r) => !!r.archived === archive && (!filter || filter === r.id),
   );

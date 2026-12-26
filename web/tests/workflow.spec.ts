@@ -1467,3 +1467,80 @@ test("quick capture previews Chinese time, supports corrections and attaches one
   expect(snap.reminders.rules[0].spec.board).toBe(true);
   expect(snap.reminders.rules[0].spec.channelIds).toEqual([]);
 });
+
+test.describe("Command menu", () => {
+  test.use({
+    locale: "en-US",
+    colorScheme: "dark",
+    viewport: { width: 1220, height: 810 },
+    timezoneId: "America/Los_Angeles",
+  });
+  test("keyboard navigation, cross-project search, capture and reminders", async ({
+    page,
+  }) => {
+    const projectId = call("create_project", { name: "Field study" }).id;
+    const [id] = call("create_tasks", {
+      projectId,
+      tasks: [{ title: "Review annotations" }],
+    }).ids;
+    call("submit_knowledge_draft", {
+      projectId,
+      kind: "DECISION",
+      title: "Survey checklist",
+      content: "Use the verified transcripts",
+    });
+    await page.goto(url);
+    await expect(
+      page.getByRole("heading", { name: "Project overview", exact: true }),
+    ).toBeVisible();
+    await page.keyboard.press("Meta+k");
+    const input = page.getByRole("combobox", { name: "Command menu" });
+    await expect(input).toBeFocused();
+    await input.press("ArrowDown");
+    await expect(page.getByRole("option", { selected: true })).toContainText(
+      "New reminder",
+    );
+    await shot(page, "command-menu");
+    await input.press("Escape");
+    await expect(input).toHaveCount(0);
+    await page.keyboard.press("Control+k");
+    await input.fill("verified transcripts");
+    await page.getByRole("option", { name: /Survey checklist/ }).click();
+    await expect(
+      page.locator(".record").filter({ hasText: "Survey checklist" }),
+    ).toBeVisible();
+    await button(page, "Command menu").click();
+    await input.fill("#" + id);
+    await expect(page.getByRole("option", { selected: true })).toContainText(
+      "Review annotations",
+    );
+    await input.press("Enter");
+    await expect(page.getByRole("dialog")).toContainText("Review annotations");
+    await button(page, "Close").click();
+    await button(page, "Command menu").click();
+    await page.getByRole("option", { name: "New reminder" }).click();
+    await expect(page.getByRole("dialog")).toContainText("New reminder");
+    await button(page, "Cancel").click();
+    await page.keyboard.press("Control+k");
+    await input.fill("Review new findings tomorrow at 3 pm");
+    await page.getByRole("option", { name: /Add “Review new/ }).click();
+    await expect(page.getByLabel("Task title", { exact: true })).toHaveValue(
+      "Review new findings",
+    );
+    await expect(button(page, "Remind at")).toContainText("15:00");
+    await shot(page, "quick-add");
+    await page.setViewportSize({ width: 360, height: 720 });
+    expect(
+      await page
+        .getByRole("dialog")
+        .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+    ).toBeTruthy();
+    await button(page, "Create task").click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await button(page, "Command menu").click();
+    await expect(input).toBeFocused();
+    const box = await page.getByRole("dialog").boundingBox();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(361);
+  });
+});

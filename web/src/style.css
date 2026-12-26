@@ -1509,3 +1509,9 @@ form,
  header .quickTrigger span{display:none}
  header .quickTrigger[data-size="sm"]{width:30px;padding:0}
 }
+
+.cmdTrigger{display:flex;align-items:center;justify-content:center;gap:8px;min-height:30px;font-size:13px;color:var(--soft);border:1px solid var(--edge);border-radius:7px;padding-inline:9px 5px;background:var(--bg)}
+.cmdTrigger:hover{background:var(--wash)}
+.cmdTrigger kbd{font:inherit;font-size:11px;line-height:18px;padding:0 5px;margin-left:10px;border-radius:4px;background:var(--wash)}
+@media(max-width:1080px){.cmdTrigger{width:30px;padding:0;border:0}.cmdTrigger :is(span,kbd){display:none}}
+@media(max-width:480px){header .compact-brand .logo>span{display:none}header{gap:4px}}

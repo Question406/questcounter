@@ -435,5 +435,19 @@
   "captureClear": "清空輸入",
   "captureCreate": "建立任務",
   "captureBad": "請檢查輸入中的日期與時間。",
-  "captureLiteral": "保留原文"
+  "captureLiteral": "保留原文",
+  "commands": "命令選單",
+  "searchAll": "搜尋所有專案、任務、記錄，或執行命令…",
+  "cmdActions": "操作",
+  "cmdNavigate": "前往",
+  "cmdResults": "搜尋結果",
+  "cmdOpen": "開啟",
+  "cmdChoose": "選擇",
+  "cmdSearchFail": "目前無法搜尋",
+  "cmdNew": "新增「{title}」",
+  "cmdBack": "返回",
+  "cmdSearching": "搜尋中…",
+  "cmdNoResults": "找不到相符項目",
+  "cmdGoProject": "選擇所屬專案",
+  "cmdSearch": "搜尋"
 }
