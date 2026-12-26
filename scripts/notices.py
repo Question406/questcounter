@@ -17,6 +17,10 @@ def collect(name, root):
         if p.name.lower().startswith(("license", "licence", "copying", "notice"))
         and p.is_file()
     )
+    # Both npm tarballs omit the monorepo's root license. This copy matches
+    # remarkjs/remark-math commits 88a9497e1ede and d5d0660b1508.
+    if not files and name in ("rehype-katex@7.0.1", "remark-math@6.0.0"):
+        files = [Path("licenses/LICENSE-remark-math")]
     if not files:
         raise RuntimeError("No license file for " + name)
     for path in files:
