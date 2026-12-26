@@ -25,7 +25,7 @@ func (q query) plan(t row, a args) {
 	require(a.BeforeID == nil || a.AfterID == nil, 422, "conflict")
 	if day == "" {
 		require(a.BeforeID == nil && a.AfterID == nil, 422, "conflict")
-		q.clearPlan(id)
+		q.clearPlan(id) // Removing a day plan leaves alerts intact.
 		return
 	}
 	pin := t.num("dayPinned") == 1 && t.str("planDate") == day
@@ -62,6 +62,16 @@ func (q query) organize(t row, op string, a args) row {
 	id := t.num("id")
 	result := row{"id": id, "version": t.num("version") + 1}
 	switch op {
+	case "save_followup", "resolve_followup":
+		if a.RuleID != 0 || op == "resolve_followup" {
+			q.one("SELECT rule_id FROM task_alert WHERE task_id=? AND rule_id=? AND person<>'' AND closed=0", id, a.RuleID)
+			q.stopAlerts(id, a.RuleID)
+		}
+		if op == "save_followup" {
+			person := text(a.Person, 60)
+			subject := text(a.Title, 130)
+			result["ruleId"] = q.taskAlert(t.num("projectId"), id, person, subject, a)
+		}
 	case "plan_task":
 		q.plan(t, a)
 	case "save_check_item", "delete_check_item":

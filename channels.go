@@ -118,6 +118,7 @@ func (q query) channels(local bool) row {
 }
 
 func (q query) ruleState(pid int64, a args) row {
+	q.requireEditableAlert(a.RuleID)
 	r := q.one("SELECT * FROM rule WHERE project_id=? AND id=?", pid, a.RuleID)
 	version(a.Version, r.num("version"))
 	var next any = r["nextAt"]
@@ -147,5 +148,5 @@ func (q query) deliveryAction(pid int64, a args) row {
 	return row{"ok": true}
 }
 func (q query) inbox(seen bool) []row {
-	return q.rows("SELECT d.id,d.title,d.due,d.rule_id,r.project_id,json_extract(r.spec,'$.taskId') task_id FROM delivery d JOIN rule r ON d.rule_id=r.id WHERE target='board' AND d.status='sent' AND seen=? AND snooze_until IS NULL ORDER BY d.id DESC", seen)
+	return q.rows("SELECT d.id,d.title,d.due,d.rule_id,r.project_id,coalesce(a.task_id,json_extract(r.spec,'$.taskId')) task_id FROM delivery d JOIN rule r ON d.rule_id=r.id LEFT JOIN task_alert a ON a.rule_id=r.id WHERE target='board' AND d.status='sent' AND seen=? AND snooze_until IS NULL ORDER BY d.id DESC", seen)
 }

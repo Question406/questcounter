@@ -39,6 +39,7 @@ func (q query) taskAction(pid int64, t row, op string, a args) row {
 		q.exec("UPDATE task SET cancelled=?,version=version+1,updated_at=? WHERE id=?", cancel, now(), id)
 		if cancel {
 			q.clearPlan(id)
+			q.stopAlerts(id, 0)
 		}
 		q.syncDue(id, cancel, a.RestoreRules)
 	}

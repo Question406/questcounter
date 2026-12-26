@@ -67,6 +67,9 @@ func (q query) projectState(a args) row {
 	require(a.Status == "ARCHIVED" || a.Status == "ACTIVE", 422, "transition")
 	require(p.str("status") != a.Status, 422, "transition")
 	if a.Status == "ARCHIVED" {
+		for _, r := range q.rows("SELECT a.task_id,a.rule_id FROM task_alert a JOIN rule r ON r.id=a.rule_id WHERE r.project_id=? AND a.closed=0 AND a.person<>''", a.ProjectID) {
+			q.stopAlerts(r.num("taskId"), r.num("ruleId"))
+		}
 		q.exec("UPDATE rule SET enabled=0,version=version+1 WHERE project_id=?", a.ProjectID)
 		q.exec("UPDATE delivery SET status='cancelled',last_result='cancelled',retry_at=NULL WHERE status IN ('sending','pending') AND rule_id IN (SELECT id FROM rule WHERE project_id=?)", a.ProjectID)
 	}

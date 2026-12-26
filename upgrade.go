@@ -16,6 +16,7 @@ var upgrades = []func(query){
 	installTaskFields,
 	installProgress,
 	installPlanning,
+	installTaskAlerts,
 }
 
 func upgrade(db *sql.DB, current int) error {

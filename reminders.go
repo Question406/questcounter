@@ -151,6 +151,7 @@ func (q query) saveRule(pid int64, a args, local bool) row {
 	}
 	changed := false
 	if a.RuleID > 0 {
+		q.requireEditableAlert(a.RuleID)
 		r := q.one("SELECT * FROM rule WHERE id=? AND project_id=?", a.RuleID, pid)
 		version(a.Version, r.num("version"))
 		require(r.num("archived") == 0, 422, "archived")
@@ -180,7 +181,7 @@ func mask(i int, raw string) string {
 	return fmt.Sprintf("#%d %s", i+1, u.Host)
 }
 func (q query) reminders(pid int64) row {
-	list := q.rows("SELECT * FROM rule WHERE project_id=? ORDER BY id DESC", pid)
+	list := q.rows("SELECT * FROM rule WHERE project_id=? AND id NOT IN (SELECT rule_id FROM task_alert WHERE person<>'') ORDER BY id DESC", pid)
 	for _, r := range list {
 		s := decodeRule(r.str("spec"))
 		s.Webhooks = nil

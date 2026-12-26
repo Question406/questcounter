@@ -201,6 +201,7 @@ func number(raw string) int64 {
 }
 func (s *server) taskDetail(q query, project row, id int64) row {
 	t := q.detail(project.num("id"), id)
+	t["followups"] = q.followups(id)
 	t["sharedDetails"] = project["status"] == "ACTIVE" && sharesTaskDetails(t, s.sharedDetailsOwner)
 	return t
 }
@@ -220,6 +221,7 @@ func (s *server) read(q query, r *http.Request) any {
 			"inbox": q.inbox(false), "seen": q.inbox(true)}
 		if opts.Get("project") == "" {
 			out["agenda"] = q.agenda()
+			out["followups"] = q.followups(0)
 			out["reviews"] = q.rows("SELECT k.id,k.title,k.review_date,k.project_id FROM project_knowledge k JOIN project p ON p.id=k.project_id WHERE k.status='ACTIVE' AND p.status='ACTIVE' AND k.review_date<>''")
 		}
 		if opts.Get("project") != "" {
