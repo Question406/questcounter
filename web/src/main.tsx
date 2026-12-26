@@ -84,14 +84,10 @@ const Notes = lazy(() =>
 const Reminders = lazy(() =>
   import("./reminders").then((m) => ({ default: m.Reminders })),
 );
-import {
-  QuestDetail,
-  TaskForm,
-  ProjectForm,
-  MoveForm,
-  transitions,
-  moveTask,
-} from "./forms";
+import { QuestDetail } from "@/features/tasks/QuestDetail";
+import { TaskForm } from "@/features/tasks/TaskForm";
+import { ProjectForm } from "@/features/projects/ProjectForm";
+import { MoveForm, transitions, moveTask } from "@/features/tasks/MoveForm";
 import { ignore } from "@/shared/editing/fields";
 import {
   t,
