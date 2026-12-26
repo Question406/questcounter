@@ -144,3 +144,40 @@ func TestResearchUpgradePreservesPersonalWorkspace(t *testing.T) {
 	})
 	must(t, err)
 }
+
+func TestUpgradeFromResearchBoard(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "research.sqlite")
+	old, err := sql.Open("sqlite", path)
+	must(t, err)
+	_, err = transaction(old, func(q query) any {
+		for _, step := range upgrades[:11] {
+			step(q)
+		}
+		q.exec("PRAGMA user_version=11")
+		q.command("create_project", args{Name: "Measurements"}, false)
+		q.command("save_experiment", args{ProjectID: 1, Title: "Repeat", Experiment: &experimentInput{Day: "2031-03-05", Hypothesis: "H"}}, false)
+		q.command("save_resource", args{ProjectID: 1, Name: "Dataset", Kind: "directory", URL: "compute:~/data", Pinned: new(true)}, false)
+		q.command("save_weekly", args{ProjectID: 1, Content: "Original draft", ProgressDate: "2031-03-07", ExpectedVersion: i(0)}, false)
+		return nil
+	})
+	must(t, err)
+	must(t, old.Close())
+	db := database(t, path)
+	must(t, verifyDB(db))
+	count(t, db, "PRAGMA user_version", len(upgrades))
+	count(t, db, "SELECT count(*) FROM experiment WHERE hypothesis='H'", 1)
+	count(t, db, "SELECT count(*) FROM resource WHERE pinned=1", 1)
+	count(t, db, "SELECT count(*) FROM weekly_draft WHERE content='Original draft' AND version=1", 1)
+	cmd(t, db, "sync_draft", args{DraftKey: "task:1:0", Content: `{"values":{"title":"Next step"}}`, ExpectedVersion: i(0)})
+	cmd(t, db, "save_view", args{Name: "Plan", ProjectID: 1, View: &boardFilter{Sort: "planDate"}})
+	_, err = db.Exec("INSERT INTO attachment VALUES('test','memo','application/octet-stream',X'00415AFF','')")
+	must(t, err)
+	snapshot := filepath.Join(t.TempDir(), "snapshot.sqlite")
+	must(t, copyDB(path, snapshot))
+	saved := database(t, snapshot)
+	must(t, verifyDB(saved))
+	count(t, saved, "SELECT count(*) FROM editor_draft WHERE version=1", 1)
+	count(t, saved, "SELECT count(*) FROM saved_view WHERE name='Plan'", 1)
+	count(t, saved, "SELECT count(*) FROM attachment WHERE hex(data)='00415AFF'", 1)
+	count(t, saved, "SELECT count(*) FROM sqlite_master WHERE name='reversals'", 0)
+}
