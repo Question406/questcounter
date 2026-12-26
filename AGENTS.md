@@ -17,6 +17,12 @@ This repository contains the application source. Use the running instance's API 
 - Use `plan_task`, `save_check_item` and `delete_check_item` with the current task version. Planning and checklist progress leave the claim, prerequisites and completion criteria in place.
 - Use `save_followup` to record the contact, subject, local time and time zone. Pass the existing rule ID to reschedule. Confirm the response before calling `resolve_followup`. These reminders only go to the board inbox.
 
+## Calendar, grouped changes and drafts
+
+- Use `/api/calendar?start=YYYY-MM-DD&end=YYYY-MM-DD&timezone=UTC` for up to 42 days. The end is exclusive. Choose the user's IANA time zone for reminder dates.
+- Read the current project board and task versions before `batch_tasks`. Limit the selection to affected tasks. Pass only intended changes. Verify dates and reminders afterward. Use `save_view` or `delete_view` for project-specific filter presets.
+- Respect unsent editor drafts. A synced draft does not authorize publishing a decision, sending a notification or changing the underlying task. Files uploaded through the editor are included in SQLite backups. Keep real attachments, private board data and backup paths outside Git.
+
 ## Research records and reviews
 
 - Read a project's `/timeline`, `/experiments` and `/resources` under `/api/projects/<id>`. Use an explicit IANA time zone for dates in `/timeline`, `/api/project-health` and `/api/weekly`. URL-encode query values.

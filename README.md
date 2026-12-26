@@ -48,6 +48,28 @@ In [task details](docs/task-personal.png), add checklist items and check them of
 
 Use **Request follow-up** to record a contact, the feedback you need and when to check back. **Waiting for feedback** lists open requests across projects. The reminder goes to your own inbox. The contact receives no message and the assignee stays the same. Edit the follow-up to reschedule it or select **Reply received** to close it. Completing or cancelling the task closes its alerts.
 
+## Calendar and project filters
+
+Open **Calendar** for a [day, week or month](docs/calendar.png). Use the date heading to jump to a date and the project picker to narrow the calendar. Select a day to see its agenda or use **+** to start a task for that day and project. Task dates stay on the assigned day. Reminder times follow the browser's time zone. The calendar includes recorded deliveries and expands upcoming occurrences from the scheduler's cursor.
+
+On a project board, open **Filter**, choose a sort order and select [Save as view](docs/saved-views.png). Views keep the search text, description search, status, category, owner and sorting for that project. Select a saved name to apply it. The pencil saves the current settings under an existing name. Choose **Manual order** to rearrange cards within a column.
+
+## Batch editing and undo
+
+Choose **Select tasks**, then select individual open cards or all visible open cards. [Edit selected tasks](docs/batch.png) can change plan dates, deadlines and categories, and add, replace or remove pending one-time inbox reminders. Clear an enabled date to remove it. Bulk reminder replacement leaves recurring rules, follow-ups, external channels and deadline rules intact. Changing a deadline separately updates its linked rules. Categories require cards in **To do**. The entire batch of up to 200 tasks must pass the version and claim checks.
+
+Press **⌘Z** or **Ctrl+Z** outside a text field to reverse a recent edit, or use **Undo** in the sidebar or command menu. The browser tab keeps up to 30 tickets. The server keeps the latest 100 reversible actions for up to an hour or until restart. The server checks every affected row before applying a reversal. Undoing a new task cancels it, preserving history. Claims, status transitions, evidence, publication, channel changes and external delivery are outside the undo history. A non-reversible change clears the tab's shortcuts.
+
+## Synced drafts, Markdown and files
+
+Edits in project, task, quick add, note, reminder, experiment, resource and weekly report editors sync to this single-user board after a short pause. Wait for **Draft synced** before closing. Open the same editor on another device and choose **Resume draft**. If both copies change, choose which one to keep. Review drafts based on an older record before submitting. The trash button removes the synced draft from the board. Everyone with board access can read synced drafts.
+
+Use the editor toolbar to [preview Markdown](docs/markdown.png), insert fenced code or write math with `$…$` and `$$…$$`. Paste a screenshot, drop a file or use the paperclip. The board supports inline PNG, JPEG, GIF and WebP images. Other files are downloads. Remote images remain unrequested. The server stores each upload immediately, even if the editor is later closed. Each file can be up to 10 MiB, with 512 MiB total per board. SQLite backups include the files. Exported Markdown keeps board-relative file links.
+
+## Desktop notifications and installation
+
+Open **Inbox** to install QuestCounter as a standalone app or opt in to desktop notifications on this device. Use HTTPS or a loopback address. The browser must support notifications and service workers. The first snapshot does not replay the backlog. Keep the tab or installed window open to receive new alerts, including while it runs in the background. Server reminders continue when all windows close. Offline navigation offers a reconnect page without caching private board content.
+
 ## Command menu and quick add
 
 Press **⌘K** on macOS or **Ctrl+K** on other systems, or select **Search**. The [command menu](docs/command-menu.png) finds projects, tasks, checklist text, notes, reminders and history. Try a task number such as `#12`. Use the arrow keys and Enter to open a result, switch views, create a project or schedule a reminder. Escape dismisses the menu.
@@ -153,6 +175,16 @@ Read `/api/snapshot` for the cross-project agenda and outstanding follow-ups. Se
 ```
 
 Use `plan_task` to change or clear a day, `save_check_item` and `delete_check_item` to edit the checklist, and `save_followup` and `resolve_followup` to manage feedback. Read the current task version before each edit. See `./board tools <name>` for the individual fields.
+
+### Calendar, batch and view commands
+
+```sh
+./board get '/api/calendar?start=2031-01-01&end=2031-02-01&timezone=UTC'
+./board call save_view '{"projectId":1,"name":"Open by deadline","view":{"status":"TODO","sort":"due"}}'
+./board call batch_tasks '{"projectId":1,"selection":[{"id":1,"version":1},{"id":2,"version":1}],"plan":"2031-01-08"}'
+```
+
+Calendar ranges include the start and exclude the end, with a 42-day maximum. Read the current versions from the board first. Omitting a batch field keeps its value, while an empty date clears it. For reminder replacement, pass `replaceAlerts: true` and each selected task's current `alerts` array in ascending rule ID order. Each entry needs `id` and `version`. An omitted `firstAt` clears those alerts.
 
 ### Research commands
 
@@ -280,7 +312,7 @@ done
 
 ## SQLite backup and recovery
 
-Version 1.4.0 upgrades SQLite through schema version 11 in a single transaction on first service start. Take a consistent backup and keep the previous executable before upgrading. Rehearse on an isolated copy with the scheduler paused. Verify counts, claims, links, evidence and next runs. To roll back, stop the new service and restore the matching pre-upgrade database with its previous executable. Reconcile any writes accepted after the upgrade first.
+Version 1.5.0 upgrades SQLite through schema version 14 in a single transaction on first service start. Take a consistent backup and keep the previous executable before upgrading. Rehearse on an isolated copy with the scheduler paused. Verify counts, claims, links, evidence and next runs. To roll back, stop the new service and restore the matching pre-upgrade database with its previous executable. Reconcile any writes accepted after the upgrade first.
 
 Run `backup` on the database host. The command reads local files even when `TRACKER_URL` points elsewhere. It uses SQLite `VACUUM INTO` to include committed WAL data. Backup and restore check integrity and foreign keys and refuse to overwrite an existing destination. The target filesystem must support hard links within the same directory.
 
