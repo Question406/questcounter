@@ -48,6 +48,7 @@ import {
   useApp,
 } from "./store";
 import { Cancelled } from "./taskTools";
+import { ListChecks } from "lucide-react";
 import { t, categoryLabel, dueDate } from "./strings";
 export const icons = {
   TODO: Circle,
@@ -278,6 +279,20 @@ function Face({ task }: { task: Task }) {
         </small>
       )}
       <div className="card-title">{task.title}</div>
+      {(task.itemCount > 0 || task.planDate) && (
+        <div className="row muted">
+          {task.itemCount > 0 && (
+            <span className="row" title={t("sublist")}>
+              <ListChecks /> {task.itemDone}/{task.itemCount}
+            </span>
+          )}
+          {task.planDate && (
+            <small>
+              {t("planOn")} · {dueDate(task.planDate)}
+            </small>
+          )}
+        </div>
+      )}
       {task.waitingFor.length > 0 && (
         <div className="row wait">
           <Link2 />

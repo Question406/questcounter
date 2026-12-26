@@ -9,7 +9,7 @@ import {
 import { Choice, PersonInput } from "./ui/choices";
 import { DateField } from "./ui/calendar";
 import { Merge, same, canClose, useCreate, Links, Reference } from "./editor";
-import { useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useRef, useState, type ReactNode } from "react";
 import {
   Check,
   Tag,
@@ -57,6 +57,7 @@ import {
   type MessageKey,
 } from "./strings";
 import { QuestMark } from "./brand";
+const TaskPlan = lazy(() => import("./taskPlan"));
 export const ignore = () => {};
 export function Modal({
   icon,
@@ -840,6 +841,11 @@ export function QuestDetail({
               />
             )}
           </>
+        )}
+        {!editing && (
+          <Suspense fallback={null}>
+            <TaskPlan task={task} active={active} />
+          </Suspense>
         )}
         <h3>
           <GitBranch />

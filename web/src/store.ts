@@ -13,6 +13,11 @@ export type Task = {
   category: string;
   status: Status;
   plannedOwner: string;
+  planDate: string;
+  dayPinned: number;
+  dayOrder: number;
+  itemCount: number;
+  itemDone: number;
   blockedReason: string;
   version: number;
   sortOrder: number;
@@ -58,7 +63,22 @@ export type Log = {
   fromStatus: Status | "";
   toStatus: Status;
 };
+export type CheckItem = { id: number; title: string; checked: number };
+export type Followup = {
+  taskId: number;
+  projectId: number;
+  title: string;
+  version: number;
+  person: string;
+  subject: string;
+  firstAt: string;
+  followAt: number;
+  timezone: string;
+  ruleId: number;
+};
 export type Detail = {
+  checklist: CheckItem[];
+  followups: Followup[];
   id: number;
   sharedDetails?: boolean;
   history: Log[];
@@ -134,7 +154,18 @@ export type Delivery = {
 };
 export type AgendaTask = Pick<
   Task,
-  "projectId" | "id" | "title" | "status" | "assignee" | "due"
+  | "projectId"
+  | "id"
+  | "title"
+  | "status"
+  | "assignee"
+  | "due"
+  | "version"
+  | "planDate"
+  | "dayPinned"
+  | "dayOrder"
+  | "itemCount"
+  | "itemDone"
 > & { reviewDate?: string; dependents: number };
 export type Review = {
   projectId: number;
@@ -145,6 +176,7 @@ export type Review = {
 export type Snapshot = {
   defaultAssignee?: string;
   agenda?: AgendaTask[];
+  followups?: Followup[];
   reviews?: Review[];
   projects: Project[];
   board?: Board;

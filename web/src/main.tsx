@@ -334,9 +334,9 @@ function Header({
                     go(
                       d.projectId,
                       d.taskId || 0,
-                      "reminders",
+                      d.taskId ? "board" : "reminders",
                       false,
-                      d.ruleId,
+                      d.taskId ? 0 : d.ruleId,
                     );
                   }}
                 >
