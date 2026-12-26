@@ -1,0 +1,8 @@
+.channelEntry {
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid var(--edge);
+  padding-bottom: 9px;
+}
+.channelEntry small {
+  display: block;
+}

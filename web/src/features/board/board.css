@@ -1,0 +1,237 @@
+.toolbar {
+  padding: 15px var(--pad);
+  gap: 8px;
+}
+.search {
+  position: relative;
+  max-width: 215px;
+  min-width: 110px;
+}
+.search svg {
+  position: absolute;
+  left: 10px;
+  top: 9px;
+  pointer-events: none;
+  color: var(--soft);
+  width: 15px;
+  height: 15px;
+}
+.search input {
+  background: var(--bg);
+  border-radius: 8px;
+  padding-left: 32px;
+  height: 33px;
+  font-size: 13px;
+}
+.toolbar button {
+  font-size: 13px;
+}
+.lanes {
+  --lane: var(--preferred-lane, 265px);
+  container-type: inline-size;
+  flex: 1;
+  overflow-x: auto;
+  overflow-y: hidden;
+  min-height: 0;
+  padding: 0 var(--pad) 16px;
+}
+.gridboard {
+  min-width: calc(var(--lane) * 4 + 42px);
+  gap: 14px;
+}
+/* Below four 220px columns plus three 14px gaps, retain horizontal scrolling. */
+@container (min-width: 922px) {
+  .gridboard {
+    --lane: var(--preferred-lane, 220px);
+  }
+}
+.lane {
+  flex: 1;
+  min-width: var(--lane);
+  background: color-mix(in srgb, var(--lane-color) 7%, var(--canvas));
+  border-color: color-mix(in srgb, var(--lane-color) 12%, var(--canvas));
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 13px;
+}
+.lane[data-lane="TODO"] {
+  --lane-color: var(--todo);
+}
+.lane[data-lane="IN_PROGRESS"] {
+  --lane-color: var(--progress);
+}
+.lane[data-lane="BLOCKED"] {
+  --lane-color: var(--blocked);
+}
+.lane[data-lane="DONE"] {
+  --lane-color: var(--done);
+}
+.laneHeader .count {
+  font-weight: 600;
+  background: color-mix(in srgb, var(--lane-color) 18%, var(--canvas));
+  color: color-mix(in srgb, var(--lane-color) 46%, var(--fg));
+}
+.lane.hovering {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--tint) 53%, var(--wash));
+}
+.laneHeader {
+  height: 49px;
+  padding: 0 14px;
+  flex-shrink: 0;
+  font-size: 13px;
+}
+.laneHeader svg {
+  stroke-width: 2.3;
+}
+.laneHeader button {
+  color: var(--soft);
+}
+.pile {
+  overflow-y: auto;
+  min-height: 0;
+  flex: 1;
+  padding: 0 9px 12px;
+}
+.ticket {
+  position: relative;
+  padding: 12px 13px 13px;
+  background: var(--bg);
+  box-shadow: var(--shadow);
+  border-radius: 10px;
+  border: 1px solid var(--edge);
+  margin-bottom: 10px;
+  cursor: grab;
+}
+/* The logo's folded paper marks work in progress. */
+.lane[data-lane="IN_PROGRESS"] .ticket,
+.metric:first-child {
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% calc(100% - var(--corner)),
+    calc(100% - var(--corner)) 100%,
+    0 100%
+  );
+  --corner: 15px;
+  border-bottom-right-radius: 0;
+}
+.metric:first-child {
+  --corner: 24px;
+}
+.lane[data-lane="IN_PROGRESS"] .ticket::after,
+.metric:first-child::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: var(--corner);
+  height: var(--corner);
+  border-radius: 4px 0 0;
+  background: var(--fold);
+  pointer-events: none;
+}
+.lane[data-lane="IN_PROGRESS"] .ticket:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.compact .lane[data-lane="IN_PROGRESS"] .ticket {
+  --corner: 10px;
+}
+.lane[data-lane="DONE"] .ticket .card-title {
+  color: var(--soft);
+}
+.lane[data-lane="DONE"] .ticket .mono {
+  color: var(--accent);
+}
+.lane[data-lane="BLOCKED"] .ticket .blocked {
+  border-inline-start: 2px solid var(--blocked);
+  padding-inline-start: 7px;
+}
+.ticket:hover {
+  border-color: color-mix(in srgb, var(--accent) 52%, var(--edge));
+  box-shadow: 0 2px 6px #34382114;
+}
+.ticket .grip {
+  color: var(--soft);
+  width: 12px;
+  margin-left: -4px;
+  margin-right: -5px;
+}
+.tag {
+  font-size: 10px;
+  letter-spacing: 0.35px;
+  color: var(--soft);
+  background: var(--wash);
+  max-width: 68%;
+  overflow: hidden;
+}
+.card-title {
+  font-size: 14px;
+  font-weight: 550;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  margin: 8px 0 3px;
+}
+.meta,
+.wait {
+  font-size: 12px;
+  color: var(--soft);
+  margin-top: 14px;
+  gap: 5px;
+  white-space: nowrap;
+}
+.meta svg,
+.wait svg {
+  width: 14px;
+  height: 14px;
+}
+.avatar {
+  border-radius: 50%;
+  width: 19px;
+  height: 19px;
+  display: grid;
+  place-items: center;
+  background: var(--tint);
+  color: var(--accent);
+  font-size: 11px;
+  flex-shrink: 0;
+}
+.blocked,
+.wait {
+  margin-top: 8px;
+  color: color-mix(in srgb, var(--blocked) 72%, var(--fg));
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.blocked {
+  max-height: 3em;
+  overflow: hidden;
+}
+.wait {
+  color: var(--accent);
+  white-space: normal;
+}
+.emptyLane {
+  padding: 20px;
+  text-align: center;
+  border-radius: 8px;
+  border: 1px dashed color-mix(in srgb, var(--lane-color) 36%, var(--canvas));
+  color: var(--soft);
+  font-size: 12px;
+}
+.lifted {
+  box-shadow: 0 12px 25px #302f1f25;
+  border-color: var(--accent);
+  transform: rotate(-1deg);
+}
+.compact .ticket {
+  padding: 7px 10px;
+  margin-bottom: 5px;
+}
+.compact .card-title,
+.compact .meta {
+  margin-top: 4px;
+  font-size: 12px;
+}

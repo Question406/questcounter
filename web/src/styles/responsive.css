@@ -1,0 +1,201 @@
+@media (max-width: 970px) {
+  aside,
+  .desktop {
+    display: none;
+  }
+  .mobile {
+    display: flex;
+  }
+  .phoneNav {
+    width: min(274px, 94vw);
+    max-width: none;
+  }
+  .compact-brand {
+    display: inline-flex;
+  }
+  .workspace-name,
+  .crumb {
+    display: none;
+  }
+  :root {
+    --pad: 18px;
+  }
+}
+@media (max-width: 1140px) {
+  .metric {
+    padding-inline: 8%;
+  }
+  .metric .row {
+    gap: 5px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 640px) {
+  :root {
+    --pad: 13px;
+  }
+  header {
+    padding: 0 10px;
+  }
+  .controls {
+    gap: 0;
+  }
+  header .language-trigger span,
+  header:has(.truncate) .compact-brand .logo > span,
+  header > .muted {
+    display: none;
+  }
+  .projectHeader {
+    padding-top: 14px;
+  }
+  .projectHeader h1 {
+    font-size: 18px;
+  }
+  .tabs {
+    gap: 17px;
+  }
+  .tabs button {
+    gap: 4px;
+    font-size: 12px;
+  }
+  .toolbar {
+    padding-block: 10px;
+    gap: 6px;
+  }
+  .toolbar > .grow {
+    display: none;
+  }
+  .toolbar .search {
+    max-width: none;
+    width: 100%;
+    flex: 1 0 100%;
+  }
+  .toolbar .add {
+    margin-left: auto;
+  }
+  .overview {
+    padding: 24px 14px;
+  }
+  header:has(small) .compact-brand .logo > span {
+    display: none;
+  }
+  .overview h1 {
+    font-size: 20px;
+  }
+  .overview .search {
+    max-width: 145px;
+  }
+  .tableHead,
+  .projectRow {
+    grid-template-columns: minmax(0, 1fr) 20% 14px;
+    padding: 12px;
+  }
+  .excerpt,
+  .tableHead span:nth-child(2) {
+    display: none;
+  }
+  .metrics {
+    grid-template-columns: repeat(4, 1fr);
+    padding-bottom: 16px;
+    margin: 19px 0 25px;
+  }
+  .metric:first-child {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    padding: 11px 16px;
+    margin-bottom: 15px;
+    border-bottom-left-radius: 0;
+    --corner: 16px;
+  }
+  .metric:first-child b {
+    font-size: 18px;
+  }
+  .metric:first-child .row {
+    flex-direction: row;
+    gap: 8px;
+  }
+  .metric:first-child .row svg {
+    width: 16px;
+  }
+  .metric .row {
+    font-size: 12px;
+    gap: 5px;
+  }
+  .metric .row svg {
+    width: 12px;
+  }
+  .metric b {
+    font-size: 21px;
+  }
+  .details,
+  .modal {
+    padding: 17px;
+  }
+  .ticket {
+    touch-action: pan-y;
+  }
+  .lane {
+    min-width: min(var(--lane), 82vw);
+  }
+  .gridboard {
+    min-width: calc(min(var(--lane), 82vw) * 4 + 42px);
+  }
+}
+
+@media (max-width: 370px) {
+  header .compact-brand .logo > span {
+    display: none;
+  }
+  .tabs svg {
+    display: none;
+  }
+  .overview h1 {
+    font-size: 17px;
+  }
+}
+@media (max-width: 480px) {
+  .metric {
+    justify-items: center;
+    padding-inline: 2px;
+    text-align: center;
+  }
+  .metric .row {
+    flex-direction: column;
+    line-height: 1.2;
+  }
+  .metric .row svg {
+    width: 16px;
+  }
+  .toolbar button[data-size="sm"] {
+    padding-inline: 8px;
+  }
+  .projectRow .row {
+    gap: 8px;
+  }
+}
+@media (max-height: 760px) {
+  .navlink {
+    padding-block: 8px;
+    min-height: 35px;
+    margin-bottom: 2px;
+  }
+  .navTitle {
+    margin-block: 12px 5px;
+  }
+  .about-trigger {
+    margin-block: 10px 12px;
+  }
+}
+@media (max-height: 540px) {
+  .guild-scene {
+    display: none;
+  }
+  .connection {
+    padding-block: 6px;
+  }
+  .about-trigger,
+  .navTitle {
+    margin-block: 4px;
+  }
+}

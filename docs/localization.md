@@ -38,7 +38,7 @@ The prefixes appear in persisted data. If a prefix changes, keep the old form in
 
 The sun and moon buttons select light and dark mode. The pressed button identifies the current setting. On a first visit the app reads `prefers-color-scheme`. It reuses the existing `layout.dark` preference alongside the card layout. Changing one setting preserves the others.
 
-Keep the palettes in `:root` and `.dark` in [style.css](../web/src/style.css). Check foregrounds, panels, inputs, focus rings, status colors and feedback in both themes. The root class, native color scheme and toast theme must agree.
+Keep the palettes in `:root` and `.dark` in [base.css](../web/src/styles/base.css). Check foregrounds, panels, inputs, focus rings, status colors and feedback in both themes. The root class, native color scheme and toast theme must agree.
 
 ## Build and verification
 

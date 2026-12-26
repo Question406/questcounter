@@ -1,0 +1,53 @@
+.projectHeader {
+  background: var(--bg);
+  padding: 21px var(--pad) 0;
+  border-bottom: 1px solid var(--edge);
+  flex-shrink: 0;
+  max-height: 42dvh;
+  overflow: auto;
+}
+.projectHeader .mark {
+  margin-right: 3px;
+}
+.desc {
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--soft);
+}
+.desc .truncate {
+  white-space: nowrap;
+}
+.tabs {
+  gap: 24px;
+  margin-top: 10px;
+  overflow: auto;
+}
+.tabs button {
+  border-bottom: 2px solid transparent;
+  line-height: 40px;
+  color: var(--soft);
+  font-size: 13px;
+  gap: 7px;
+  white-space: nowrap;
+}
+.tabs .activeTab {
+  color: var(--accent);
+  font-weight: 600;
+  border-color: var(--accent);
+}
+.count,
+.tag {
+  border-radius: 5px;
+  padding: 0 6px;
+  line-height: 19px;
+  display: inline-flex;
+  align-items: center;
+  font-weight: 500;
+  font-size: 12px;
+  background: var(--hover);
+  color: var(--soft);
+}
+.activeTab .count {
+  background: var(--tint);
+  color: var(--accent);
+}

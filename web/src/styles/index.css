@@ -1,0 +1,13 @@
+/* Keep shared and cross-page rules in cascade order, including on direct navigation. */
+@import "./base.css";
+@import "../app/shell.css";
+@import "../features/projects/overview.css";
+@import "../app/workspace.css";
+@import "../features/board/board.css";
+@import "../shared/editing/forms.css";
+@import "./responsive.css";
+@import "../shared/editing/details.css";
+@import "../features/reminders/channels.css";
+@import "../features/tasks/evidence.css";
+@import "../features/projects/agenda.css";
+@import "../app/navigation.css";
