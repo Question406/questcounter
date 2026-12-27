@@ -2,21 +2,36 @@
 
 ## Development setup
 
-Use the Go version in [go.mod](go.mod), Node.js 26 and npm. Install Chrome for the full browser suite. Keep synthetic databases, claim files and webhook targets separate from any real board. Use a fresh temporary directory for `TRACKER_DATA` and clear `TRACKER_URL` and service credentials before running a development server.
+Use the Go version in [go.mod](go.mod), Node.js 26, npm and Python 3.11 to reproduce the local checks. Install Chrome for the full browser suite. Keep synthetic databases, claim files and webhook targets separate from any real board. Use a fresh temporary directory for `TRACKER_DATA` and clear `TRACKER_URL` and service credentials before running a development server.
 
 | Command | Result |
 | --- | --- |
 | `make build` | Install locked UI dependencies and embed the production UI in `./board`. |
 | `make dev` | Run Vite against an existing test server. Set `TRACKER_DEV_PROXY` to change the default loopback backend on port 18728. |
 | `make test-go` | Exercise internal Go packages without a UI build. |
-| `make lint` | Check Go formatting, vet packages and type-check the UI and tests. |
-| `make check` | Build and lint, check modules, run the Go race detector, Python release tests, frontend unit tests and version integration test. |
+| `make fmt` | Apply gofmt and goimports to Go source files. |
+| `make fmt-check` | Print the formatting diff and fail if any changes are needed. |
+| `make lint` | Check formatting, run go vet and golangci-lint, type-check the UI and tests and build the UI. |
+| `make vuln` | Scan Go packages with govulncheck and the Go vulnerability database. |
+| `make check` | Build and lint, check modules, run the Go race detector, Python tooling tests, frontend unit tests and version integration test. |
 | `make browser` | Rebuild and run all Playwright scenarios with isolated boards. |
-| `make coverage` | Write the internal Go package profile and HTML report under `bin/`. |
+| `make coverage` | Write the internal Go coverage profile, HTML report and Markdown summary to `bin/`. |
 | `make bench` | Measure searches and board snapshots on 10,000 synthetic tasks, plus reminder scheduling. |
 | `make fuzz FUZZTIME=30s` | Fuzz reminder previews, relative deadlines and snapshot imports for 30 seconds each. |
 | `make upgrade-check` | Exercise upgrade, failure rollback, backup and import fixtures without cached test results. |
 | `make openapi` | Export the current HTTP contract to `bin/openapi.json`. |
+
+## Go tools and coverage
+
+On macOS and Linux (amd64 and arm64), the first formatting or lint check downloads golangci-lint into `bin/tools/`. The [installer](scripts/install-linter.sh) verifies a pinned SHA-256 digest for each platform. To use a preinstalled copy, pass its absolute path in `LINTER`. The [configuration](.golangci.yml) checks HTTP response bodies, SQL rows and SQL resources alongside the standard linters. The [Makefile](Makefile) pins govulncheck separately from application dependencies.
+
+To compare two revisions locally, run `make coverage` at the base revision and save `bin/coverage.out` outside the checkout. At the new revision, run `make coverage COVERAGE_BASE=/path/to/base.out`. Use the same Go toolchain and platform for both runs. Open `bin/coverage.html` to inspect individual blocks.
+
+## Continuous integration
+
+[Checks](.github/workflows/checks.yml) runs on branch pushes, pull requests and manual dispatches. The first job runs `make check vuln openapi` and compares statement coverage. The browser job runs the entire Playwright suite with Chromium on synthetic boards. CI rejects focused tests. If a browser test fails, download `playwright-failures` for screenshots and traces. CI retains artifacts for seven days.
+
+[Dependabot](.github/dependabot.yml) checks Go modules, npm packages and GitHub Actions weekly. It groups minor and patch updates by ecosystem and proposes major updates individually. Review each change and the CI results before merging.
 
 ## Pull requests
 
@@ -28,4 +43,4 @@ Use the Go version in [go.mod](go.mod), Node.js 26 and npm. Install Chrome for t
 
 ## Release checks
 
-The [Checks workflow](.github/workflows/checks.yml) attaches coverage and API documents to each successful run. Use the [Release preview](README.md#publishing-a-github-release) to test packaging and upgrade behavior. Only maintainers should push version tags.
+Use the [Release preview](README.md#publishing-a-github-release) to test packaging and upgrade behavior. Only maintainers should push version tags.

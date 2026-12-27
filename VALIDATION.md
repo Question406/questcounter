@@ -2,7 +2,11 @@
 
 ## Internal package coverage
 
-The development command `make coverage` measured 62.3% statement coverage across `./internal/...` on macOS arm64 using Go 1.26.12. This is the fixed baseline shown in the README. The [Checks workflow](https://github.com/Question406/questcounter/actions/workflows/checks.yml) reports the current result and attaches the coverage profile and HTML report.
+The README badge records the [measured baseline](https://github.com/Question406/questcounter/commit/0a4ce13b6cfab2182c499c7041041363453b0728) on macOS arm64 with Go 1.26.12. `make coverage` covered 1,597 of 2,510 statements across `./internal/...` (63.63%), up 1.34 percentage points from [56f3796](https://github.com/Question406/questcounter/commit/56f37968936813f7e275e980260c03738a147fac). The calculation weights each block by the number of statements in the raw profile, including package-level function literals.
+
+The [Checks workflow](https://github.com/Question406/questcounter/actions/workflows/checks.yml) reports actual coverage and changes in percentage points for the full suite of internal packages and for each package. Each run measures the base and the current revision on the same runner. A pull request uses its base commit, a push uses the previous branch tip and a new branch uses the merge base with the default branch. Manual runs use the first parent. When the base is unavailable or its tests fail, the report shows only current coverage. Changes are informational.
+
+Download `developer-reports` for the Markdown summary, raw Go profile, HTML coverage report and OpenAPI document. See [local comparison instructions](CONTRIBUTING.md#go-tools-and-coverage).
 
 ## Distribution and upgrade rehearsal
 
