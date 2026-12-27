@@ -1,5 +1,15 @@
 # QuestCounter validation and resource measurements
 
+## Version 1.5.1 React and TypeScript refactor
+
+A clean archive of [db52811](https://github.com/Question406/questcounter/commit/db528115366ef31588cd1e41059912506a0baf9f) passed `make browser` on macOS arm64 with Go 1.26.12, Node.js 26.15.1 and npm 11.21.3. All 40 Chrome scenarios and 25 unit tests passed. The production assets matched the development checkout's production build byte for byte. All 56 Go tests passed under the race detector. Module verification and `go vet` passed.
+
+The [import checks](web/tests/architecture/imports.unit.spec.ts) reached all 146 TypeScript and TSX source modules without cycles or layer violations. The browser and test configurations passed separate type checks. In a Vite development session, React Strict Mode mounted the connection twice and left a single live event stream. A task created from another client appeared on the open board.
+
+The visual comparison used a fixed clock and the same synthetic project as the [preceding build](https://github.com/Question406/questcounter/commit/e5c70cea197ec151c88155e24d02c472e3a24176). It covered the overview, board, task details, daily plan, reminder list and rule editor in English light at 1360 px, Simplified Chinese dark at 375 px and Traditional Chinese light at 320 px. Seventeen of 18 pairs were pixel-identical. Four pixels on the 375 px board differed by one level on a 0–255 channel scale.
+
+The production lockfile dropped two direct Base UI packages and three transitive packages. The board JavaScript chunk decreased from 79,231 to 69,842 bytes before compression. Across all JavaScript chunks, the sum of individual gzip sizes changed from 374,216 to 375,508 bytes. These totals include lazily loaded pages.
+
 ## Version 1.5.1 Go package refactor
 
 All 56 Go tests passed with the race detector on macOS arm64, including all 50 original tests. The six additions cover CLI configuration isolation, rollback, cancellation and unexpected panics, creation receipts, HTTP reads and malformed commands. A reminder preview without a rule now returns HTTP 422 with the code `rule` before task dispatch. Both `go vet` and `go mod verify` passed. A fresh checkout ran `make test-go` without a frontend build.

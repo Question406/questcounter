@@ -2,6 +2,10 @@
 
 From the repository root, run `make browser` to build the UI and CLI and run the full suite. Browser tests need Chrome installed and Go on `PATH`. Set `CHROME_CHANNEL` to use a different Playwright browser channel or `GO` to select a Go executable.
 
+## Type checks and unit tests
+
+From `web/`, install dependencies with `npm ci`. Run `npm run typecheck` to check [browser code](../tsconfig.json) separately from [test and tool code](tsconfig.json). The browser compilation excludes Node globals. Run `npm run test:unit` for the logic and import checks without launching Chrome or starting a server.
+
 ## Running selected tests
 
 After `make build`, run these commands in `web/`. Rebuild after editing application code so the test server and CLI use the same assets.
@@ -10,7 +14,7 @@ After `make build`, run these commands in `web/`. Rebuild after editing applicat
 npm test -- --list
 npm test -- tests/features/reminders/
 npm test -- tests/features/board/drag.spec.ts
-npm test -- '\.unit\.spec\.ts$'
+npm test -- tests/state/
 npm test -- --fully-parallel --workers=2
 ```
 
@@ -20,6 +24,9 @@ The [Playwright configuration](../playwright.config.ts) runs one worker by defau
 
 Follow the [source tree](../src/) and put each scenario under the feature that owns the behavior.
 
+- [architecture](architecture/) checks layer boundaries, cycles and reachability across TypeScript and TSX modules.
+- [api](api/) covers HTTP response handling and safe retries for creation receipts.
+- [state](state/) covers deep links and snapshot refresh during navigation.
 - [app](app/) covers navigation, undo, language and theme preferences.
 - [features](features/) mirrors the [feature directories](../src/features/). For example, [reminders](features/reminders/) covers rule editing, pickers and time zones.
 - [shared](shared/) covers draft synchronization, Markdown and attachments.

@@ -321,7 +321,20 @@ Run `make test-go` from a fresh checkout without installing Node dependencies. U
 
 ## Frontend feature modules
 
-[main.tsx](web/src/main.tsx) mounts React and connects to the server. [App](web/src/app/App.tsx) handles sign-in, navigation and personal pages. [Workspace](web/src/app/Workspace.tsx) selects project tabs and coordinates task dialogs.
+[main.tsx](web/src/main.tsx) mounts React in Strict Mode. [App](web/src/app/App.tsx) owns sign-in, navigation and global dialogs. [useBrowser](web/src/app/useBrowser.ts) starts the event stream and browser subscriptions on mount and releases them on unmount. [Pages](web/src/app/Pages.tsx) loads personal pages or opens a [workspace](web/src/app/Workspace.tsx) when the snapshot matches the selected project.
+
+| Directory under [web/src](web/src/) | Responsibility |
+| --- | --- |
+| [domain](web/src/domain/) | Project, task, board and reminder types shared by the API and UI. |
+| [api](web/src/api/) | HTTP requests, typed command parameters and results, and separate agenda and project snapshots. |
+| [state](web/src/state/) | Zustand selectors, navigation, snapshot refresh, mutations, claim credentials and per-tab undo tickets. |
+| [ui](web/src/ui/) | Reusable controls, including dialogs and date and time pickers. |
+| [shared](web/src/shared/) | Draft synchronization, conflict resolution, Markdown and page queries shared by features. |
+| [lib](web/src/lib/), [locales](web/src/locales/) | Date arithmetic, formatting helpers and language catalogs. |
+| [features](web/src/features/) | Pages, controls, hooks and business rules owned by a feature. |
+| [app](web/src/app/) | Page composition, lazy loading and the lifetime of browser listeners. |
+
+### Feature ownership
 
 | Directory under [web/src/features](web/src/features/) | Responsibility |
 | --- | --- |
@@ -335,9 +348,14 @@ Run `make test-go` from a fresh checkout without installing Node dependencies. U
 | [research](web/src/features/research/) | Experiment setup, observations, revisions and project resources. |
 | [reports](web/src/features/reports/) | Project health, timeline, weekly reports and links to source records. |
 
-Use relative imports for siblings and `@/` for imports from the source root. The [TypeScript config](web/tsconfig.json) supplies the alias to Vite. Keep shared [UI controls](web/src/ui/), [editors and page components](web/src/shared/), [board state](web/src/state/), [date utilities](web/src/lib/) and [translations](web/src/locales/) independent of feature pages.
+Use relative imports for siblings and `@/` for imports from the source root. The [TypeScript config](web/tsconfig.json) supplies the alias to Vite. The [import tests](web/tests/architecture/imports.unit.spec.ts) follow static imports, re-exports and lazy routes from the entry point. They check for cycles, unreachable modules and dependencies from reusable layers back into pages.
 
-Keep feature styles beside their components. Pages loaded on demand import their own styles. For rules that apply across routes, [layout.css](web/src/styles/layout.css) and [controls.css](web/src/styles/controls.css) define the load order. Run `npm run build` in `web/` after moving modules, then rebuild the executable before running the [browser tests](web/tests/).
+### Adding a frontend behavior
+
+1. Put the component and its styles in the owning feature. Keep calculations independent of React when possible, as in [daily planning](web/src/features/planning/agenda.ts) and [drop placement](web/src/features/board/drop.ts). The global [layout](web/src/styles/layout.css) and [control styles](web/src/styles/controls.css) define the load order for shared rules.
+2. Select only the store fields the view needs. Use [useProject](web/src/state/project.ts) for the active board and its dialogs. Keep transient input in the editor. Use [useDraft](web/src/shared/editing/useDraft.ts) for fields that should resume on another device.
+3. Define write parameters and consumed response fields in the [command types](web/src/api/commands.ts). Use [call](web/src/state/mutations.ts) for actions and [useFormCommand](web/src/state/useFormCommand.ts) for forms that can create records. Creation retries must match the [server receipt rules](internal/tracker/creation.go).
+4. Add focused tests under the corresponding [web test directory](web/tests/). Run `npm run typecheck` and `npm run test:unit` in `web/` after `npm ci`. Run `make browser` from the repository root to rebuild the embedded UI and CLI and exercise the full suite.
 
 ## Building for macOS and Linux
 
