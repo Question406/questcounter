@@ -1,4 +1,5 @@
-import { useDraft } from "@/shared/editing/drafts";
+import { useDraft } from "@/shared/editing/useDraft";
+import { DraftBanner } from "@/shared/editing/DraftBanner";
 import { useState, type ReactNode } from "react";
 import {
   ChevronDown,
@@ -11,9 +12,10 @@ import {
 import { allTasks, type Board } from "@/domain/board";
 import { call } from "@/state/mutations";
 import { Actions, Field, ignore, Modal } from "@/shared/editing/fields";
-import { Merge, same } from "@/shared/editing/editor";
+import { Merge } from "@/shared/editing/Merge";
+import { same } from "@/shared/editing/changes";
 import { useCreate } from "@/state/useCreate";
-import { Choice } from "@/ui/choices";
+import { Choice } from "@/ui/choice";
 import { Input } from "@/ui/input";
 import { MarkdownInput } from "@/shared/markdown/markdown";
 import { DateField } from "@/ui/calendar";
@@ -131,7 +133,7 @@ export function ExperimentEditor({
           save();
         }}
       >
-        {cloud.banner}
+        <DraftBanner {...cloud} />
         <Input
           autoFocus
           required

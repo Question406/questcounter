@@ -1,5 +1,6 @@
-import { useDraft } from "@/shared/editing/drafts";
-import { Merge } from "@/shared/editing/editor";
+import { useDraft } from "@/shared/editing/useDraft";
+import { DraftBanner } from "@/shared/editing/DraftBanner";
+import { Merge } from "@/shared/editing/Merge";
 import { useCreate } from "@/state/useCreate";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -62,7 +63,7 @@ export function ProjectForm({
           void save().catch(ignore);
         }}
       >
-        {cloud.banner}
+        <DraftBanner {...cloud} />
         <Field label="name">
           <Input
             required

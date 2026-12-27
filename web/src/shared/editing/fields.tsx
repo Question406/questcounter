@@ -1,4 +1,4 @@
-import { canClose } from "./editor";
+import { canClose } from "./changes";
 import { useRef, type ReactNode } from "react";
 import { Button } from "@/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/ui/dialog";

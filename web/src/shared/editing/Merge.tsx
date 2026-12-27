@@ -1,22 +1,8 @@
+import { same } from "./changes";
 import { useState } from "react";
-import { toast } from "sonner";
 import { Button } from "@/ui/button";
 import { t, type MessageKey } from "@/locales/strings";
 
-export const same = (a: unknown, b: unknown) =>
-  JSON.stringify(a) === JSON.stringify(b);
-export function canClose(container: Element | null) {
-  return (
-    !container?.querySelector('[data-unsaved="true"]') ||
-    window.confirm(t("discard"))
-  );
-}
-export function protectEdits(e: BeforeUnloadEvent) {
-  if (document.querySelector('[data-unsaved="true"]')) {
-    e.preventDefault();
-    e.returnValue = true;
-  }
-}
 function show(value: unknown): string {
   if (typeof value === "boolean") return t(value ? "yes" : "no");
   if (Array.isArray(value)) return value.join(", ") || "—";
@@ -102,48 +88,4 @@ export function Merge<T extends object>({
       </div>
     </div>
   );
-}
-export function Links({ value }: { value?: string }) {
-  return (
-    <>
-      {(value ?? "")
-        .split(/(https?:\/\/[^\s<>"'，。；、）]+[^\s<>"'，。；、）.,)\]])/gi)
-        .map((part, i) =>
-          i % 2 ? (
-            <a
-              className="external"
-              href={part}
-              key={i}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {part}
-            </a>
-          ) : (
-            part
-          ),
-        )}
-    </>
-  );
-}
-export function Reference({ value }: { value: string }) {
-  return value ? (
-    <div className="row wrap">
-      <pre>
-        <Links value={value} />
-      </pre>
-      <button
-        type="button"
-        className="link"
-        onClick={() =>
-          void navigator.clipboard.writeText(value).then(
-            () => toast.success(t("copied")),
-            () => toast.error(t("server")),
-          )
-        }
-      >
-        {t("copyRef")}
-      </button>
-    </div>
-  ) : null;
 }

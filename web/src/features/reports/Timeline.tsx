@@ -1,3 +1,4 @@
+import { PageStatus } from "@/shared/pages/PageStatus";
 import { useState, Fragment } from "react";
 import {
   ArrowUpRight,
@@ -7,13 +8,10 @@ import {
 } from "lucide-react";
 import { type Board } from "@/domain/board";
 import { dueDate, historyNote, t, useLocale } from "@/locales/strings";
-import { Choice } from "@/ui/choices";
-import {
-  ListSearch,
-  DataPage,
-  usePageData,
-  zoneQuery,
-} from "@/shared/pages/DataPage";
+import { Choice } from "@/ui/choice";
+import { ListSearch, DataPage } from "@/shared/pages/DataPage";
+import { usePageQuery } from "@/shared/pages/usePageQuery";
+import { zoneQuery } from "@/lib/zoneQuery";
 import { eventTypes, openEvent, type EventItem } from "./events";
 import "./timeline.css";
 
@@ -34,9 +32,10 @@ function description(item: EventItem) {
 }
 
 export default function Timeline({ board }: { board: Board }) {
-  const { status, value } = usePageData<EventItem[]>(
+  const page = usePageQuery<EventItem[]>(
     "projects/" + board.id + "/timeline?" + zoneQuery(),
   );
+  const { value } = page;
   const [group, filter] = useState("all");
   const [query, find] = useState("");
   const [order, sort] = useState("desc");
@@ -86,7 +85,7 @@ export default function Timeline({ board }: { board: Board }) {
           ]}
         />
       </div>
-      {status}
+      <PageStatus {...page} />
       {visible?.length === 0 && (
         <p className="labBlank">
           {t(value?.length ? "labNoHits" : "lineEmpty")}

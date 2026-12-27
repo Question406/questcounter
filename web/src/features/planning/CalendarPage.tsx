@@ -1,3 +1,4 @@
+import { PageStatus } from "@/shared/pages/PageStatus";
 import { localDate, plus, shift } from "@/lib/dates";
 import { useState } from "react";
 import {
@@ -13,14 +14,11 @@ import {
 } from "lucide-react";
 import { go, setPlanningDay } from "@/state/navigation";
 import { useApp } from "@/state/store";
-import {
-  DataPage,
-  usePageData,
-  IconAction,
-  zoneQuery,
-} from "@/shared/pages/DataPage";
+import { DataPage, IconAction } from "@/shared/pages/DataPage";
+import { usePageQuery } from "@/shared/pages/usePageQuery";
+import { zoneQuery } from "@/lib/zoneQuery";
 import { useLocale, t, dueDate, weekdays } from "@/locales/strings";
-import { Choice } from "@/ui/choices";
+import { Choice } from "@/ui/choice";
 import { Picker } from "@/ui/property";
 import { DateMenu } from "@/ui/calendar";
 import { capture } from "@/state/launcher";
@@ -75,9 +73,11 @@ export default function CalendarPage() {
       ? 7
       : 1;
   const dates = Array.from({ length: days }, (_, i) => plus(start, i));
-  const { value, status } = usePageData<Event[]>(
+  const page = usePageQuery<Event[]>(
     "calendar?start=" + start + "&end=" + plus(start, days) + "&" + zoneQuery(),
+    true,
   );
+  const { value } = page;
   const list = (d: string) =>
     (value || []).filter(
       (e) => e.day === d && (!scope || e.projectId === +scope),
@@ -231,7 +231,7 @@ export default function CalendarPage() {
           }}
         />
       </div>
-      {status}
+      <PageStatus {...page} />
       {value && (
         <>
           {month && (

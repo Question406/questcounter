@@ -1,10 +1,11 @@
 import { useProject } from "@/state/project";
-import { useDraft } from "@/shared/editing/drafts";
+import { useDraft } from "@/shared/editing/useDraft";
+import { DraftBanner } from "@/shared/editing/DraftBanner";
 import { useState } from "react";
 import { Bell, Send, Settings2 } from "lucide-react";
 import { Picker, Property } from "@/ui/property";
 import { Input } from "@/ui/input";
-import { Toggle } from "@/ui/choices";
+import { Toggle } from "@/ui/toggle";
 import { Actions, Modal } from "@/shared/editing/fields";
 import { type Rule, type Spec } from "@/domain/reminders";
 import { type Task } from "@/domain/tasks";
@@ -12,7 +13,8 @@ import { allTasks } from "@/domain/board";
 
 import { call } from "@/state/mutations";
 import { t, weekdays, errorText } from "@/locales/strings";
-import { Merge, same } from "@/shared/editing/editor";
+import { Merge } from "@/shared/editing/Merge";
+import { same } from "@/shared/editing/changes";
 import { useCreate } from "@/state/useCreate";
 import { initialSchedule, wallTime } from "./timeZones";
 import { Schedule } from "./Schedule";
@@ -167,7 +169,7 @@ export function RuleForm({
           void save();
         }}
       >
-        {cloud.banner}
+        <DraftBanner {...cloud} />
         <Input
           aria-label={t("title")}
           className="editorTitle"

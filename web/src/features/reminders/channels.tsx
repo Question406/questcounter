@@ -1,6 +1,6 @@
 import { useProject } from "@/state/project";
 import { Inbox, Webhook } from "lucide-react";
-import { Toggle } from "@/ui/choices";
+import { Toggle } from "@/ui/toggle";
 import { useState } from "react";
 import { Button } from "@/ui/button";
 import { Input } from "@/ui/input";
@@ -10,7 +10,7 @@ import { call } from "@/state/mutations";
 import { type Targets, type Channel } from "@/domain/reminders";
 import { type Board } from "@/domain/board";
 import { t, errorText } from "@/locales/strings";
-import { same } from "@/shared/editing/editor";
+import { same } from "@/shared/editing/changes";
 import { toast } from "sonner";
 
 export function defaults(board: Board, channels: Channel[]): Targets {

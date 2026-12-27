@@ -3,7 +3,7 @@ import { BellRing, Download } from "lucide-react";
 import { toast } from "sonner";
 import { useInstall, enabled, supported, setAlerts } from "./desktop";
 import { t } from "@/locales/strings";
-import { Toggle } from "@/ui/choices";
+import { Toggle } from "@/ui/toggle";
 import "./desktop.css";
 export function DesktopSettings() {
   const { request, standalone } = useInstall();

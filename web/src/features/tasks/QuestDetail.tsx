@@ -1,6 +1,7 @@
 import { useClaim } from "./claims";
 import { TaskActions } from "./TaskActions";
-import { canClose, Links, Reference } from "@/shared/editing/editor";
+import { canClose } from "@/shared/editing/changes";
+import { Links, Reference } from "@/shared/markdown/Links";
 import { lazy, Suspense, useRef, useState } from "react";
 import {
   Check,

@@ -12,7 +12,7 @@ import {
   Pencil,
   FlaskConical,
 } from "lucide-react";
-import { Links } from "@/shared/editing/editor";
+import { Links } from "@/shared/markdown/Links";
 import { Markdown } from "@/shared/markdown/markdown";
 import { useLayoutEffect, useState } from "react";
 import { Button } from "@/ui/button";

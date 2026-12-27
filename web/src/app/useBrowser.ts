@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { watchDesktop } from "@/features/inbox/desktop";
 import { syncLanguage } from "@/locales/strings";
-import { protectEdits } from "@/shared/editing/editor";
+import { protectEdits } from "@/shared/editing/changes";
 import { watchConnection } from "@/state/connection";
 import { navigate } from "@/state/navigation";
 import { syncLayout } from "@/state/store";

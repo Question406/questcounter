@@ -1,8 +1,10 @@
 import { useApp } from "@/state/store";
 import { useProject } from "@/state/project";
-import { useDraft } from "@/shared/editing/drafts";
+import { useDraft } from "@/shared/editing/useDraft";
+import { DraftBanner } from "@/shared/editing/DraftBanner";
 import { useEffect, useState } from "react";
-import { Choice, Toggle } from "@/ui/choices";
+import { Choice } from "@/ui/choice";
+import { Toggle } from "@/ui/toggle";
 import { DateField } from "@/ui/calendar";
 import {
   Plus,
@@ -24,7 +26,9 @@ import { useDefaultAssignee } from "@/state/store";
 import { call } from "@/state/mutations";
 import { localDate } from "@/lib/dates";
 import { t, stamp, dueDate } from "@/locales/strings";
-import { Merge, Reference, same } from "@/shared/editing/editor";
+import { Merge } from "@/shared/editing/Merge";
+import { Reference } from "@/shared/markdown/Links";
+import { same } from "@/shared/editing/changes";
 import { useCreate } from "@/state/useCreate";
 
 export function Notes({ board }: { board: Board }) {
@@ -247,7 +251,7 @@ function NoteForm({
           void save().catch(ignore);
         }}
       >
-        {cloud.banner}
+        <DraftBanner {...cloud} />
         <Choice
           name="category"
           value={v.kind}

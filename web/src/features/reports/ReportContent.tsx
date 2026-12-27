@@ -11,7 +11,8 @@ import {
 import { DropdownMenuItem } from "@/ui/dropdown-menu";
 import { dueDate, stamp, t } from "@/locales/strings";
 import { openEvent, type EventItem } from "./events";
-import { Options, copyText } from "@/shared/pages/DataPage";
+import { Options } from "@/shared/pages/DataPage";
+import { copyText } from "@/shared/pages/copyText";
 
 const sections = [
   ["completed", "reportCompleted", CheckCircle2],

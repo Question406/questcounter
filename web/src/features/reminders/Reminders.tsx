@@ -12,7 +12,8 @@ import {
 } from "lucide-react";
 import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
-import { Choice, Toggle } from "@/ui/choices";
+import { Choice } from "@/ui/choice";
+import { Toggle } from "@/ui/toggle";
 import { ignore } from "@/shared/editing/fields";
 import { type Rule, type Spec } from "@/domain/reminders";
 import { allTasks } from "@/domain/board";

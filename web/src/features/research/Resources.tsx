@@ -1,5 +1,7 @@
+import { PageStatus } from "@/shared/pages/PageStatus";
 import { useApp } from "@/state/store";
-import { useDraft } from "@/shared/editing/drafts";
+import { useDraft } from "@/shared/editing/useDraft";
+import { DraftBanner } from "@/shared/editing/DraftBanner";
 import { useState, useEffect } from "react";
 import {
   Library,
@@ -20,9 +22,10 @@ import { type Board } from "@/domain/board";
 import { call } from "@/state/mutations";
 import { t } from "@/locales/strings";
 import { useCreate } from "@/state/useCreate";
-import { same } from "@/shared/editing/editor";
+import { same } from "@/shared/editing/changes";
 import { Button } from "@/ui/button";
-import { Choice, Toggle } from "@/ui/choices";
+import { Choice } from "@/ui/choice";
+import { Toggle } from "@/ui/toggle";
 import { Input } from "@/ui/input";
 import { DropdownMenuItem } from "@/ui/dropdown-menu";
 import { Modal, Field, Actions, ignore } from "@/shared/editing/fields";
@@ -30,10 +33,10 @@ import {
   DataPage,
   IconAction,
   Options,
-  usePageData,
   ListSearch,
-  copyText,
 } from "@/shared/pages/DataPage";
+import { usePageQuery } from "@/shared/pages/usePageQuery";
+import { copyText } from "@/shared/pages/copyText";
 
 const kinds = {
   github: Code2,
@@ -132,7 +135,7 @@ function ResourceEditor({
           save();
         }}
       >
-        {cloud.banner}
+        <DraftBanner {...cloud} />
         <Field label="resLabel">
           <Input
             autoFocus
@@ -184,9 +187,8 @@ function ResourceEditor({
 }
 
 export default function Resources({ board }: { board: Board }) {
-  const { value: items, status } = usePageData<Resource[]>(
-    "projects/" + board.id + "/resources",
-  );
+  const page = usePageQuery<Resource[]>("projects/" + board.id + "/resources");
+  const { value: items } = page;
   const focus = useApp((s) => s.entryId);
   const [editor, edit] = useState<{ base?: Resource }>();
   const [query, find] = useState("");
@@ -306,7 +308,7 @@ export default function Resources({ board }: { board: Board }) {
         </>
       }
     >
-      {status}
+      <PageStatus {...page} />
       {list?.map(row)}
       {list?.length === 0 && (
         <p className="labBlank">{t(query ? "labNoHits" : "resEmpty")}</p>

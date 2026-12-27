@@ -1,10 +1,13 @@
 import { useProject } from "@/state/project";
-import { useDraft } from "@/shared/editing/drafts";
+import { useDraft } from "@/shared/editing/useDraft";
+import { DraftBanner } from "@/shared/editing/DraftBanner";
 import { DueChanges } from "./TaskActions";
 import { TaskPicker } from "./TaskPicker";
-import { Choice, PersonInput } from "@/ui/choices";
+import { Choice } from "@/ui/choice";
+import { PersonInput } from "@/ui/person-input";
 import { DateField } from "@/ui/calendar";
-import { Merge, same } from "@/shared/editing/editor";
+import { Merge } from "@/shared/editing/Merge";
+import { same } from "@/shared/editing/changes";
 import { useCreate } from "@/state/useCreate";
 import { useState } from "react";
 import { Tag, Plus, ListPlus } from "lucide-react";
@@ -126,7 +129,7 @@ export function TaskForm({
         rows={2}
         {...field("description")}
       />
-      {cloud.banner}
+      <DraftBanner {...cloud} />
       <div className="properties">
         {!detailsOnly && (
           <>

@@ -1,5 +1,6 @@
 import { localDate, plus } from "@/lib/dates";
-import { useDraft } from "@/shared/editing/drafts";
+import { useDraft } from "@/shared/editing/useDraft";
+import { DraftBanner } from "@/shared/editing/DraftBanner";
 import { useState } from "react";
 import { Bell, Folder, Plus, X, CornerDownLeft } from "lucide-react";
 import { toast } from "sonner";
@@ -7,7 +8,8 @@ import { useApp } from "@/state/store";
 import { go } from "@/state/navigation";
 import { Modal, Actions, ignore } from "@/shared/editing/fields";
 import { Button } from "@/ui/button";
-import { Choice, Toggle } from "@/ui/choices";
+import { Choice } from "@/ui/choice";
+import { Toggle } from "@/ui/toggle";
 import { TimeField } from "@/ui/time";
 import { DateField } from "@/ui/calendar";
 import { t } from "@/locales/strings";
@@ -157,7 +159,7 @@ export default function QuickAdd({
             void save().catch(ignore);
           }}
         >
-          {cloud.banner}
+          <DraftBanner {...cloud} />
           <div className="captureEntry">
             <input
               autoFocus

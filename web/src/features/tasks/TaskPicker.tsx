@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Search, CircleDashed, GitBranch } from "lucide-react";
 import { Picker, Property } from "@/ui/property";
-import { Choice } from "@/ui/choices";
+import { Choice } from "@/ui/choice";
 import { Input } from "@/ui/input";
 import { t } from "@/locales/strings";
 import { type Task } from "@/domain/tasks";

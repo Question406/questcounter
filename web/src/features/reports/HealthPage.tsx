@@ -1,3 +1,4 @@
+import { PageStatus } from "@/shared/pages/PageStatus";
 import { useState } from "react";
 import {
   Activity,
@@ -12,16 +13,13 @@ import {
   MessagesSquare,
   SlidersHorizontal,
 } from "lucide-react";
-import {
-  DataPage,
-  usePageData,
-  zoneQuery,
-  ListSearch,
-} from "@/shared/pages/DataPage";
+import { DataPage, ListSearch } from "@/shared/pages/DataPage";
+import { usePageQuery } from "@/shared/pages/usePageQuery";
+import { zoneQuery } from "@/lib/zoneQuery";
 import { t, dueDate, stamp } from "@/locales/strings";
 import { go } from "@/state/navigation";
 import { localDate } from "@/lib/dates";
-import { Choice } from "@/ui/choices";
+import { Choice } from "@/ui/choice";
 import { Button } from "@/ui/button";
 import "./health.css";
 
@@ -60,9 +58,8 @@ function issues(p: Health, today: string) {
 }
 
 export default function HealthPage() {
-  const { value, status } = usePageData<Health[]>(
-    "project-health?" + zoneQuery(),
-  );
+  const page = usePageQuery<Health[]>("project-health?" + zoneQuery(), true);
+  const { value } = page;
   const [filter, choose] = useState("all");
   const [query, find] = useState("");
   const [expanded, expand] = useState(0);
@@ -111,7 +108,7 @@ export default function HealthPage() {
           </span>
         )}
       </div>
-      {status}
+      <PageStatus {...page} />
       {shown.map((p) => (
         <article key={p.projectId} className="healthEntry">
           <button

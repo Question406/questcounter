@@ -14,7 +14,7 @@ import { useApp, set } from "@/state/store";
 import { call } from "@/state/mutations";
 import { type SavedView, type Board } from "@/domain/board";
 import { t } from "@/locales/strings";
-import { Choice } from "@/ui/choices";
+import { Choice } from "@/ui/choice";
 import { Input } from "@/ui/input";
 import "./views.css";
 

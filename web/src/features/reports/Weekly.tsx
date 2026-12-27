@@ -1,5 +1,7 @@
+import { PageStatus } from "@/shared/pages/PageStatus";
 import { setReportScope } from "@/state/navigation";
-import { useDraft } from "@/shared/editing/drafts";
+import { useDraft } from "@/shared/editing/useDraft";
+import { DraftBanner } from "@/shared/editing/DraftBanner";
 import { useState } from "react";
 import {
   CalendarRange,
@@ -11,13 +13,15 @@ import {
 import { toast } from "sonner";
 import { call } from "@/state/mutations";
 import { useApp } from "@/state/store";
-import { Choice } from "@/ui/choices";
+import { Choice } from "@/ui/choice";
 import { Button } from "@/ui/button";
 import { MarkdownInput, Markdown } from "@/shared/markdown/markdown";
 import { Modal, Actions, ignore } from "@/shared/editing/fields";
 import { dueDate, t } from "@/locales/strings";
-import { Merge } from "@/shared/editing/editor";
-import { DataPage, usePageData, zoneQuery } from "@/shared/pages/DataPage";
+import { Merge } from "@/shared/editing/Merge";
+import { DataPage } from "@/shared/pages/DataPage";
+import { usePageQuery } from "@/shared/pages/usePageQuery";
+import { zoneQuery } from "@/lib/zoneQuery";
 import {
   type Report,
   type Draft,
@@ -81,7 +85,7 @@ function ReportEditor({
           save();
         }}
       >
-        {cloud.banner}
+        <DraftBanner {...cloud} />
         <MarkdownInput
           autoFocus
           required
@@ -154,7 +158,7 @@ function Review({
     editor && editor.endDay !== report.end
       ? report.drafts.find((x) => x.endDay === editor.endDay)
       : undefined;
-  const prior = usePageData<Draft>(
+  const prior = usePageQuery<Draft>(
     previous
       ? "weekly?draft=" + previous.id + (scope ? "&project=" + scope : "")
       : "",
@@ -282,12 +286,13 @@ function PriorDraft({
   id: number;
   back: () => void;
 }) {
-  const { status, value } = usePageData<Draft>(
+  const page = usePageQuery<Draft>(
     "weekly?draft=" + id + (scope ? "&project=" + scope : ""),
   );
+  const { value } = page;
   return (
     <>
-      {status}
+      <PageStatus {...page} />
       {value && (
         <>
           <div className="weekHeading">
@@ -310,12 +315,14 @@ export default function Weekly() {
     s.data!.projects.find((x) => x.id === selected && x.status === "ACTIVE"),
   );
   const scope = project?.id ?? 0;
-  const { value, status } = usePageData<Report>(
+  const historyPage = usePageQuery<Report>(
     "weekly?" + zoneQuery() + (scope ? "&project=" + scope : ""),
+    true,
   );
+  const { value } = historyPage;
   return (
     <>
-      {status}
+      <PageStatus {...historyPage} />
       {value && (
         <Review
           key={scope}

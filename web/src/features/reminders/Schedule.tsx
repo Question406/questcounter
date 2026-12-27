@@ -23,7 +23,7 @@ import { DateField } from "@/ui/calendar";
 import { plus } from "@/lib/dates";
 import { TimeField } from "@/ui/time";
 import { Picker, Property } from "@/ui/property";
-import { Toggle } from "@/ui/choices";
+import { Toggle } from "@/ui/toggle";
 import { ZonePicker } from "./ZonePicker";
 import { wallTime } from "./timeZones";
 import { Preview, usePreview } from "./Preview";

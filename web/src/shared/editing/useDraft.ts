@@ -1,9 +1,8 @@
 import { read as readDraft, post } from "@/api/http";
 import { useEffect, useRef, useState } from "react";
-import { CloudCheck, CloudOff, Trash2, Cloud } from "lucide-react";
 import { toast } from "sonner";
-import { stamp, t } from "@/locales/strings";
-import "./drafts.css";
+import { t } from "@/locales/strings";
+
 type Entry = { version: number; content: string; updatedAt?: string };
 const empty: Entry = { version: 0, content: "" };
 async function sync(key: string, version: number, content: string) {
@@ -116,6 +115,7 @@ export function useDraft<T extends object>(
         if (entry.content && (sent || entry.version === own) && !locked) {
           return sync(key, entry.version, "");
         }
+        return undefined;
       })
       .catch((e) => {
         if (e.message !== "conflict") toast.error(t("draftError"));
@@ -144,76 +144,24 @@ export function useDraft<T extends object>(
     }
   }
   const synced = !!body && !failure && !locked && !!remote && !busy && !waiting;
-  const banner = failure ? (
-    <div className="cloudLine">
-      <CloudOff />
-      {t("draftError")}
-      <button
-        type="button"
-        onClick={() => {
-          fail(false);
-          retry((n) => n + 1);
-        }}
-      >
-        {t("retryNow")}
-      </button>
-    </div>
-  ) : locked && (remote.content || body) ? (
-    <div className="cloudLine" role="status">
-      <Cloud />
-      <span>
-        {t(
-          !remote.content
-            ? "draftGone"
-            : body
-              ? "draftRemote"
-              : "draftAvailable",
-        )}{" "}
-        {remote.updatedAt && stamp(remote.updatedAt)}
-      </span>
-      {remote.content && (
-        <button type="button" onClick={resume}>
-          {t("draftResume")}
-        </button>
-      )}
-      {body ? (
-        <button
-          type="button"
-          onClick={() => {
-            if (confirm(t("draftReplace"))) put(body, remote.version);
-          }}
-        >
-          {t("draftMine")}
-        </button>
-      ) : (
-        <button
-          type="button"
-          aria-label={t("draftRemove")}
-          onClick={() => {
-            if (confirm(t("draftDeleting"))) put("", remote.version);
-          }}
-        >
-          <Trash2 />
-        </button>
-      )}
-    </div>
-  ) : synced ? (
-    <div className="cloudLine synced" role="status">
-      <CloudCheck />
-      <span>{t(stale ? "draftNewer" : "draftCloud")}</span>
-      <button
-        type="button"
-        aria-label={t("draftRemove")}
-        onClick={() => {
-          if (confirm(t("draftDeleting"))) {
-            apply(initial);
-            put("", remote.version);
-          }
-        }}
-      >
-        <Trash2 />
-      </button>
-    </div>
-  ) : null;
-  return { banner, done, synced };
+  return {
+    done,
+    synced,
+    remote,
+    stale,
+    locked,
+    body,
+    failure,
+    put,
+    resume,
+    retry() {
+      fail(false);
+      retry((n) => n + 1);
+    },
+    reset() {
+      apply(initial);
+    },
+  };
 }
+
+export type DraftControls = ReturnType<typeof useDraft>;

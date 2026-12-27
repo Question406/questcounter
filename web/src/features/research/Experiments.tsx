@@ -1,3 +1,4 @@
+import { PageStatus } from "@/shared/pages/PageStatus";
 import { useApp } from "@/state/store";
 import { useState, useEffect } from "react";
 import {
@@ -19,16 +20,12 @@ import { call } from "@/state/mutations";
 import { go } from "@/state/navigation";
 import { ignore } from "@/shared/editing/fields";
 import { Button } from "@/ui/button";
-import { Choice } from "@/ui/choices";
+import { Choice } from "@/ui/choice";
 import { Markdown } from "@/shared/markdown/markdown";
 import { DropdownMenuItem } from "@/ui/dropdown-menu";
 import { t, dueDate, stamp } from "@/locales/strings";
-import {
-  ListSearch,
-  Options,
-  DataPage,
-  usePageData,
-} from "@/shared/pages/DataPage";
+import { ListSearch, Options, DataPage } from "@/shared/pages/DataPage";
+import { usePageQuery } from "@/shared/pages/usePageQuery";
 import { labels, keys, type Experiment } from "./experiment";
 import { ExperimentEditor } from "./ExperimentEditor";
 import "./experiments.css";
@@ -69,12 +66,13 @@ function Observation({ item: r }: { item: Experiment }) {
 }
 
 function Revisions({ pid, id }: { pid: number; id: number }) {
-  const { value, status } = usePageData<Experiment[]>(
+  const page = usePageQuery<Experiment[]>(
     "projects/" + pid + "/experiments/" + id,
   );
+  const { value } = page;
   return (
     <div>
-      {status}
+      <PageStatus {...page} />
       {value?.slice(1).map((r) => (
         <details className="expSection" key={r.version}>
           <summary>
@@ -93,9 +91,10 @@ function Revisions({ pid, id }: { pid: number; id: number }) {
 }
 
 export default function Experiments({ board }: { board: Board }) {
-  const { value, status } = usePageData<Experiment[]>(
+  const historyPage = usePageQuery<Experiment[]>(
     "projects/" + board.id + "/experiments",
   );
+  const { value } = historyPage;
   const [editor, edit] = useState<{
     initial?: Experiment;
     copy?: Experiment;
@@ -186,7 +185,7 @@ export default function Experiments({ board }: { board: Board }) {
           </span>
         )}
       </div>
-      {status}
+      <PageStatus {...historyPage} />
       {list?.map((r) => (
         <div key={r.id} id={"exp-" + r.id} className="expRow">
           <div className="labRow">

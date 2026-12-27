@@ -18,7 +18,8 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { Popover } from "radix-ui";
-import { Choice, Toggle } from "@/ui/choices";
+import { Choice } from "@/ui/choice";
+import { Toggle } from "@/ui/toggle";
 import { Input } from "@/ui/input";
 import { Button } from "@/ui/button";
 import { Badge } from "@/ui/badge";

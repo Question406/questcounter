@@ -9,7 +9,8 @@ import { type Task } from "@/domain/tasks";
 import { call } from "@/state/mutations";
 import { t, categories, categoryLabel } from "@/locales/strings";
 import { Actions, Modal, ignore } from "@/shared/editing/fields";
-import { Choice, Toggle } from "@/ui/choices";
+import { Choice } from "@/ui/choice";
+import { Toggle } from "@/ui/toggle";
 import { DateField } from "@/ui/calendar";
 import { TimeField } from "@/ui/time";
 
