@@ -10,6 +10,7 @@ import (
 	"os"
 
 	"github.com/Question406/questcounter/internal/command"
+	"github.com/Question406/questcounter/internal/httpapi"
 	"github.com/Question406/questcounter/internal/schema"
 	"github.com/Question406/questcounter/licenses"
 )
@@ -39,6 +40,9 @@ func Run(a []string, site fs.FS) error {
 	}
 	if cmd == "version" || cmd == "--version" {
 		return version()
+	}
+	if cmd == "openapi" {
+		return printJSON(httpapi.OpenAPI())
 	}
 	if cmd == "completion" {
 		if len(a) != 2 {

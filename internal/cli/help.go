@@ -15,6 +15,7 @@ import (
 type usage struct{ args, summary string }
 
 var commands = map[string]usage{
+	"openapi":    {"", "Write the current OpenAPI document as JSON."},
 	"help":       {"[command]", "Show available commands or help for one command."},
 	"version":    {"", "Show local build metadata without contacting a server."},
 	"doctor":     {"", "Check the configured board and database readiness without writing."},

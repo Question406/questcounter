@@ -34,6 +34,7 @@ func NewHandler(board *tracker.Service, token string, events *Events, site fs.FS
 	s := handler{board: board, events: events}
 	mux := http.NewServeMux()
 	mux.Handle("GET /api/events", events)
+	mux.HandleFunc("GET /api/openapi.json", func(w http.ResponseWriter, r *http.Request) { Respond(w, http.StatusOK, OpenAPI()) })
 	mux.HandleFunc("POST /api/attachments", s.upload)
 	mux.HandleFunc("GET /api/attachments/{id}", s.download)
 	mux.HandleFunc("POST /api/session", func(w http.ResponseWriter, r *http.Request) { Respond(w, http.StatusOK, map[string]bool{"ok": true}) })
