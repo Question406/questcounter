@@ -1,37 +1,32 @@
+import { createSnapshotLoader } from "./snapshotLoader";
 import { ApiError, read } from "@/api/http";
 import type { Snapshot } from "@/api/snapshot";
 import { get, set } from "./store";
 
 let stream: EventSource | undefined;
-let pending: AbortController | undefined;
-export async function refresh() {
-  pending?.abort();
-  const request = new AbortController();
-  pending = request;
-  const { projectId, taskId } = get();
-  try {
-    const data = await read<Snapshot>(
-      "snapshot?" +
-        new URLSearchParams({
-          project: projectId ? String(projectId) : "",
-          task: taskId ? String(taskId) : "",
-        }),
-      request.signal,
-    );
-    if (!request.signal.aborted) set({ data, auth: false, error: "" });
-  } catch (err) {
-    if (request.signal.aborted) return;
+const loader = createSnapshotLoader(
+  read<Snapshot>,
+  (data) => set({ data, auth: false, error: "" }),
+  (err) => {
     if (err instanceof ApiError) {
       if (err.status === 401) {
         disconnect();
         set({ auth: true, online: false });
       } else set({ error: err.message });
     } else set({ online: false, error: get().data ? "" : "server" });
-  }
+  },
+);
+
+export function refresh() {
+  const { projectId, taskId } = get();
+  const params = new URLSearchParams({
+    project: projectId ? String(projectId) : "",
+    task: taskId ? String(taskId) : "",
+  });
+  return loader.refresh("snapshot?" + params);
 }
 function disconnect() {
-  pending?.abort();
-  pending = undefined;
+  loader.cancel();
   stream?.close();
   stream = undefined;
 }
