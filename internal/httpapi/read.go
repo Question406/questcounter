@@ -26,6 +26,14 @@ func optionalNumber(raw string) int64 {
 
 func (s handler) read(w http.ResponseWriter, r *http.Request) {
 	path := strings.TrimSuffix(r.URL.Path, "/")
+	if path == "/api/health" || path == "/api/health/ready" {
+		if path == "/api/health/ready" && s.board.Ready(r.Context()) != nil {
+			Respond(w, http.StatusServiceUnavailable, map[string]string{"error": "not_ready"})
+			return
+		}
+		Respond(w, http.StatusOK, s.board.Health())
+		return
+	}
 	opts := r.URL.Query()
 	result, err := s.board.Read(r.Context(), func(view tracker.View) any { return lookup(view, path, opts) })
 	if err != nil {
@@ -38,8 +46,6 @@ func (s handler) read(w http.ResponseWriter, r *http.Request) {
 func lookup(view tracker.View, path string, opts url.Values) any {
 	zone := opts.Get("timezone")
 	switch path {
-	case "/api/health", "/api/health/ready":
-		return view.Health()
 	case "/api/draft":
 		return view.Draft(opts.Get("key"))
 	case "/api/channels":

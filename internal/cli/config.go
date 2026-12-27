@@ -51,6 +51,8 @@ func localAddress(data string) (string, error) {
 // Each invocation owns its flags, data directory and credentials.
 type config struct {
 	site                                                   fs.FS
+	adminAddr, adminToken                                  string
+	profiles                                               bool
 	dir, addr                                              string
 	url, token                                             string
 	local, paused                                          bool

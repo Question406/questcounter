@@ -1,0 +1,16 @@
+package httpapi
+
+import (
+	"github.com/Question406/questcounter/internal/testkit"
+	"github.com/Question406/questcounter/internal/tracker"
+	"testing"
+)
+
+func TestLiveWhenDatabaseUnavailable(t *testing.T) {
+	db := testkit.Fresh(t)
+	h := NewHandler(tracker.New(db, tracker.Policy{}), "test", new(Events), nil)
+	requestAPI(t, h, "GET", "health/ready", "", 200)
+	db.Close()
+	requestAPI(t, h, "GET", "health", "", 200)
+	requestAPI(t, h, "GET", "health/ready", "", 503)
+}

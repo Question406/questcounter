@@ -21,8 +21,16 @@ func (s *Service) Read(ctx context.Context, fn func(View) any) (any, error) {
 }
 
 // Health describes the running build and whether delivery is paused.
-func (v View) Health() storage.Row {
-	return storage.Row{"name": Product, "version": Release, "paused": v.q.policy.Paused}
+func (s *Service) Health() storage.Row {
+	return storage.Row{"name": Product, "version": Release, "paused": s.policy.Paused}
+}
+
+// Ready checks a board table on the same connection used by commands.
+func (s *Service) Ready(ctx context.Context) error {
+	ctx, cancel := context.WithTimeout(ctx, time.Second)
+	defer cancel()
+	var ok int
+	return s.db.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM project)").Scan(&ok)
 }
 
 // Draft reads an editor draft and its synchronization version.

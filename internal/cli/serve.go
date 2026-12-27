@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/Question406/questcounter/internal/httpapi"
+	"github.com/Question406/questcounter/internal/observe"
 	"github.com/Question406/questcounter/internal/tracker"
 )
 
@@ -62,9 +63,15 @@ func (cfg config) serve(db *sql.DB, assignee, sharedOwner string) error {
 			conn.Close()
 		}
 	}()
+	monitor := new(observe.Monitor)
+	stopAdmin, err := cfg.startAdmin(monitor, db)
+	if err != nil {
+		return err
+	}
+	defer stopAdmin()
 	events := new(httpapi.Events)
 	s := tracker.New(db, tracker.Policy{LocalHooks: cfg.local, Paused: cfg.paused, DefaultAssignee: assignee, SharedDetailsOwner: sharedOwner})
-	srv := http.Server{Handler: httpapi.NewHandler(s, cfg.token, events, cfg.site), ReadHeaderTimeout: 5 * time.Second, BaseContext: func(net.Listener) context.Context { return ctx }}
+	srv := http.Server{Handler: monitor.Wrap(httpapi.NewHandler(s, cfg.token, events, cfg.site)), ReadHeaderTimeout: 5 * time.Second, BaseContext: func(net.Listener) context.Context { return ctx }}
 	pidFile := filepath.Join(cfg.dir, "server.pid")
 	if err = os.WriteFile(pidFile, []byte(strconv.Itoa(os.Getpid())), 0600); err != nil {
 		return err

@@ -3,9 +3,10 @@ package httpapi
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"io/fs"
-	"log"
+	"log/slog"
 	"net/http"
 
 	"github.com/Question406/questcounter/internal/command"
@@ -24,7 +25,7 @@ func failure(w http.ResponseWriter, err error) {
 		Respond(w, f.Status, map[string]string{"error": f.Code})
 		return
 	}
-	log.Print(err)
+	slog.Error("board request failed", "request_id", w.Header().Get("X-Request-ID"), "error_type", fmt.Sprintf("%T", err))
 	Respond(w, 500, map[string]string{"error": "server"})
 }
 
