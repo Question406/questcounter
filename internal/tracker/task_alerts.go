@@ -42,18 +42,3 @@ func (q query) followups(taskID int64) []storage.Row {
  WHERE a.closed=0 AND a.person<>'' AND p.status='ACTIVE' AND t.cancelled=0 AND t.status<>'DONE'
  AND (?=0 OR a.task_id=?) ORDER BY a.follow_at,a.rule_id`, taskID, taskID)
 }
-
-// Use one transaction and one receipt for capture, scheduling and delivery.
-func (q query) quickAdd(pid int64, a command.Input) storage.Row {
-	title := validation.Text(a.Title, 200)
-	batch := q.execute("create_tasks", command.Input{ProjectID: pid, Tasks: []command.Task{{Title: title}}})
-	id := batch["ids"].([]int64)[0]
-	if a.PlanDate != "" {
-		q.plan(storage.Row{"id": id}, command.Input{PlanDate: a.PlanDate})
-	}
-	out := storage.Row{"id": id, "version": int64(1)}
-	if a.FirstAt != "" {
-		out["ruleId"] = q.taskAlert(pid, id, "", title, a)
-	}
-	return out
-}

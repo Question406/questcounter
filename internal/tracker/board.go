@@ -1,33 +1,12 @@
 package tracker
 
 import (
+	"slices"
+
+	"github.com/Question406/questcounter/internal/command"
 	"github.com/Question406/questcounter/internal/storage"
+	"github.com/Question406/questcounter/internal/validation"
 )
-
-func (q query) project(id int64) storage.Row { return q.One("SELECT * FROM project WHERE id=?", id) }
-func (q query) projects() []storage.Row {
-	list := q.Rows("SELECT id,name,status,description,version,updated_at FROM project ORDER BY id")
-	for _, p := range list {
-		counts := map[string]int64{}
-		var total int64
-		for _, c := range q.Rows("SELECT status,count(*) n FROM task WHERE project_id=? AND cancelled=0 GROUP BY status", p["id"]) {
-			counts[c.Str("status")] = c.Num("n")
-			total += c.Num("n")
-		}
-		p["counts"] = counts
-		p["total"] = total
-		p["hasBlocked"] = counts["BLOCKED"] > 0
-		notes := q.Rows("SELECT * FROM project_knowledge WHERE project_id=? AND status='ACTIVE' AND kind='CONVENTION' AND progress_date<>'' ORDER BY progress_date DESC,id DESC LIMIT 1", p["id"])
-		if len(notes) > 0 {
-			p["latest"] = notes[0]
-		}
-	}
-	return list
-}
-
-func (q query) deps(pid int64) []storage.Row {
-	return q.Rows("SELECT d.*,d.depends_on_task_id AS prerequisite_task_id,t.status AS prerequisite_status FROM task_dependency d JOIN task t ON t.id=d.depends_on_task_id WHERE t.project_id=? ORDER BY d.id", pid)
-}
 
 func (q query) board(pid int64) storage.Row {
 	p := q.project(pid)
@@ -56,33 +35,30 @@ func (q query) board(pid int64) storage.Row {
 	return p
 }
 
-func (q query) detail(pid, id int64) storage.Row {
-	t := q.One("SELECT * FROM task WHERE project_id=? AND id=?", pid, id)
-	delete(t, "claimHash")
-	t["checklist"] = q.Rows("SELECT id,title,checked FROM check_item WHERE task_id=? ORDER BY id", id)
-	t["prerequisites"] = q.Rows("SELECT t.id,t.title,t.status,t.category,t.assignee FROM task_dependency d JOIN task t ON t.id=d.depends_on_task_id WHERE task_id=?", id)
-	t["downstreamTasks"] = q.Rows("SELECT t.id,t.title,t.status,t.category,t.assignee FROM task_dependency d JOIN task t ON t.id=d.task_id WHERE d.depends_on_task_id=?", id)
-	t["currentBlocker"] = nil
-	t["completionEvidence"] = nil
-	t["history"] = q.Rows("SELECT * FROM task_log WHERE task_id=? ORDER BY id", id)
-	blocks := q.Rows("SELECT * FROM task_block_event WHERE task_id=? ORDER BY id", id)
-	for _, b := range blocks {
-		if b["id"] == t["currentBlockEventId"] {
-			b["blockingTasks"] = q.Rows("SELECT t.id,t.title,t.status FROM task_block_dependency d JOIN task t ON t.id=d.blocking_task_id WHERE block_event_id=?", b["id"])
-			t["currentBlocker"] = b
+func (q query) bump(pid int64) {
+	q.Run("UPDATE project SET board_version=board_version+1 WHERE id=?", pid)
+}
+
+// The anchor is a visible neighbor. Remove only the dragged row from the full
+// order, then splice next to the anchor. No filtered-out pair can be inverted.
+func (q query) place(pid, id int64, target string, a command.Input) {
+	validation.Require(a.BeforeID == nil || a.AfterID == nil, 422, "anchor")
+	list := q.Rows("SELECT id FROM task WHERE project_id=? AND status=? AND id<>? ORDER BY position,id", pid, target, id)
+	index := len(list)
+	if a.BeforeID != nil || a.AfterID != nil {
+		anchor := a.BeforeID
+		if anchor == nil {
+			anchor = a.AfterID
 		}
-		b["blocking"] = q.Rows("SELECT * FROM task_block_dependency WHERE block_event_id=?", b["id"])
-	}
-	t["blocks"] = blocks
-	evidence := q.Rows("SELECT * FROM task_completion_evidence WHERE task_id=? ORDER BY id", id)
-	for _, e := range evidence {
-		e["verificationResults"] = q.Rows("SELECT * FROM task_completion_verification WHERE evidence_id=? ORDER BY id", e["id"])
-		e["verifications"] = e["verificationResults"]
-		if e["stage"] == "completion" {
-			t["completionEvidence"] = e
+		index = slices.IndexFunc(list, func(r storage.Row) bool { return r.Num("id") == *anchor })
+		validation.Require(index >= 0, 409, "conflict")
+		if a.AfterID != nil {
+			index++
 		}
 	}
-	t["evidence"] = evidence
-	t["acceptance"] = q.Rows("SELECT * FROM acceptance_event WHERE task_id=? ORDER BY id", id)
-	return t
+	list = slices.Insert(list, index, storage.Row{"id": id})
+	for i, r := range list {
+		q.Run("UPDATE task SET position=? WHERE id=? AND position<>?", i, r["id"], i)
+	}
+	q.bump(pid)
 }

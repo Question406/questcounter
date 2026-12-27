@@ -151,6 +151,12 @@ func (q query) deliveryAction(pid int64, a command.Input) storage.Row {
 	return storage.Row{"ok": true}
 }
 
-func (q query) inbox(seen bool) []storage.Row {
-	return q.Rows("SELECT d.id,d.title,d.due,d.rule_id,r.project_id,coalesce(a.task_id,json_extract(r.spec,'$.taskId')) task_id FROM delivery d JOIN rule r ON d.rule_id=r.id LEFT JOIN task_alert a ON a.rule_id=r.id WHERE target='board' AND d.status='sent' AND seen=? AND snooze_until IS NULL ORDER BY d.id DESC", seen)
+func (q query) saveDefaults(p storage.Row, a command.Input, local bool) storage.Row {
+	pid := p.Num("id")
+	validation.Version(a.Version, p.Num("defaultsVersion"))
+	validation.Require(a.Rule != nil, 422, "rule")
+	targets := schedule.Spec{Board: a.Rule.Board, ChannelIDs: a.Rule.ChannelIDs}
+	q.validateChannels(&targets, schedule.Spec{}, local)
+	q.Run("UPDATE project SET defaults=?,defaults_version=defaults_version+1 WHERE id=?", storage.JSON(storage.Row{"board": targets.Board, "channelIds": targets.ChannelIDs}), pid)
+	return storage.Row{"ok": true}
 }

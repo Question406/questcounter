@@ -64,22 +64,6 @@ func (q query) progressFields(pid, id int64, a command.Input) {
 	q.Run("UPDATE project_knowledge SET progress_date=?,review_date=?,supersedes=? WHERE id=?", d, validation.Date(a.ReviewDate), a.Supersedes, id)
 }
 
-func (q query) projectState(a command.Input) storage.Row {
-	p := q.project(a.ProjectID)
-	validation.Version(a.Version, p.Num("version"))
-	validation.Require(a.Status == "ARCHIVED" || a.Status == "ACTIVE", 422, "transition")
-	validation.Require(p.Str("status") != a.Status, 422, "transition")
-	if a.Status == "ARCHIVED" {
-		for _, r := range q.Rows("SELECT a.task_id,a.rule_id FROM task_alert a JOIN rule r ON r.id=a.rule_id WHERE r.project_id=? AND a.closed=0 AND a.person<>''", a.ProjectID) {
-			q.stopAlerts(r.Num("taskId"), r.Num("ruleId"))
-		}
-		q.Run("UPDATE rule SET enabled=0,version=version+1 WHERE project_id=?", a.ProjectID)
-		q.Run("UPDATE delivery SET status='cancelled',last_result='cancelled',retry_at=NULL WHERE status IN ('sending','pending') AND rule_id IN (SELECT id FROM rule WHERE project_id=?)", a.ProjectID)
-	}
-	q.Run("UPDATE project SET status=?,version=version+1,updated_at=? WHERE id=?", a.Status, storage.Now(), a.ProjectID)
-	return q.project(a.ProjectID)
-}
-
 // Only send fields needed by the cross-project queue. Evidence stays on demand.
 func (q query) agenda() []storage.Row {
 	return q.Rows(`SELECT t.id,t.project_id,t.title,t.status,t.due,t.assignee,t.version,t.plan_date,t.day_pinned,t.day_order,` + checkCounts + `,b.review_date,

@@ -19,7 +19,7 @@ func (q query) batch(pid int64, a command.Input) storage.Row {
 		validation.Version(&v.Version, t.Num("version"))
 		validation.Require(t["status"] != "DONE", 409, "locked")
 		if a.Due != nil || a.Category != nil {
-			q.execute("update_task_details", command.Input{TaskID: v.ID, ExpectedVersion: &v.Version, Due: a.Due, Category: a.Category, ClaimToken: v.ClaimToken})
+			q.editDetails(pid, t, "update_task_details", command.Input{TaskID: v.ID, Due: a.Due, Category: a.Category, ClaimToken: v.ClaimToken})
 		} else {
 			q.Run("UPDATE task SET version=version+1,updated_at=? WHERE id=?", storage.Now(), v.ID)
 			q.audit(v.ID, t.Str("status"), t.Str("status"), "batch_tasks")
