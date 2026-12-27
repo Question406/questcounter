@@ -61,8 +61,11 @@ Each executable includes the CLI, server, web interface and SQLite.
 | macOS | [Intel Mac]({download}/board-darwin-amd64) | [Apple silicon Mac]({download}/board-darwin-arm64) |
 | Linux | [x86-64]({download}/board-linux-amd64) | [AArch64]({download}/board-linux-arm64) |
 
+[OpenAPI reference]({download}/openapi.json) · [SPDX inventory]({download}/questcounter.spdx.json) · [Homebrew formula]({download}/questcounter.rb)
+
 Compare the file's SHA-256 hash with [SHA256SUMS]({download}/SHA256SUMS).
 Use `shasum -a 256 <file>` on macOS or `sha256sum <file>` on Linux.
+To check provenance, run `gh attestation verify <file> --repo {repo}`.
 The macOS binaries have no Apple Developer ID signature or notarization.
 
 ## Installation and upgrades

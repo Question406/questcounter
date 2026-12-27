@@ -55,7 +55,7 @@ jobs:
       - name: Build the UI and test the tagged source
         run: |
           (cd web && npm version "${TAG#v}" --no-git-tag-version --allow-same-version --ignore-scripts)
-          python3 -B -m unittest discover -s scripts -p 'test_release_notes.py'
+          python3 -B -m unittest discover -s scripts -p 'test_*.py'
           make ui
           go mod download
           go mod verify
@@ -63,21 +63,48 @@ jobs:
           go test -race ./...
           npm --prefix web run test:unit
 
-      - name: Cross-compile, verify the release version and hash the executables
+      - name: Build the binaries, formula and API reference
         run: |
-          version_flag="-X=github.com/Question406/questcounter/internal/tracker.Release=${TAG#v}"
-          for target in darwin-amd64 darwin-arm64 linux-amd64 linux-arm64; do
-            file="release/board-$target"
-            GOOS="${target%-*}" GOARCH="${target#*-}" CGO_ENABLED=0 \
-              go build -buildvcs=false -trimpath -ldflags="-s -w $version_flag" -o "$file" ./cmd/board
-            go version -m "$file" | grep -F "GOOS=${target%-*}"
-            go version -m "$file" | grep -F "GOARCH=${target#*-}"
-            grep -aFq "${TAG#v}" "$file"
-          done
+          bash scripts/build_release.sh
           cp release/board-linux-amd64 board
-          GOFLAGS="-ldflags=$version_flag" npm --prefix web test -- tests/app/release.spec.ts
-          cd release
-          sha256sum board-* > SHA256SUMS
+          GOFLAGS="-ldflags=-X=github.com/Question406/questcounter/internal/tracker.Release=${TAG#v}" \
+            npm --prefix web test -- tests/app/release.spec.ts
+          make upgrade-check
+
+      - name: Fetch the previous stable executable and check its GitHub digest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" > "$RUNNER_TEMP/stable.json"
+          asset=$(jq -ce '.assets[] | select(.name=="board-linux-amd64")' "$RUNNER_TEMP/stable.json")
+          curl -fsSL --proto '=https' --retry 3 "$(jq -r .browser_download_url <<< "$asset")" -o "$RUNNER_TEMP/previous"
+          digest=$(jq -r .digest <<< "$asset")
+          echo "${digest#sha256:}  $RUNNER_TEMP/previous" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/previous"
+      - name: Rehearse upgrade, restore, scheduled backups and protected diagnostics
+        run: python3 scripts/rehearse_upgrade.py "$RUNNER_TEMP/previous"
+
+      - name: Collect the shipped Go binaries and production npm dependencies
+        run: |
+          mkdir -p inventory/web
+          cp release/board-* inventory/
+          cp web/package*.json inventory/web/
+          npm ci --prefix inventory/web --omit=dev --ignore-scripts --no-audit
+      - uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          path: inventory
+          syft-version: v1.58.0
+          format: spdx-json
+          output-file: release/questcounter.spdx.json
+          upload-artifact: false
+          upload-release-assets: false
+      - name: Verify the inventory and checksum every download
+        working-directory: release
+        run: |
+          jq -e '(.spdxVersion | startswith("SPDX-")) and
+            any(.packages[]; .name == "react") and
+            any(.packages[]; .name | endswith("sqlite"))' questcounter.spdx.json
+          sha256sum board-* openapi.json questcounter.rb questcounter.spdx.json > SHA256SUMS
           sha256sum --check SHA256SUMS
 
       - name: Check the Linux amd64 executable with an isolated board
@@ -97,9 +124,58 @@ jobs:
           if-no-files-found: error
           retention-days: 3
 
+  container:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: release
+          digest-mismatch: error
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build amd64 and arm64 images and verify volume persistence
+        run: bash scripts/test_container.sh
+
+  attest:
+    if: github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted
+    needs: [build, container]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: release
+          digest-mismatch: error
+      - name: Verify the signed subjects
+        working-directory: release
+        run: sha256sum -c SHA256SUMS
+      - name: Attest the provenance of the release files
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-checksums: release/SHA256SUMS
+          create-storage-record: false
+      - name: Bind the SPDX inventory to the four programs
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: release/board-*
+          sbom-path: release/questcounter.spdx.json
+          create-storage-record: false
+
   publish:
     if: github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted
-    needs: build
+    needs: [build, container, attest]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -110,16 +186,16 @@ jobs:
           name: release
           path: release
           digest-mismatch: error
-      - name: Verify the draft and publish all five assets together
+      - name: Verify the draft and publish the checked assets together
         working-directory: release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          binaries=(board-darwin-amd64 board-darwin-arm64 board-linux-amd64 board-linux-arm64)
-          sha256sum "${binaries[@]}" | diff - SHA256SUMS
-          files=("${binaries[@]}" SHA256SUMS)
+          assets=(board-darwin-amd64 board-darwin-arm64 board-linux-amd64 board-linux-arm64 openapi.json questcounter.rb questcounter.spdx.json)
+          sha256sum "${assets[@]}" | diff - SHA256SUMS
+          files=("${assets[@]}" SHA256SUMS)
           grep -Fxq "<!-- questcounter-build $GITHUB_SHA -->" RELEASE.md
           api="repos/$GH_REPO"
 
@@ -172,3 +248,76 @@ jobs:
             flags=(-F prerelease=true -f make_latest=false)
           fi
           gh api --method PATCH "$release" -F draft=false "${flags[@]}" --jq .html_url
+
+  image:
+    needs: publish
+    if: github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: release
+          digest-mismatch: error
+      - name: Match the public Linux downloads
+        working-directory: release
+        run: |
+          curl -fsSL --retry 3 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$TAG/SHA256SUMS" | cmp - SHA256SUMS
+          sha256sum --check SHA256SUMS
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Publish the versioned multi-platform image
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          tags=(-t "$image:$TAG")
+          if [[ "$TAG" != *-* && "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" == "$TAG" ]]; then
+            tags+=(-t "$image:latest")
+          fi
+          docker buildx build --platform linux/amd64,linux/arm64 --build-arg BINARY_FROM=prebuilt \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" "${tags[@]}" --push .
+
+  homebrew:
+    needs: publish
+    if: github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted && !contains(github.ref_name, '-') && vars.PUBLISH_HOMEBREW == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: release
+          digest-mismatch: error
+      - name: Publish the latest stable formula to the opted-in tap
+        env:
+          GH_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+        working-directory: release
+        run: |
+          : "${GH_TOKEN:?Set a token scoped to the tap repository}"
+          latest=$(curl -fsSL "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/latest" | jq -r .tag_name)
+          [[ "$latest" == "$TAG" ]] || exit 0
+          curl -fsSL --retry 3 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$TAG/questcounter.rb" | cmp - questcounter.rb
+          tap="repos/$GITHUB_REPOSITORY_OWNER/homebrew-tap"
+          file="Formula/questcounter.rb"
+          sha=$(gh api "$tap/git/trees/main?recursive=1" --jq '.tree[] | select(.path=="Formula/questcounter.rb") | .sha')
+          args=()
+          if [[ -n "$sha" ]]; then
+            [[ "$sha" != "$(git hash-object questcounter.rb)" ]] || exit 0
+            args+=(-f "sha=$sha")
+          fi
+          gh api --method PUT "$tap/contents/$file" "${args[@]}" -f branch=main \
+            -f "message=Update QuestCounter to $TAG" -f "content=$(base64 -w0 questcounter.rb)" --jq .commit.html_url
