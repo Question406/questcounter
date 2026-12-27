@@ -39,7 +39,7 @@ func (s *Service) Call(ctx context.Context, op string, a command.Input, session 
 		q := query{Tx: tx, policy: s.policy}
 		switch op {
 		case "check_claim":
-			return storage.Row{"valid": q.Number("SELECT count(*) FROM task WHERE id=? AND claim_hash=?", a.TaskID, hash(a.ClaimToken)) == 1}
+			return storage.Row{"valid": q.tasks().CheckClaim(a.TaskID, a.ClaimToken)}
 		case "preview_rule":
 			if a.Rule != nil {
 				return storage.Row{"runs": a.Rule.Preview(time.Now().Unix())}

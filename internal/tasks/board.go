@@ -1,6 +1,8 @@
-package tracker
+// Package tasks owns the task board, its workflow and personal planning.
+package tasks
 
 import (
+	"maps"
 	"slices"
 
 	"github.com/Question406/questcounter/internal/command"
@@ -8,8 +10,16 @@ import (
 	"github.com/Question406/questcounter/internal/validation"
 )
 
-func (q query) board(pid int64) storage.Row {
-	p := q.project(pid)
+// Board operates in the caller's transaction with host-provided assignment policy.
+type Board struct {
+	storage.Tx
+	DefaultAssignee, SharedDetailsOwner string
+}
+
+// Snapshot fills the board columns without modifying the supplied project.
+func (q Board) Snapshot(project storage.Row) storage.Row {
+	pid := project.Num("id")
+	p := maps.Clone(project)
 	delete(p, "normalizedName")
 	cols := map[string][]storage.Row{"TODO": {}, "IN_PROGRESS": {}, "BLOCKED": {}, "DONE": {}}
 	deps, waiting := map[int64][]int64{}, map[int64][]int64{}
@@ -35,13 +45,13 @@ func (q query) board(pid int64) storage.Row {
 	return p
 }
 
-func (q query) bump(pid int64) {
+func (q Board) bump(pid int64) {
 	q.Run("UPDATE project SET board_version=board_version+1 WHERE id=?", pid)
 }
 
 // The anchor is a visible neighbor. Remove only the dragged row from the full
 // order, then splice next to the anchor. No filtered-out pair can be inverted.
-func (q query) place(pid, id int64, target string, a command.Input) {
+func (q Board) place(pid, id int64, target string, a command.Input) {
 	validation.Require(a.BeforeID == nil || a.AfterID == nil, 422, "anchor")
 	list := q.Rows("SELECT id FROM task WHERE project_id=? AND status=? AND id<>? ORDER BY position,id", pid, target, id)
 	index := len(list)

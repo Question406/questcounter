@@ -28,7 +28,7 @@ func (v View) Channels() storage.Row            { return reminders.Channels(v.q.
 func (v View) Projects() []storage.Row          { return v.q.projects() }
 func (v View) Search(term string) []storage.Row { return v.q.search(term) }
 func (v View) Calendar(start, end, zone string) []storage.Row {
-	return v.q.calendar(start, end, reports.ViewerZone(zone))
+	return v.q.tasks().Calendar(start, end, reports.ViewerZone(zone))
 }
 
 func (v View) ProjectHealth(zone string) []storage.Row {
@@ -47,25 +47,18 @@ func (v View) Snapshot(pid, taskID int64) storage.Row {
 	out := storage.Row{"projects": q.projects(), "paused": q.policy.Paused, "defaultAssignee": q.policy.DefaultAssignee,
 		"inbox": reminders.Inbox(q.Tx, false), "seen": reminders.Inbox(q.Tx, true)}
 	if pid == 0 {
-		out["agenda"] = q.agenda()
+		out["agenda"] = q.tasks().Agenda()
 		out["followups"] = reminders.Followups(q.Tx, 0)
 		out["reviews"] = q.Rows("SELECT k.id,k.title,k.review_date,k.project_id FROM project_knowledge k JOIN project p ON p.id=k.project_id WHERE k.status='ACTIVE' AND p.status='ACTIVE' AND k.review_date<>''")
 	} else {
-		board := q.board(pid)
+		board := q.tasks().Snapshot(q.project(pid))
 		out["board"] = board
 		out["notes"] = q.Rows("SELECT * FROM project_knowledge WHERE project_id=? ORDER BY id DESC", pid)
 		out["reminders"] = reminders.List(q.Tx, pid)
 		out["notifications"] = reminders.Channels(q.Tx, q.policy.LocalHooks)
 		if taskID != 0 {
-			out["detail"] = q.taskDetail(board, taskID)
+			out["detail"] = q.tasks().Detail(board, taskID)
 		}
 	}
 	return out
-}
-
-func (q query) taskDetail(project storage.Row, id int64) storage.Row {
-	t := q.detail(project.Num("id"), id)
-	t["followups"] = reminders.Followups(q.Tx, id)
-	t["sharedDetails"] = project["status"] == "ACTIVE" && sharesTaskDetails(t, q.policy.SharedDetailsOwner)
-	return t
 }

@@ -30,7 +30,7 @@ func TestRevisionAndAgenda(t *testing.T) {
 	cmd(t, db, "create_tasks", command.Input{ProjectID: 1, Tasks: []command.Task{{Title: "A"}, {Title: "B", DependsOnIndexes: []int{1}}}})
 	_, err := transaction(db, func(q query) any {
 		want(t, q.projects()[0]["latest"].(storage.Row).Str("title"), "Correction")
-		want(t, q.agenda()[0].Num("dependents"), int64(1))
+		want(t, q.tasks().Agenda()[0].Num("dependents"), int64(1))
 		return nil
 	})
 	must(t, err)

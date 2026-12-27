@@ -1,4 +1,4 @@
-package tracker
+package tasks
 
 import (
 	"github.com/Question406/questcounter/internal/command"
@@ -14,14 +14,14 @@ func sharesTaskDetails(t storage.Row, owner string) bool {
 		(t["status"] == "IN_PROGRESS" || t["status"] == "BLOCKED")
 }
 
-func (q query) editDetails(pid int64, t storage.Row, op string, a command.Input) storage.Row {
+func (q Board) editDetails(pid int64, t storage.Row, op string, a command.Input) storage.Row {
 	oldDue := t.Str("due")
-	claimed := a.ClaimToken != "" && t.Str("claimHash") == hash(a.ClaimToken)
+	claimed := a.ClaimToken != "" && t.Str("claimHash") == claimHash(a.ClaimToken)
 	// The holder of a blocked task keeps the full editor.
-	limited := t["status"] == "BLOCKED" && q.policy.SharedDetailsOwner != "" && !claimed
+	limited := t["status"] == "BLOCKED" && q.SharedDetailsOwner != "" && !claimed
 	if t["status"] == "IN_PROGRESS" || limited {
 		validation.Require(op == "update_task_details" && a.Title == "" && a.Assignee == nil && a.Category == nil && a.PrerequisiteTaskIDs == nil, 409, "locked")
-		validation.Require(claimed || sharesTaskDetails(t, q.policy.SharedDetailsOwner), 403, "claim")
+		validation.Require(claimed || sharesTaskDetails(t, q.SharedDetailsOwner), 403, "claim")
 	} else {
 		validation.Require(t["status"] == "TODO" || t["status"] == "BLOCKED", 409, "locked")
 	}
@@ -58,7 +58,7 @@ func (q query) editDetails(pid int64, t storage.Row, op string, a command.Input)
 	return q.detail(pid, a.TaskID)
 }
 
-func (q query) detail(pid, id int64) storage.Row {
+func (q Board) detail(pid, id int64) storage.Row {
 	t := q.One("SELECT * FROM task WHERE project_id=? AND id=?", pid, id)
 	delete(t, "claimHash")
 	t["checklist"] = q.Rows("SELECT id,title,checked FROM check_item WHERE task_id=? ORDER BY id", id)
@@ -86,5 +86,12 @@ func (q query) detail(pid, id int64) storage.Row {
 	}
 	t["evidence"] = evidence
 	t["acceptance"] = q.Rows("SELECT * FROM acceptance_event WHERE task_id=? ORDER BY id", id)
+	return t
+}
+
+func (q Board) Detail(project storage.Row, id int64) storage.Row {
+	t := q.detail(project.Num("id"), id)
+	t["followups"] = reminders.Followups(q.Tx, id)
+	t["sharedDetails"] = project["status"] == "ACTIVE" && sharesTaskDetails(t, q.SharedDetailsOwner)
 	return t
 }

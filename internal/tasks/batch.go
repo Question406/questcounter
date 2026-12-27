@@ -1,4 +1,4 @@
-package tracker
+package tasks
 
 import (
 	"github.com/Question406/questcounter/internal/command"
@@ -9,7 +9,7 @@ import (
 
 // All cards must still match the selection made by the user. Each field
 // obeys the same claim and deadline rules as the single-card editor.
-func (q query) batch(pid int64, a command.Input) storage.Row {
+func (q Board) batch(pid int64, a command.Input) storage.Row {
 	validation.Require(len(a.Selection) > 0 && len(a.Selection) <= 200, 422, "batchLimit")
 	validation.Require(a.Plan != nil || a.Due != nil || a.Category != nil || a.FirstAt != "" || a.ReplaceAlerts, 422, "invalid_text")
 	seen := map[int64]bool{}

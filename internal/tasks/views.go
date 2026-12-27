@@ -1,4 +1,4 @@
-package tracker
+package tasks
 
 import (
 	"slices"
@@ -8,13 +8,13 @@ import (
 	"github.com/Question406/questcounter/internal/validation"
 )
 
-func (q query) views(pid int64) []storage.Row {
+func (q Board) views(pid int64) []storage.Row {
 	return q.Rows("SELECT id,name,filter,version FROM saved_view WHERE project_id=? ORDER BY name,id", pid)
 }
 
-func (q query) saveView(op string, a command.Input) storage.Row {
+func (q Board) SaveView(op string, a command.Input) storage.Row {
 	id, pid := a.ViewID, a.ProjectID
-	validation.Require(q.project(pid)["status"] == "ACTIVE", 403, "archived")
+	validation.Require(q.One("SELECT status FROM project WHERE id=?", pid)["status"] == "ACTIVE", 403, "archived")
 	if id != 0 || op == "delete_view" {
 		r := q.One("SELECT version FROM saved_view WHERE id=? AND project_id=?", id, pid)
 		validation.Version(a.ExpectedVersion, r.Num("version"))

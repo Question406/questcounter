@@ -1,4 +1,4 @@
-package tracker
+package tasks
 
 import (
 	"crypto/rand"
@@ -10,11 +10,11 @@ import (
 	"github.com/Question406/questcounter/internal/validation"
 )
 
-func (q query) audit(id int64, from, to, note string) {
+func (q Board) audit(id int64, from, to, note string) {
 	q.Run("INSERT INTO task_log(task_id,from_status,to_status,note,created_at) VALUES(?,?,?,?,?)", id, from, to, note, storage.Now())
 }
 
-func (q query) move(pid int64, t storage.Row, op string, a command.Input) storage.Row {
+func (q Board) move(pid int64, t storage.Row, op string, a command.Input) storage.Row {
 	id := a.TaskID
 	from, to := t.Str("status"), a.Status
 	owner := t.Str("assignee")
@@ -53,7 +53,7 @@ func (q query) move(pid int64, t storage.Row, op string, a command.Input) storag
 		from == "BLOCKED" && (to == "TODO" || to == "IN_PROGRESS") ||
 		from == "DONE" && to == "IN_PROGRESS", 422, "transition")
 	if (from == "IN_PROGRESS" || from == "BLOCKED") && op != "reset_task_claim" {
-		validation.Require(secret != "" && secret == hash(a.ClaimToken), 403, "claim")
+		validation.Require(secret != "" && secret == claimHash(a.ClaimToken), 403, "claim")
 	}
 	if to == "IN_PROGRESS" || to == "DONE" {
 		validation.Require(q.Number("SELECT COUNT(*) FROM task_dependency d JOIN task p ON p.id=d.depends_on_task_id WHERE d.task_id=? AND p.status!='DONE'", id) == 0, 422, "dependency")
@@ -63,12 +63,12 @@ func (q query) move(pid int64, t storage.Row, op string, a command.Input) storag
 	}
 	if to == "IN_PROGRESS" && (from == "TODO" || from == "DONE") {
 		// An implicit claim must not silently take a task assigned to someone else.
-		if a.Assignee == nil && (owner == "" || owner == q.policy.DefaultAssignee) {
-			a.Assignee = &q.policy.DefaultAssignee
+		if a.Assignee == nil && (owner == "" || owner == q.DefaultAssignee) {
+			a.Assignee = &q.DefaultAssignee
 		}
-		owner = validation.Text(ptr(a.Assignee), 60)
+		owner = validation.Text(value(a.Assignee), 60)
 		token := rand.Text()
-		secret = hash(token)
+		secret = claimHash(token)
 		result["claimToken"] = token
 		claimed = storage.Now()
 	}
@@ -77,8 +77,8 @@ func (q query) move(pid int64, t storage.Row, op string, a command.Input) storag
 		claimed = nil
 		if to == "TODO" {
 			owner = t.Str("plannedOwner")
-			if owner == "" && q.policy.DefaultAssignee != "" {
-				owner = q.policy.DefaultAssignee
+			if owner == "" && q.DefaultAssignee != "" {
+				owner = q.DefaultAssignee
 				q.Run("UPDATE task SET planned_owner=? WHERE id=?", owner, id)
 			}
 		}
@@ -110,7 +110,7 @@ func (q query) move(pid int64, t storage.Row, op string, a command.Input) storag
 	return result
 }
 
-func (q query) recordBlock(pid, id int64, owner string, a command.Input) int64 {
+func (q Board) recordBlock(pid, id int64, owner string, a command.Input) int64 {
 	validation.Require(strings.TrimSpace(a.Detail) != "", 422, "reason")
 	if a.ReasonType == "" {
 		a.ReasonType = "OTHER"
@@ -127,7 +127,7 @@ func (q query) recordBlock(pid, id int64, owner string, a command.Input) int64 {
 	return block
 }
 
-func (q query) recordEvidence(id int64, owner, op string, a command.Input) {
+func (q Board) recordEvidence(id int64, owner, op string, a command.Input) {
 	validation.Require(strings.TrimSpace(a.Summary) != "" && len(a.VerificationResults) > 0, 422, "evidence")
 	stage := "completion"
 	if op == "report_implementation" {

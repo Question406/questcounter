@@ -1,4 +1,4 @@
-package tracker
+package tasks
 
 import (
 	"crypto/rand"
@@ -10,15 +10,15 @@ import (
 	"github.com/Question406/questcounter/internal/validation"
 )
 
-func (q query) taskAction(pid int64, t storage.Row, op string, a command.Input) storage.Row {
+func (q Board) taskAction(pid int64, t storage.Row, op string, a command.Input) storage.Row {
 	validation.Version(a.Version, t.Num("version"))
 	id := a.TaskID
 	if op == "handoff_task" {
 		validation.Require(t["status"] == "IN_PROGRESS" || t["status"] == "BLOCKED", 422, "transition")
-		owner := validation.Text(ptr(a.Assignee), 60)
+		owner := validation.Text(value(a.Assignee), 60)
 		reason := validation.Text(a.Note, 4000)
 		token := rand.Text()
-		q.Run("UPDATE task SET claim_hash=?,assignee=?,claimed_at=?,updated_at=?,version=version+1 WHERE id=?", hash(token), owner, storage.Now(), storage.Now(), id)
+		q.Run("UPDATE task SET claim_hash=?,assignee=?,claimed_at=?,updated_at=?,version=version+1 WHERE id=?", claimHash(token), owner, storage.Now(), storage.Now(), id)
 		q.audit(id, t.Str("status"), t.Str("status"), t.Str("assignee")+" → "+owner+" · "+reason)
 		return storage.Row{"taskId": id, "status": t["status"], "claimToken": token}
 	}
@@ -45,13 +45,22 @@ func (q query) taskAction(pid int64, t storage.Row, op string, a command.Input) 
 	return storage.Row{"id": id}
 }
 
-func (q query) taskCommand(p storage.Row, op string, a command.Input) storage.Row {
+// Apply executes a task command after the caller has verified the project and version inputs.
+func (q Board) Apply(p storage.Row, op string, a command.Input) storage.Row {
 	pid := p.Num("id")
+	switch op {
+	case "batch_tasks":
+		return q.batch(pid, a)
+	case "quick_add":
+		return q.quickAdd(pid, a)
+	case "create_tasks":
+		return storage.Row{"ids": q.createTasks(pid, a.Tasks)}
+	}
 	if op == "claim_next_task" {
 		if a.Assignee == nil {
-			a.Assignee = &q.policy.DefaultAssignee
+			a.Assignee = &q.DefaultAssignee
 		}
-		candidates := q.Rows("SELECT id FROM task t WHERE project_id=? AND status='TODO' AND cancelled=0 AND category=? AND (planned_owner='' OR planned_owner=?) AND NOT EXISTS(SELECT 1 FROM task_dependency d JOIN task p ON p.id=d.depends_on_task_id WHERE d.task_id=t.id AND p.status<>'DONE') ORDER BY sort_order,id LIMIT 1", pid, validation.Text(ptr(a.Category), 30), validation.Text(ptr(a.Assignee), 60))
+		candidates := q.Rows("SELECT id FROM task t WHERE project_id=? AND status='TODO' AND cancelled=0 AND category=? AND (planned_owner='' OR planned_owner=?) AND NOT EXISTS(SELECT 1 FROM task_dependency d JOIN task p ON p.id=d.depends_on_task_id WHERE d.task_id=t.id AND p.status<>'DONE') ORDER BY sort_order,id LIMIT 1", pid, validation.Text(value(a.Category), 30), validation.Text(value(a.Assignee), 60))
 		validation.Require(len(candidates) > 0, 409, "no_candidate")
 		a.TaskID = candidates[0].Num("id")
 	}

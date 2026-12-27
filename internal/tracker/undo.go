@@ -181,9 +181,7 @@ func (q query) reverseRow(c storage.Row) {
 	if prior == "" {
 		switch tbl {
 		case "task":
-			t := q.One("SELECT * FROM task WHERE id=?", id)
-			validation.Require(q.Number("SELECT count(*) FROM rule WHERE archived=0 AND json_extract(spec,'$.taskId')=?", id) == 0, 409, "conflict")
-			q.taskAction(t.Num("projectId"), t, "cancel_task", command.Input{TaskID: id, Version: i64(t.Num("version"))})
+			q.tasks().UndoCreation(id)
 		case "project":
 			for _, child := range []string{"task", "rule", "project_knowledge", "experiment", "saved_view", "resource"} {
 				validation.Require(q.Number("SELECT count(*) FROM "+child+" WHERE project_id=?", id) == 0, 409, "conflict")
@@ -236,13 +234,9 @@ func (q query) reverseRow(c storage.Row) {
 		q.Run("UPDATE "+tbl+" SET "+strings.Join(set, ",")+" WHERE "+fields[0]+"=?3", prior, storage.Now(), id)
 	}
 	if tbl == "task" {
-		t := q.One("SELECT project_id,status FROM task WHERE id=?", id)
-		q.audit(id, t.Str("status"), t.Str("status"), "undo")
-		q.bump(t.Num("projectId"))
+		q.tasks().RecordUndo(id)
 	}
 	// Rebase only this tab's exact prior image, preserving monotonic versions.
 	q.Run(`UPDATE reversals SET applied=? WHERE seq=(SELECT max(seq) FROM reversals WHERE client=? AND tbl=? AND rid=? AND seq<? AND applied=?)`,
 		q.currentTuple(tbl, fields, id), c["client"], tbl, id, c["seq"], prior)
 }
-
-func i64(v int64) *int64 { return &v }

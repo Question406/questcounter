@@ -1,4 +1,4 @@
-package tracker
+package tasks
 
 import (
 	"github.com/Question406/questcounter/internal/command"
@@ -14,13 +14,13 @@ func category(s string) string {
 	return validation.Text(s, 30)
 }
 
-func (q query) createTasks(pid int64, tasks []command.Task) []int64 {
+func (q Board) createTasks(pid int64, tasks []command.Task) []int64 {
 	validation.Require(len(tasks) > 0, 422, "empty_tasks")
 	maxOrder := q.Number("SELECT coalesce(max(sort_order),0) FROM task WHERE project_id=?", pid)
 	pos := q.Number("SELECT coalesce(max(position),0) FROM task WHERE project_id=? AND status='TODO'", pid)
 	ids := make([]int64, len(tasks))
 	for i, t := range tasks {
-		owner := q.policy.DefaultAssignee
+		owner := q.DefaultAssignee
 		if t.Assignee != nil {
 			owner = *t.Assignee
 		}
@@ -40,7 +40,7 @@ func (q query) createTasks(pid int64, tasks []command.Task) []int64 {
 }
 
 // Use one transaction and one receipt for capture, scheduling and delivery.
-func (q query) quickAdd(pid int64, a command.Input) storage.Row {
+func (q Board) quickAdd(pid int64, a command.Input) storage.Row {
 	title := validation.Text(a.Title, 200)
 	id := q.createTasks(pid, []command.Task{{Title: title}})[0]
 	if a.PlanDate != "" {

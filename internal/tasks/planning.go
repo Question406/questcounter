@@ -1,4 +1,4 @@
-package tracker
+package tasks
 
 import (
 	"slices"
@@ -12,12 +12,12 @@ import (
 const checkCounts = `(SELECT count(*) FROM check_item WHERE task_id=t.id) AS item_count,
  (SELECT count(*) FROM check_item WHERE task_id=t.id AND checked=1) AS item_done`
 
-func (q query) clearPlan(id int64) {
+func (q Board) clearPlan(id int64) {
 	q.Run("UPDATE task SET plan_date='',day_pinned=0,day_order=0 WHERE id=?", id)
 }
 
 // Daily order spans projects. Board position and automatic claim priority are independent.
-func (q query) plan(t storage.Row, a command.Input) {
+func (q Board) plan(t storage.Row, a command.Input) {
 	day := validation.Date(a.PlanDate)
 	id := t.Num("id")
 	validation.Require(a.BeforeID == nil || a.AfterID == nil, 422, "conflict")
@@ -54,7 +54,7 @@ func (q query) plan(t storage.Row, a command.Input) {
 	}
 }
 
-func (q query) organize(t storage.Row, op string, a command.Input) storage.Row {
+func (q Board) organize(t storage.Row, op string, a command.Input) storage.Row {
 	validation.Version(a.Version, t.Num("version"))
 	validation.Require(t["status"] != "DONE", 409, "locked")
 	id := t.Num("id")

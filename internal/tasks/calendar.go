@@ -1,4 +1,4 @@
-package tracker
+package tasks
 
 import (
 	"cmp"
@@ -13,12 +13,12 @@ import (
 // Expand the same recurrence as the scheduler, without moving its cursor.
 // The visible range is half open in the viewer's zone. Civil task dates
 // stay on their assigned day, even if a reminder crosses midnight.
-func (q query) calendar(start, end string, zone *time.Location) []storage.Row {
+func (q Board) Calendar(start, end string, zone *time.Location) []storage.Row {
 	begin, err := time.ParseInLocation(time.DateOnly, start, zone)
 	last, e := time.ParseInLocation(time.DateOnly, end, zone)
 	validation.Require(err == nil && e == nil && last.After(begin) && !last.After(begin.AddDate(0, 0, 42)), 422, "date")
 	events := []storage.Row{}
-	for _, t := range q.agenda() {
+	for _, t := range q.Agenda() {
 		for _, k := range []string{"planDate", "due", "reviewDate"} {
 			if d := t.Str(k); d >= start && d < end {
 				events = append(events, storage.Row{"day": d, "kind": k, "taskId": t["id"], "projectId": t["projectId"], "title": t["title"], "status": t["status"]})

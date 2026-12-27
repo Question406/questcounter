@@ -30,6 +30,10 @@ func (q query) projects() []storage.Row {
 
 func (q query) saveProject(op string, a command.Input) storage.Row {
 	name := validation.Text(a.Name, 200)
+	var description string
+	if a.Description != nil {
+		description = *a.Description
+	}
 	norm := validation.Normalize(name)
 	other := int64(0)
 	if op == "update_project" {
@@ -37,13 +41,13 @@ func (q query) saveProject(op string, a command.Input) storage.Row {
 	}
 	validation.Require(q.Number("SELECT COUNT(*) FROM project WHERE normalized_name=? AND id<>?", norm, other) == 0, 409, "duplicate")
 	if op == "create_project" {
-		id := q.Run("INSERT INTO project(name,normalized_name,description,created_at,updated_at) VALUES(?,?,?,?,?)", name, norm, ptr(a.Description), storage.Now(), storage.Now())
+		id := q.Run("INSERT INTO project(name,normalized_name,description,created_at,updated_at) VALUES(?,?,?,?,?)", name, norm, description, storage.Now(), storage.Now())
 		return q.project(id)
 	}
 	p := q.project(a.ProjectID)
 	validation.Version(a.Version, p.Num("version"))
 	validation.Require(p["status"] == "ACTIVE", 403, "archived")
-	q.Run("UPDATE project SET name=?,normalized_name=?,description=?,version=version+1,updated_at=? WHERE id=?", name, norm, ptr(a.Description), storage.Now(), a.ProjectID)
+	q.Run("UPDATE project SET name=?,normalized_name=?,description=?,version=version+1,updated_at=? WHERE id=?", name, norm, description, storage.Now(), a.ProjectID)
 	return q.project(a.ProjectID)
 }
 
