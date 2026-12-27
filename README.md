@@ -2,6 +2,14 @@
 
 # QuestCounter
 
+[![Checks](https://github.com/Question406/questcounter/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/Question406/questcounter/actions/workflows/checks.yml)
+[![Latest release](https://img.shields.io/github/v/release/Question406/questcounter)](https://github.com/Question406/questcounter/releases/latest)
+[![Go version](https://img.shields.io/github/go-mod/go-version/Question406/questcounter)](go.mod)
+[![Go coverage baseline](https://img.shields.io/badge/Go_coverage_baseline-61.9%25-blue)](VALIDATION.md#internal-package-coverage)
+[![Project license not selected](https://img.shields.io/badge/Project_license-unset-lightgrey)](NOTICE.md)
+
+[CLI and operations](docs/operations.md) · [Docker and Homebrew](docs/distribution.md) · [Contributing](CONTRIBUTING.md) · [Security reports](SECURITY.md)
+
 QuestCounter is a personal project board for developers and AI agents. Plan milestones in a browser, let an agent claim tasks with completed prerequisites, and review the evidence for each delivery. The browser and CLI read and write the same records.
 
 One Go process serves the React interface, JSON API and server-sent events (SSE). It also schedules reminders while the browser is closed. SQLite stores projects, tasks, dependencies, progress notes, verification evidence, reminder rules and deliveries.
@@ -11,6 +19,8 @@ One Go process serves the React interface, JSON API and server-sent events (SSE)
 ![English task board with prerequisites, owners, due dates and a blocked task](docs/questboard.png)
 
 ## Starting a local board
+
+The [latest public release](https://github.com/Question406/questcounter/releases/latest) and the main branch may have different features. The new CLI commands, packaging and monitoring options documented here require a build containing those changes.
 
 If a server already hosts your projects, [connect to it](#remote-access) and keep a single scheduler running. For a new local board, [download](https://github.com/Question406/questcounter/releases/latest) or [build](#building-for-macos-and-linux) the executable for your platform. In a macOS or Linux terminal, run the following commands from its directory.
 
@@ -148,6 +158,8 @@ Open a date row to select a day, use a shortcut or type `YYYY-MM-DD` and press E
 
 ## CLI examples
 
+Run `board help` to list commands, `board version` to inspect the local build and `board doctor` to check the connected server. Use `board openapi` to write the [API reference](docs/operations.md#api-reference) to standard output. The [shell completion guide](docs/operations.md#cli-commands-and-completion) covers Bash, Zsh and Fish.
+
 Run `./board tools` to list operations or `./board tools <name>` to inspect parameters. These examples assume an empty database. For an existing project, read its actual IDs, versions and revisions first. Omit the JSON argument to read it from stdin.
 
 ```sh
@@ -204,7 +216,7 @@ Read `/api/projects/1/experiments/<id>` for the current experiment and earlier v
 
 ## Configuration and storage
 
-Pass flags after the subcommand and before file arguments. Explicit command-line flags take precedence over environment defaults.
+Pass `--config <file>` before the subcommand. Pass command flags after the subcommand and before file arguments. See the [configuration reference](docs/operations.md#configuration-precedence) for JSON keys, environment settings and flags. Scheduled backups and the loopback diagnostics listener are opt-in.
 
 | Setting | Behavior |
 | --- | --- |
@@ -215,7 +227,7 @@ Pass flags after the subcommand and before file arguments. Explicit command-line
 | `TRACKER_DEFAULT_ASSIGNEE` | Optional server-wide display name, up to 60 characters on one line. Restart the service to apply it. Leave unset to keep new tasks unassigned by default. |
 | `TRACKER_SHARED_DETAILS_OWNER` | Optional exact assignee name for [cross-device detail editing](#editing-a-claimed-task-from-another-device) on a personal board. Use one line of up to 60 characters. |
 | `TRACKER_WEBHOOK_HOSTS` | Comma-separated HTTPS hosts without spaces. Explicit ports must match. External delivery is disabled by default. |
-| `-paused` | Pause the reminder scheduler during recovery checks. Browser and CLI writes are still possible. |
+| `-paused` | Pause reminders and scheduled backups during recovery checks. Browser and CLI writes are still possible. |
 | `-local-hooks` | Allow loopback HTTP receivers for tests. Restart without this flag afterward. |
 
 The database is `tracker.sqlite`, with WAL and SHM files during operation. The directory also contains the control socket, lock, PID, logs and local claim credentials. Use `umask 077` and owner-only access. Keep live databases off multi-machine sync drives. Keep databases, exports, backups, tokens and webhook URLs out of Git. Protect backups as carefully as the live database because they contain webhook URLs.
@@ -394,7 +406,7 @@ To preview a release, open [Actions → Release](https://github.com/Question406/
 
 The notes list up to 20 first-parent commit titles since the most recent reachable stable release and link to the full comparison. Use descriptive English commit titles. The build embeds the same web assets in all four executables, checks the version and runs the Linux amd64 binary against an isolated database.
 
-Only a tag push can run the publishing job. It uses the built-in `GITHUB_TOKEN` to create a draft, upload the four executables and `SHA256SUMS`, and verify all five digests before publication. If an upload stops midway, rerun the failed job. The job resumes a matching draft, refuses to replace different assets and leaves published releases untouched.
+The preview rehearses an upgrade from the latest stable Linux executable and tests Docker volume persistence with synthetic data. On a version tag, the workflow attests the build, creates a draft and checks all eight uploads before publication. The downloads include four raw executables, an OpenAPI document, a Homebrew formula, an SPDX inventory and `SHA256SUMS`. See [container publishing and tap configuration](docs/distribution.md) for the downstream jobs. If an upload stops midway, rerun the failed job. The job resumes a matching draft, refuses to replace different assets and leaves published releases untouched.
 
 ## SQLite backup and recovery
 

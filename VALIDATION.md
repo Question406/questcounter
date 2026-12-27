@@ -1,5 +1,17 @@
 # QuestCounter validation and resource measurements
 
+## Internal package coverage
+
+The development command `make coverage` measured 61.9% statement coverage across `./internal/...` on macOS arm64 using Go 1.26.12. This is the fixed baseline shown in the README. The [Checks workflow](https://github.com/Question406/questcounter/actions/workflows/checks.yml) reports the current result and attaches the coverage profile and HTML report.
+
+## Distribution and upgrade rehearsal
+
+The [Linux preview for d873f4b](https://github.com/Question406/questcounter/actions/runs/52094611338) used the test version `v1.7.0-rc.1`. It verified the previous stable download, restored a 1.6.0 snapshot into the candidate, checked availability and authenticated diagnostics, restored a scheduled snapshot and verified all seven entries in the checksum manifest. The generated OpenAPI 3.0 document covers 73 paths. The SPDX inventory includes both the Go and npm dependencies.
+
+The preview built Linux amd64 and arm64 images. It recreated an amd64 container and read back the same synthetic project from its persistent volume. The macOS arm64 formula installation also ran in a temporary prefix, including the alias and three shell completions. Attestations, the public release, registry pushes and tap writes are restricted to tag jobs and were skipped.
+
+Locally, all 66 Playwright tests passed on macOS arm64. The schedule, date and import fuzz targets completed short exploratory runs. Use the [contributor commands](CONTRIBUTING.md#development-setup) for longer fuzz runs, repeatable benchmarks and migration tests.
+
 ## Version 1.6.0 release checks
 
 Version 1.6.0 includes the Go, React and TypeScript refactors tested under 1.5.1. The SQLite schema remains at version 14. The [release test](web/tests/app/release.spec.ts) compares the running service's `/api/health` response with `web/package.json` and both root version fields in `web/package-lock.json`. It detected a deliberate mismatch between the 1.6.0 frontend and the 1.5.1 service.
