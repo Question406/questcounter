@@ -1,26 +1,8 @@
 import type { Page } from "@playwright/test";
-import { join } from "node:path";
 import { expect, test } from "./support/fixtures";
+import { button, card, enterValue } from "./support/controls";
+import { capturePicker, shot } from "./support/screenshots";
 
-const shot = async (page: Page, name: string) => {
-  if (process.env.TRACKER_SHOTS)
-    await page.screenshot({
-      animations: "disabled",
-      path: join(process.env.TRACKER_SHOTS, name + ".png"),
-    });
-};
-const button = (page: Page, name: string) =>
-  page.getByRole("button", { name, exact: true }).last();
-async function enterValue(page: Page, name: string, value: string) {
-  await button(page, name).click();
-  const entry = page.getByRole("textbox", { name, exact: true });
-  await entry.fill(value);
-  await entry.press("Enter");
-  await expect(entry).toHaveCount(0);
-  await expect(button(page, name)).toBeFocused();
-}
-const card = (page: Page, id: number) =>
-  page.locator('[data-task="' + id + '"]');
 const lane = (page: Page, name: string) =>
   page.locator('[data-lane="' + name + '"]');
 async function drag(
@@ -843,11 +825,7 @@ test.describe("Reminder editor access and cancellation", () => {
     await expect(page.locator(".runPreview time").first()).not.toContainText(
       "2099",
     );
-    if (process.env.TRACKER_SHOTS)
-      await page.getByRole("dialog").screenshot({
-        path: join(process.env.TRACKER_SHOTS, "reminder-preview.png"),
-        animations: "disabled",
-      });
+    await shot(page.getByRole("dialog"), "reminder-preview");
     page.once("dialog", (d) => d.accept());
     await page.keyboard.press("Escape");
     await button(page, "Dark theme").click();
@@ -874,40 +852,6 @@ test.describe("Selection controls", () => {
     colorScheme: "light",
     timezoneId: "America/Los_Angeles",
   });
-  async function capture(page: Page, selector: string, name: string) {
-    if (process.env.TRACKER_SHOTS)
-      await page.locator(selector).screenshot({
-        path: join(process.env.TRACKER_SHOTS, name + ".png"),
-        animations: "disabled",
-      });
-  }
-  // Capture both the dialog and its portalled menu against the real board backdrop.
-  async function capturePicker(page: Page, name: string) {
-    if (!process.env.TRACKER_SHOTS) return;
-    const boxes = await page
-      .locator(".modal, .pickPanel")
-      .evaluateAll((nodes) =>
-        nodes.map((n) => n.getBoundingClientRect().toJSON()),
-      );
-    const x = Math.max(
-      0,
-      Math.floor(Math.min(...boxes.map((b) => b.left))) - 30,
-    );
-    const y = Math.max(
-      0,
-      Math.floor(Math.min(...boxes.map((b) => b.top))) - 30,
-    );
-    await page.screenshot({
-      animations: "disabled",
-      path: join(process.env.TRACKER_SHOTS, name + ".png"),
-      clip: {
-        x,
-        y,
-        width: Math.ceil(Math.max(...boxes.map((b) => b.right))) - x + 30,
-        height: Math.ceil(Math.max(...boxes.map((b) => b.bottom))) - y + 30,
-      },
-    });
-  }
   test("task and progress forms respect a server default and explicit assignees", async ({
     page,
     board: { open, call },
@@ -1008,7 +952,7 @@ test.describe("Selection controls", () => {
       page.locator(".taskOptions").getByRole("textbox"),
     ).toBeFocused();
     await page.getByRole("checkbox", { name: /Check field notes/ }).check();
-    await capture(page, ".taskPanel", "task-menu");
+    await shot(page.locator(".taskPanel"), "task-menu");
     await page.keyboard.press("Escape");
     await expect(button(page, "Prerequisites")).toContainText(
       "Check field notes",
@@ -1016,7 +960,7 @@ test.describe("Selection controls", () => {
     await expect(button(page, "Prerequisites")).toBeFocused();
     await button(page, "Prerequisites").blur();
     await page.mouse.move(1, 1);
-    await capture(page, ".modal", "task-editor");
+    await shot(page.locator(".modal"), "task-editor");
     await button(page, "Create").click();
     await expect(page.locator(".ticket")).toHaveCount(4);
     await button(page, "Filter").click();
@@ -1027,7 +971,7 @@ test.describe("Selection controls", () => {
     await expect(page.locator(".ticket")).toHaveCount(2);
     await page.mouse.move(1, 1);
     await button(page, "Category").blur();
-    await capture(page, ".menuForm", "filters");
+    await shot(page.locator(".menuForm"), "filters");
     await page.keyboard.press("Escape");
     await page.getByRole("button", { name: /Progress & decisions/ }).click();
     await button(page, "New entry").click();
@@ -1167,15 +1111,15 @@ test.describe("Selection controls", () => {
     ).toHaveCount(0);
     await page.mouse.move(1, 1);
     await button(page, "Start date").blur();
-    await capture(page, ".modal", "calendar-preview");
+    await shot(page.locator(".modal"), "calendar-preview");
     await button(page, "Start date").click();
     await expect(page.locator(".dayGrid [data-mark=true]")).toHaveCount(3);
-    await capture(page, ".datePanel", "date-menu");
+    await shot(page.locator(".datePanel"), "date-menu");
     await capturePicker(page, "open-calendar");
     await page.keyboard.press("Escape");
     await expect(button(page, "Start date")).toBeFocused();
     await button(page, "Repeat").click();
-    await capture(page, ".repeatPanel", "repeat-menu");
+    await shot(page.locator(".repeatPanel"), "repeat-menu");
     await capturePicker(page, "open-repeat");
     await page.keyboard.press("Escape");
     await button(page, "Time").click();
@@ -1185,7 +1129,7 @@ test.describe("Selection controls", () => {
     await unit("Minute")
       .getByRole("option", { name: "30", exact: true })
       .click();
-    await capture(page, ".clockPanel", "clock");
+    await shot(page.locator(".clockPanel"), "clock");
     await page.getByRole("button", { name: /Set time/ }).click();
     await expect(button(page, "Time")).toContainText("10:30");
     await button(page, "Time zone").click();
@@ -1241,7 +1185,7 @@ test.describe("Selection controls", () => {
     await page.locator(".runPreview summary").click();
     await page.locator(".runPreview summary").blur();
     await page.mouse.move(1, 1);
-    await capture(page, ".modal", "dark-preview");
+    await shot(page.locator(".modal"), "dark-preview");
     await page.locator(".runPreview summary").click();
     await page.setViewportSize({ width: 360, height: 680 });
     await button(page, "Start date").click();
