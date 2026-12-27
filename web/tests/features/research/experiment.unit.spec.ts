@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { fields, type Experiment } from "../src/features/research/experiment";
+import { fields, type Experiment } from "@/features/research/experiment";
 
 test("an experiment template keeps its setup and clears run-specific evidence", () => {
   const run: Experiment = {
