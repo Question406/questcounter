@@ -3,11 +3,10 @@ import { SelectCards } from "./Selection";
 import { BatchTools } from "./BatchTools";
 import { visibleColumns } from "./columns";
 import { useMemo, type CSSProperties } from "react";
-import { Kanban, KanbanBoard, KanbanOverlay } from "@/ui/kanban";
+import { BoardDrag } from "./drag/BoardDrag";
 import { allTasks, type Board, type Move } from "@/domain/board";
-import { type Status, statuses, type Task } from "@/domain/tasks";
+import { statuses } from "@/domain/tasks";
 import { useApp } from "@/state/store";
-import { t } from "@/locales/strings";
 import { Lane, Face } from "./Lane";
 import { Filters } from "./Filters";
 
@@ -41,35 +40,28 @@ export function QuestBoard({
           } as CSSProperties
         }
       >
-        <Kanban<Task>
-          value={visible}
-          getItemValue={(i) => i.id}
-          getItemLabel={(i) => i.title}
-          getColumnLabel={(c) => t(c as Status)}
+        <BoardDrag
+          columns={visible}
           {...handlers}
+          overlay={(value) => {
+            const task = allTasks(board).find((i) => i.id === value);
+            return task ? (
+              <div className="ticket lifted">
+                <Face task={task} />
+              </div>
+            ) : null;
+          }}
         >
-          <KanbanBoard className="gridboard">
-            {statuses.map((s) => (
-              <Lane
-                key={s}
-                lane={s}
-                items={visible[s]}
-                hover={s === hover}
-                create={create}
-              />
-            ))}
-          </KanbanBoard>
-          <KanbanOverlay dropAnimation={null}>
-            {({ value }) => {
-              const task = allTasks(board).find((i) => i.id === value);
-              return task ? (
-                <div className="ticket lifted">
-                  <Face task={task} />
-                </div>
-              ) : null;
-            }}
-          </KanbanOverlay>
-        </Kanban>
+          {statuses.map((s) => (
+            <Lane
+              key={s}
+              lane={s}
+              items={visible[s]}
+              hover={s === hover}
+              create={create}
+            />
+          ))}
+        </BoardDrag>
       </div>
     </SelectCards>
   );

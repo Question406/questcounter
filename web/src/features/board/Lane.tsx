@@ -8,7 +8,7 @@ import {
   UserRound,
   ListChecks,
 } from "lucide-react";
-import { KanbanColumn, KanbanItem } from "@/ui/kanban";
+import { DropLane, SortableCard } from "./drag/Sortable";
 import { Button } from "@/ui/button";
 import { type Status, type Task } from "@/domain/tasks";
 import { useApp } from "@/state/store";
@@ -114,9 +114,8 @@ function QuestCard({ task }: { task: Task }) {
       </button>
     );
   return (
-    <KanbanItem
+    <SortableCard
       value={task.id}
-      asHandle
       data-task={task.id}
       aria-label={t("drag") + " #" + task.id}
       title={t("keys")}
@@ -131,7 +130,7 @@ function QuestCard({ task }: { task: Task }) {
       >
         {t("task")}
       </button>
-    </KanbanItem>
+    </SortableCard>
   );
 }
 export function Lane({
@@ -149,11 +148,7 @@ export function Lane({
   const board = useProject().board;
   const hidden = board.columns[lane].length - items.length;
   return (
-    <KanbanColumn
-      data-lane={lane}
-      value={lane}
-      className={"lane " + (hover ? "hovering" : "")}
-    >
+    <DropLane items={items} lane={lane} hover={hover}>
       <div className="laneHeader row">
         <Icon className={lane} />
         <b>{t(lane)}</b>
@@ -181,6 +176,6 @@ export function Lane({
           </div>
         )}
       </div>
-    </KanbanColumn>
+    </DropLane>
   );
 }
