@@ -101,6 +101,9 @@ func Run(a []string, site fs.FS) error {
 		if flags.NArg() != 0 {
 			return errors.New("unexpected service arguments")
 		}
+		if _, err := cfg.rotation(); err != nil {
+			return err
+		}
 		if err := cfg.validateAdmin(); err != nil {
 			return err
 		}

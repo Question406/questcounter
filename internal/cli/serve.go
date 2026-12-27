@@ -17,6 +17,7 @@ import (
 
 	"github.com/Question406/questcounter/internal/httpapi"
 	"github.com/Question406/questcounter/internal/observe"
+	"github.com/Question406/questcounter/internal/schema"
 	"github.com/Question406/questcounter/internal/tracker"
 )
 
@@ -77,6 +78,17 @@ func (cfg config) serve(db *sql.DB, assignee, sharedOwner string) error {
 		return err
 	}
 	defer os.Remove(pidFile)
+	rotation, err := cfg.rotation()
+	if err != nil {
+		return err
+	}
+	backedUp := make(chan struct{})
+	go func() {
+		defer close(backedUp)
+		if !cfg.paused {
+			rotation.Run(ctx, schema.Board, cfg.databasePath())
+		}
+	}()
 	ended := make(chan struct{})
 	go func() {
 		defer close(ended)
@@ -97,6 +109,7 @@ func (cfg config) serve(db *sql.DB, assignee, sharedOwner string) error {
 	cancel()
 	<-shutdown
 	<-ended
+	<-backedUp
 	if errors.Is(err, http.ErrServerClosed) {
 		return nil
 	}
