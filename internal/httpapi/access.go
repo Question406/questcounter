@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"crypto/subtle"
 	"encoding/json"
+	"log/slog"
 	"net"
 	"net/http"
 	"net/url"
@@ -15,7 +16,9 @@ import (
 func Respond(w http.ResponseWriter, code int, out any) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(code)
-	json.NewEncoder(w).Encode(out)
+	if err := json.NewEncoder(w).Encode(out); err != nil {
+		slog.Debug("response write failed", "request_id", w.Header().Get("X-Request-ID"))
+	}
 }
 
 // Loopback reports whether a host is local to this device.

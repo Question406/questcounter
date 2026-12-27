@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"io"
+	"log/slog"
 	"mime"
 	"net/http"
 	"strconv"
@@ -52,5 +53,7 @@ func (s handler) download(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Security-Policy", "default-src 'none'; sandbox")
 	w.Header().Set("Cross-Origin-Resource-Policy", "same-origin")
 	w.Header().Set("Content-Length", strconv.Itoa(len(file.Data)))
-	w.Write(file.Data)
+	if _, err := w.Write(file.Data); err != nil {
+		slog.Debug("attachment write failed", "request_id", w.Header().Get("X-Request-ID"))
+	}
 }
