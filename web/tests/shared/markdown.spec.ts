@@ -84,6 +84,27 @@ test.describe("Markdown and attachments", () => {
     expect(response.headers()["content-disposition"]).toContain("attachment");
     expect(await response.text()).toContain("0.75");
   });
+
+  test("explicit line breaks create separate lines in a Markdown formula", async ({
+    page,
+    board: { open, call },
+  }) => {
+    const projectId = call("create_project", { name: "Math layout" }).id;
+    call("create_tasks", {
+      projectId,
+      tasks: [{ title: "Two lines", description: "$a\\newline b$" }],
+    });
+    await open(page, projectId);
+    await page.locator(".ticket").click();
+    const formula = page.locator(".details .markdown .katex-html");
+    await expect(formula).toBeVisible();
+    const top = (symbol: string) =>
+      formula
+        .getByText(symbol, { exact: true })
+        .evaluate((node) => node.getBoundingClientRect().top);
+    expect(await top("b")).toBeGreaterThan(await top("a"));
+  });
+
   test("raw markup, remote images and unsafe links never execute", async ({
     page,
     board: { open, call },
