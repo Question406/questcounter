@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { useProject } from "@/state/project";
-import { call } from "@/state/mutations";
+import { call, alreadyReported } from "@/state/mutations";
 import {
   History,
   ChevronDown,
@@ -22,7 +22,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
 } from "@/ui/dropdown-menu";
-import { ignore } from "@/shared/editing/fields";
+
 import { t } from "@/locales/strings";
 import { allTasks } from "@/domain/board";
 import { go } from "@/state/navigation";
@@ -75,7 +75,7 @@ export function ProjectHeader({ edit }: { edit: () => void }) {
                   projectId: board.id,
                   version: board.version,
                   status: "ACTIVE",
-                }).catch(ignore);
+                }).catch(alreadyReported);
             }}
           >
             {t("restoreProject")}

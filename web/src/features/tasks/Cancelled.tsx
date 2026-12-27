@@ -1,10 +1,10 @@
 import { useProject } from "@/state/project";
 import { useState } from "react";
 import { Button } from "@/ui/button";
-import { ignore, Modal } from "@/shared/editing/fields";
+import { Modal } from "@/shared/editing/fields";
 import { t } from "@/locales/strings";
 import { type Board } from "@/domain/board";
-import { call } from "@/state/mutations";
+import { call, alreadyReported } from "@/state/mutations";
 
 export function Cancelled({ board }: { board: Board }) {
   const [open, show] = useState(false);
@@ -33,7 +33,7 @@ export function Cancelled({ board }: { board: Board }) {
                       ) && confirm(t("confirmRestore")),
                   })
                     .then(() => show(false))
-                    .catch(ignore)
+                    .catch(alreadyReported)
                 }
               >
                 {t("restore_task")}

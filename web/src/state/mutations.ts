@@ -9,6 +9,10 @@ import { get, set } from "./store";
 import { go } from "./navigation";
 import { refresh } from "./connection";
 
+// Event handlers can finish here when call() has already shown the error.
+// Keep a rejected promise for editors that need to preserve their draft.
+export const alreadyReported = () => {};
+
 export async function undo() {
   const stack = useUndo.getState();
   const undoKey = stack.at(-1);

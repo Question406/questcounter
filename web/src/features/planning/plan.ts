@@ -1,7 +1,6 @@
 import type { PlanOrder } from "@/api/taskCommands";
 import { type AgendaTask } from "@/domain/tasks";
-import { call } from "@/state/mutations";
-import { ignore } from "@/shared/editing/fields";
+import { call, alreadyReported } from "@/state/mutations";
 
 export function plan(
   task: Pick<AgendaTask, "id" | "version">,
@@ -13,5 +12,5 @@ export function plan(
     expectedVersion: task.version,
     planDate,
     ...order,
-  }).catch(ignore);
+  }).catch(alreadyReported);
 }

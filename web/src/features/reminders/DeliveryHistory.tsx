@@ -3,9 +3,9 @@ import { useState } from "react";
 import { CheckCircle2, RotateCw } from "lucide-react";
 import { Button } from "@/ui/button";
 import { Toggle } from "@/ui/toggle";
-import { ignore } from "@/shared/editing/fields";
+
 import { go } from "@/state/navigation";
-import { call } from "@/state/mutations";
+import { call, alreadyReported } from "@/state/mutations";
 import { t, deliveryResult, stamp } from "@/locales/strings";
 
 export function DeliveryHistory({
@@ -88,7 +88,7 @@ export function DeliveryHistory({
                       deliveryId: d.id,
                       attempts: d.attempts,
                       status,
-                    }).catch(ignore)
+                    }).catch(alreadyReported)
                   }
                 >
                   {t(status === "retry" ? "retryNow" : "stopRetry")}

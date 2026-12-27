@@ -1,9 +1,10 @@
+import { alreadyReported } from "@/state/mutations";
 import { useEffect, useRef } from "react";
 import { checkClaim } from "./claims";
 import { useState } from "react";
 import { toast } from "sonner";
 import { transitions, moveTask } from "./transitions";
-import { ignore } from "@/shared/editing/fields";
+
 import { t } from "@/locales/strings";
 import { type Board, type Move } from "@/domain/board";
 import { go } from "@/state/navigation";
@@ -16,7 +17,7 @@ export function useTaskMove(board: Board) {
     checking.current?.abort();
     if (board.status !== "ACTIVE") return;
     if (m.status === m.task.status) {
-      void moveTask(m).catch(ignore);
+      void moveTask(m).catch(alreadyReported);
       return;
     }
     if (!transitions[m.task.status][m.status]) {

@@ -3,9 +3,9 @@ import { DraftBanner } from "@/shared/editing/DraftBanner";
 import { useState } from "react";
 import { NotebookPen } from "lucide-react";
 import { toast } from "sonner";
-import { call } from "@/state/mutations";
+import { call, alreadyReported } from "@/state/mutations";
 import { MarkdownInput } from "@/shared/markdown/markdown";
-import { Modal, Actions, ignore } from "@/shared/editing/fields";
+import { Modal, Actions } from "@/shared/editing/fields";
 import { t } from "@/locales/strings";
 import { Merge } from "@/shared/editing/Merge";
 import { type Draft } from "./ReportContent";
@@ -49,7 +49,7 @@ export function ReportEditor({
         cloud.done();
         close(r.id);
       })
-      .catch(ignore);
+      .catch(alreadyReported);
   return (
     <Modal
       title={t("reportEditor")}

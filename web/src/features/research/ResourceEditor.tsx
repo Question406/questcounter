@@ -1,3 +1,4 @@
+import { alreadyReported } from "@/state/mutations";
 import { kinds, label, type Kind, type Resource } from "./resource";
 import { useDraft } from "@/shared/editing/useDraft";
 import { DraftBanner } from "@/shared/editing/DraftBanner";
@@ -9,7 +10,7 @@ import { same } from "@/shared/editing/changes";
 import { Choice } from "@/ui/choice";
 import { Toggle } from "@/ui/toggle";
 import { Input } from "@/ui/input";
-import { Modal, Field, Actions, ignore } from "@/shared/editing/fields";
+import { Modal, Field, Actions } from "@/shared/editing/fields";
 
 export function ResourceEditor({
   base,
@@ -66,7 +67,7 @@ export function ResourceEditor({
         cloud.done();
         close();
       })
-      .catch(ignore);
+      .catch(alreadyReported);
   }
   return (
     <Modal

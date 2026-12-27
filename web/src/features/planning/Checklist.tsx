@@ -4,9 +4,9 @@ import { useState } from "react";
 import { Check, ListChecks, Pencil, Plus, X } from "lucide-react";
 import { type Task, type CheckItem } from "@/domain/tasks";
 import { useApp } from "@/state/store";
-import { call } from "@/state/mutations";
+import { call, alreadyReported } from "@/state/mutations";
 import { t } from "@/locales/strings";
-import { ignore } from "@/shared/editing/fields";
+
 import { Input } from "@/ui/input";
 import { Button } from "@/ui/button";
 
@@ -77,7 +77,7 @@ export function Checklist({
                 const value = e.target.checked;
                 preview({ id: i.id, checked: value });
                 void save({ itemId: i.id, checked: value })
-                  .catch(ignore)
+                  .catch(alreadyReported)
                   .finally(() => preview(undefined));
               }}
             />
@@ -100,7 +100,7 @@ export function Checklist({
                 click={() => {
                   if (confirm(t("subRemove") + " · " + i.title))
                     void save({ itemId: i.id }, "delete_check_item").catch(
-                      ignore,
+                      alreadyReported,
                     );
                 }}
               >
@@ -122,7 +122,7 @@ export function Checklist({
               expectedVersion: draft.id ? draft.version : task.version,
             })
               .then(() => set(undefined))
-              .catch(ignore);
+              .catch(alreadyReported);
           }}
         >
           <Input

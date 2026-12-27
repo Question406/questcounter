@@ -13,11 +13,11 @@ import {
   ArrowUpRight,
 } from "lucide-react";
 import { type Board } from "@/domain/board";
-import { call } from "@/state/mutations";
+import { call, alreadyReported } from "@/state/mutations";
 import { t } from "@/locales/strings";
 import { Button } from "@/ui/button";
 import { DropdownMenuItem } from "@/ui/dropdown-menu";
-import { ignore } from "@/shared/editing/fields";
+
 import {
   DataPage,
   IconAction,
@@ -102,7 +102,7 @@ export default function Resources({ board }: { board: Board }) {
                     name: r.name,
                     url: r.url,
                     pinned: !r.pinned,
-                  }).catch(ignore)
+                  }).catch(alreadyReported)
                 }
               >
                 <Pin />
@@ -119,7 +119,7 @@ export default function Resources({ board }: { board: Board }) {
                         projectId: board.id,
                         resourceId: r.id,
                         expectedVersion: r.version,
-                      }).catch(ignore);
+                      }).catch(alreadyReported);
                   }}
                 >
                   <Trash2 />

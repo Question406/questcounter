@@ -6,7 +6,6 @@ import { Label } from "@/ui/label";
 import { useApp } from "@/state/store";
 import { t, type MessageKey } from "@/locales/strings";
 
-export const ignore = () => {};
 export function Modal({
   icon,
   title,

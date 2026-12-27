@@ -1,3 +1,4 @@
+import { alreadyReported } from "@/state/mutations";
 import { useDraft } from "@/shared/editing/useDraft";
 import { DraftBanner } from "@/shared/editing/DraftBanner";
 import { useState, type ReactNode } from "react";
@@ -10,7 +11,7 @@ import {
   ChartNoAxesColumn,
 } from "lucide-react";
 import { allTasks, type Board } from "@/domain/board";
-import { Actions, Field, ignore, Modal } from "@/shared/editing/fields";
+import { Actions, Field, Modal } from "@/shared/editing/fields";
 import { Merge } from "@/shared/editing/Merge";
 import { same } from "@/shared/editing/changes";
 import { useFormCommand } from "@/state/useFormCommand";
@@ -116,7 +117,7 @@ export function ExperimentEditor({
         cloud.done();
         finish(r.id);
       })
-      .catch(ignore);
+      .catch(alreadyReported);
   }
   return (
     <Modal

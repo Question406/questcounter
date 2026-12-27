@@ -1,3 +1,4 @@
+import { alreadyReported } from "@/state/mutations";
 import { useProject } from "@/state/project";
 import { useDraft } from "@/shared/editing/useDraft";
 import { DraftBanner } from "@/shared/editing/DraftBanner";
@@ -13,7 +14,7 @@ import {
 } from "lucide-react";
 import { Input } from "@/ui/input";
 import { MarkdownInput } from "@/shared/markdown/markdown";
-import { Actions, Field, ignore, Modal } from "@/shared/editing/fields";
+import { Actions, Field, Modal } from "@/shared/editing/fields";
 import { type Board, allTasks } from "@/domain/board";
 import { type Note } from "@/domain/projects";
 import { useDefaultAssignee } from "@/state/store";
@@ -100,7 +101,7 @@ export function NoteForm({
         data-unsaved={!cloud.synced && !same(initial, v)}
         onSubmit={(e) => {
           e.preventDefault();
-          void save().catch(ignore);
+          void save().catch(alreadyReported);
         }}
       >
         <DraftBanner {...cloud} />

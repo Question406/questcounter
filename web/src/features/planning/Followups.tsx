@@ -4,9 +4,9 @@ import { useState } from "react";
 import { Bell, Check, MessagesSquare, Pencil } from "lucide-react";
 import { type Followup } from "@/domain/tasks";
 import { useApp } from "@/state/store";
-import { call } from "@/state/mutations";
+import { call, alreadyReported } from "@/state/mutations";
 import { t } from "@/locales/strings";
-import { Modal, Actions, ignore } from "@/shared/editing/fields";
+import { Modal, Actions } from "@/shared/editing/fields";
 import { DateField } from "@/ui/calendar";
 import { TimeField } from "@/ui/time";
 import { Input } from "@/ui/input";
@@ -57,7 +57,7 @@ export function FollowEditor({
             timezone: zone,
           })
             .then(close)
-            .catch(ignore);
+            .catch(alreadyReported);
         }}
       >
         <Input
@@ -122,7 +122,7 @@ export function FollowActions({ item }: { item: Followup }) {
             taskId: item.taskId,
             ruleId: item.ruleId,
             expectedVersion: item.version,
-          }).catch(ignore)
+          }).catch(alreadyReported)
         }
       >
         <Check />

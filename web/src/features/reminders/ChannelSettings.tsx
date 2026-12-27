@@ -4,8 +4,8 @@ import { Toggle } from "@/ui/toggle";
 import { useState } from "react";
 import { Button } from "@/ui/button";
 import { Input } from "@/ui/input";
-import { Actions, Modal, Field, ignore } from "@/shared/editing/fields";
-import { call } from "@/state/mutations";
+import { Actions, Modal, Field } from "@/shared/editing/fields";
+import { call, alreadyReported } from "@/state/mutations";
 import { type Targets, type Channel } from "@/domain/reminders";
 import { t, errorText } from "@/locales/strings";
 import { same } from "@/shared/editing/changes";
@@ -149,7 +149,7 @@ export function ChannelSettings({
             size="sm"
             variant="outline"
             disabled={!c.enabled || !c.allowed}
-            onClick={() => void test(c).catch(ignore)}
+            onClick={() => void test(c).catch(alreadyReported)}
           >
             {t("testSend")}
           </Button>
@@ -171,7 +171,7 @@ export function ChannelSettings({
               onSaved?.(value);
               close();
             })
-            .catch(ignore);
+            .catch(alreadyReported);
         }}
       >
         <b>{t("projectDefaults")}</b>

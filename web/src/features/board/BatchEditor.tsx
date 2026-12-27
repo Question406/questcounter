@@ -6,9 +6,9 @@ import { Tag, Layers, Bell, CalendarClock, Flag } from "lucide-react";
 import { toast } from "sonner";
 import { allTasks, type Board } from "@/domain/board";
 import { type Task } from "@/domain/tasks";
-import { call } from "@/state/mutations";
+import { call, alreadyReported } from "@/state/mutations";
 import { t, categories, categoryLabel } from "@/locales/strings";
-import { Actions, Modal, ignore } from "@/shared/editing/fields";
+import { Actions, Modal } from "@/shared/editing/fields";
 import { Choice } from "@/ui/choice";
 import { Toggle } from "@/ui/toggle";
 import { DateField } from "@/ui/calendar";
@@ -78,7 +78,7 @@ export function BatchEditor({
         className="batchForm"
         onSubmit={(e) => {
           e.preventDefault();
-          void save().catch(ignore);
+          void save().catch(alreadyReported);
         }}
       >
         <div className="batchSummary">

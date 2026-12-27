@@ -1,3 +1,4 @@
+import { alreadyReported } from "@/state/mutations";
 import { localDate, plus } from "@/lib/dates";
 import { useDraft } from "@/shared/editing/useDraft";
 import { DraftBanner } from "@/shared/editing/DraftBanner";
@@ -6,7 +7,7 @@ import { Bell, Folder, Plus, X, CornerDownLeft } from "lucide-react";
 import { toast } from "sonner";
 import { useApp, useActiveProjects } from "@/state/store";
 import { go } from "@/state/navigation";
-import { Modal, Actions, ignore } from "@/shared/editing/fields";
+import { Modal, Actions } from "@/shared/editing/fields";
 import { Button } from "@/ui/button";
 import { Choice } from "@/ui/choice";
 import { Toggle } from "@/ui/toggle";
@@ -155,7 +156,7 @@ export default function QuickAdd({
           data-unsaved={!cloud.synced && !!raw.trim()}
           onSubmit={(e) => {
             e.preventDefault();
-            void save().catch(ignore);
+            void save().catch(alreadyReported);
           }}
         >
           <DraftBanner {...cloud} />

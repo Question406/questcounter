@@ -7,10 +7,10 @@ import { toast } from "sonner";
 import { Input } from "@/ui/input";
 import { MarkdownInput } from "@/shared/markdown/markdown";
 import { type ProjectInfo } from "@/domain/projects";
-import { call } from "@/state/mutations";
+import { call, alreadyReported } from "@/state/mutations";
 import { go } from "@/state/navigation";
 import { t } from "@/locales/strings";
-import { Modal, Field, Actions, ignore } from "@/shared/editing/fields";
+import { Modal, Field, Actions } from "@/shared/editing/fields";
 
 export function ProjectForm({
   project,
@@ -57,7 +57,7 @@ export function ProjectForm({
         }
         onSubmit={(e) => {
           e.preventDefault();
-          void save().catch(ignore);
+          void save().catch(alreadyReported);
         }}
       >
         <DraftBanner {...cloud} />
@@ -113,7 +113,7 @@ export function ProjectForm({
                   status: "ARCHIVED",
                 })
                   .then(close)
-                  .catch(ignore);
+                  .catch(alreadyReported);
             }}
           >
             {t("archiveProject")}

@@ -1,3 +1,4 @@
+import { alreadyReported } from "@/state/mutations";
 import { useProject } from "@/state/project";
 import { useDraft } from "@/shared/editing/useDraft";
 import { DraftBanner } from "@/shared/editing/DraftBanner";
@@ -19,7 +20,7 @@ import { type Task } from "@/domain/tasks";
 import { useDefaultAssignee } from "@/state/store";
 import { go } from "@/state/navigation";
 import { t, categories, categoryLabel } from "@/locales/strings";
-import { Modal, Field, Actions, ignore } from "@/shared/editing/fields";
+import { Modal, Field, Actions } from "@/shared/editing/fields";
 import { owners } from "./owners";
 
 function draft(task?: Task, defaultAssignee = "") {
@@ -108,7 +109,7 @@ export function TaskForm({
       data-unsaved={!cloud.synced && !same(original, values)}
       onSubmit={(e) => {
         e.preventDefault();
-        void save().catch(ignore);
+        void save().catch(alreadyReported);
       }}
     >
       <Input

@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { Actions, Field, ignore, Modal } from "@/shared/editing/fields";
+import { Actions, Field, Modal } from "@/shared/editing/fields";
 import { type Task } from "@/domain/tasks";
-import { call } from "@/state/mutations";
+import { call, alreadyReported } from "@/state/mutations";
 import { t } from "@/locales/strings";
 import { Input } from "@/ui/input";
 import { Textarea } from "@/ui/textarea";
@@ -32,7 +32,7 @@ export default function Handoff({
             note,
           })
             .then(close)
-            .catch(ignore);
+            .catch(alreadyReported);
         }}
       >
         <p>

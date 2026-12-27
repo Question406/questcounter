@@ -1,10 +1,10 @@
 import { useProject } from "@/state/project";
 import { lazy, Suspense, useState } from "react";
 import { Button } from "@/ui/button";
-import { ignore } from "@/shared/editing/fields";
+
 import { t, dueDate } from "@/locales/strings";
 import { type Task } from "@/domain/tasks";
-import { call } from "@/state/mutations";
+import { call, alreadyReported } from "@/state/mutations";
 import { useApp } from "@/state/store";
 import { go } from "@/state/navigation";
 import { plus } from "@/lib/dates";
@@ -71,7 +71,9 @@ export function TaskActions({
             <Button
               size="sm"
               variant="outline"
-              onClick={() => void call("prioritize_task", params).catch(ignore)}
+              onClick={() =>
+                void call("prioritize_task", params).catch(alreadyReported)
+              }
             >
               {t("prioritize_task")}
             </Button>
@@ -84,7 +86,7 @@ export function TaskActions({
                     .then(() =>
                       go({ projectId: board.id, view, replace: true }),
                     )
-                    .catch(ignore);
+                    .catch(alreadyReported);
               }}
             >
               {t("cancel_task")}

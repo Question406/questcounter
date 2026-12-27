@@ -16,9 +16,9 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { allTasks, type Board } from "@/domain/board";
-import { call } from "@/state/mutations";
+import { call, alreadyReported } from "@/state/mutations";
 import { go } from "@/state/navigation";
-import { ignore } from "@/shared/editing/fields";
+
 import { Button } from "@/ui/button";
 import { Choice } from "@/ui/choice";
 import { DropdownMenuItem } from "@/ui/dropdown-menu";
@@ -83,7 +83,7 @@ export default function Experiments({ board }: { board: Board }) {
       archived: !r.archived,
     })
       .then(() => expand(0))
-      .catch(ignore);
+      .catch(alreadyReported);
   }
   const hours = list?.reduce((s, r) => s + (r.gpuHours ?? 0), 0);
   return (

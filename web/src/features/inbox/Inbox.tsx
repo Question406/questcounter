@@ -1,10 +1,10 @@
 import { DesktopSettings } from "./DesktopSettings";
-import { call } from "@/state/mutations";
+import { call, alreadyReported } from "@/state/mutations";
 import { ArrowRight, Bell } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/ui/sheet";
-import { ignore } from "@/shared/editing/fields";
+
 import { t, stamp } from "@/locales/strings";
 import { go } from "@/state/navigation";
 import { useApp } from "@/state/store";
@@ -54,7 +54,7 @@ export function Inbox() {
                 onClick={() =>
                   void call("read_all", {
                     deliveryIds: data.inbox.map((i) => i.id),
-                  }).catch(ignore)
+                  }).catch(alreadyReported)
                 }
               >
                 {t("readAll")}
@@ -97,7 +97,7 @@ export function Inbox() {
                         void call("snooze", {
                           deliveryId: d.id,
                           minutes: 15,
-                        }).catch(ignore)
+                        }).catch(alreadyReported)
                       }
                     >
                       {t("snooze")}
@@ -108,7 +108,7 @@ export function Inbox() {
                         void call("read_delivery", {
                           projectId: d.projectId,
                           deliveryId: d.id,
-                        }).catch(ignore)
+                        }).catch(alreadyReported)
                       }
                     >
                       {t("read")}

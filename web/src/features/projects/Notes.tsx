@@ -7,11 +7,11 @@ import { Plus, BookOpen, GitPullRequest } from "lucide-react";
 import { Button } from "@/ui/button";
 import { Badge } from "@/ui/badge";
 import { Markdown } from "@/shared/markdown/markdown";
-import { ignore } from "@/shared/editing/fields";
+
 import { type Board } from "@/domain/board";
 import { type Note } from "@/domain/projects";
 import { go } from "@/state/navigation";
-import { call } from "@/state/mutations";
+import { call, alreadyReported } from "@/state/mutations";
 import { t, stamp, dueDate } from "@/locales/strings";
 import { Reference } from "@/shared/markdown/Links";
 
@@ -38,7 +38,7 @@ export function Notes({ board }: { board: Board }) {
       knowledgeId: n.id,
       expectedRevision: n.revision,
       status,
-    }).catch(ignore);
+    }).catch(alreadyReported);
   }
   return (
     <div className="records">

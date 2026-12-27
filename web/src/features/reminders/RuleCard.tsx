@@ -1,11 +1,11 @@
 import { useProject } from "@/state/project";
 import { CalendarClock } from "lucide-react";
 import { Badge } from "@/ui/badge";
-import { ignore } from "@/shared/editing/fields";
+
 import { type Rule, type Spec } from "@/domain/reminders";
 import { Button } from "@/ui/button";
 import { go } from "@/state/navigation";
-import { call } from "@/state/mutations";
+import { call, alreadyReported } from "@/state/mutations";
 import { t, stamp, weekdays } from "@/locales/strings";
 
 function timing(s: Spec) {
@@ -59,7 +59,7 @@ export function RuleCard({
       version: r.version,
       enabled,
       archived,
-    }).catch(ignore);
+    }).catch(alreadyReported);
   }
   const s = r.spec,
     relatedTask = s.taskId ?? r.captureId;
