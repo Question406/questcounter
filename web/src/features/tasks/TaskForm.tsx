@@ -8,7 +8,7 @@ import { PersonInput } from "@/ui/person-input";
 import { DateField } from "@/ui/calendar";
 import { Merge } from "@/shared/editing/Merge";
 import { same } from "@/shared/editing/changes";
-import { useCreate } from "@/state/useCreate";
+import { useFormCommand } from "@/state/useFormCommand";
 import { useState } from "react";
 import { Tag, Plus, ListPlus } from "lucide-react";
 import { toast } from "sonner";
@@ -16,7 +16,6 @@ import { Input } from "@/ui/input";
 import { MarkdownInput } from "@/shared/markdown/markdown";
 import { type Board, allTasks } from "@/domain/board";
 import { type Task } from "@/domain/tasks";
-import { call } from "@/state/mutations";
 import { useDefaultAssignee } from "@/state/store";
 import { go } from "@/state/navigation";
 import { t, categories, categoryLabel } from "@/locales/strings";
@@ -44,7 +43,7 @@ export function TaskForm({
   limited?: boolean;
   close: () => void;
 }) {
-  const create = useCreate();
+  const submit = useFormCommand();
   const defaultAssignee = useDefaultAssignee();
   const [original, remember] = useState(() => draft(task, defaultAssignee));
   const [base, setBase] = useState(task?.version),
@@ -71,13 +70,13 @@ export function TaskForm({
     let created: number | undefined;
     if (!task)
       created = (
-        await create("create_tasks", {
+        await submit("create_tasks", {
           projectId: board.id,
           tasks: [{ ...input, dependsOnTaskIds: prerequisiteTaskIds }],
         })
       ).ids[0];
     else
-      await call("update_task_details", {
+      await submit("update_task_details", {
         projectId: board.id,
         taskId: task.id,
         expectedVersion: base ?? task.version,

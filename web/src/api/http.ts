@@ -1,3 +1,5 @@
+import { createsRecord } from "./commands";
+
 /** A response received from the board. Network failures keep their native error. */
 export class ApiError extends Error {
   constructor(
@@ -57,7 +59,10 @@ export function post<T>(
   return request<T>(
     "call/" + name,
     { method: "POST", headers, body: JSON.stringify(input), signal },
-    "requestId" in input && !!input.requestId,
+    "requestId" in input &&
+      typeof input.requestId === "string" &&
+      !!input.requestId &&
+      createsRecord(name, input),
   );
 }
 

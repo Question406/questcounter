@@ -3,9 +3,8 @@ import { useDraft } from "@/shared/editing/useDraft";
 import { DraftBanner } from "@/shared/editing/DraftBanner";
 import { useState } from "react";
 import { Library, Folder, Pin } from "lucide-react";
-import { call } from "@/state/mutations";
 import { t } from "@/locales/strings";
-import { useCreate } from "@/state/useCreate";
+import { useFormCommand } from "@/state/useFormCommand";
 import { same } from "@/shared/editing/changes";
 import { Choice } from "@/ui/choice";
 import { Toggle } from "@/ui/toggle";
@@ -36,7 +35,7 @@ export function ResourceEditor({
     update,
     base?.version,
   );
-  const create = useCreate();
+  const submit = useFormCommand();
   function change(url: string) {
     let kind = v.kind;
     if (!manual) {
@@ -57,7 +56,7 @@ export function ResourceEditor({
     update({ ...v, kind, url });
   }
   function save() {
-    void (base ? call : create)("save_resource", {
+    void submit("save_resource", {
       projectId,
       ...v,
       resourceId: base?.id,

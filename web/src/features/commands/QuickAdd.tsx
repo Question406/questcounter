@@ -14,7 +14,7 @@ import { TimeField } from "@/ui/time";
 import { DateField } from "@/ui/calendar";
 import { t } from "@/locales/strings";
 import { parseCapture } from "./capture";
-import { useCreate } from "@/state/useCreate";
+import { useFormCommand } from "@/state/useFormCommand";
 import { capture } from "@/state/launcher";
 import "./quickAdd.css";
 
@@ -38,7 +38,7 @@ export default function QuickAdd({
   const [alarm, toggle] = useState<boolean>();
   const [time, setTime] = useState<string>();
   const [manual, force] = useState(false);
-  const create = useCreate();
+  const submit = useFormCommand();
   const today = localDate(now).slice(0, 10);
   const parsed = manual
     ? { title: raw.trim(), projectId: 0, day: "", time: "", invalid: false }
@@ -119,7 +119,7 @@ export default function QuickAdd({
   }
   async function save() {
     if (disabled) return;
-    const out = await create("quick_add", {
+    const out = await submit("quick_add", {
       projectId: owner,
       title: title.trim(),
       planDate: day,

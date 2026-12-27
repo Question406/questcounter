@@ -12,11 +12,10 @@ import { type Rule, type Spec } from "@/domain/reminders";
 import { type Task } from "@/domain/tasks";
 import { allTasks } from "@/domain/board";
 
-import { call } from "@/state/mutations";
 import { t, weekdays, errorText } from "@/locales/strings";
 import { Merge } from "@/shared/editing/Merge";
 import { same } from "@/shared/editing/changes";
-import { useCreate } from "@/state/useCreate";
+import { useFormCommand } from "@/state/useFormCommand";
 import { initialSchedule, wallTime } from "./timeZones";
 import { Schedule } from "./Schedule";
 import { plus } from "@/lib/dates";
@@ -65,7 +64,7 @@ export function RuleForm({
               : {}),
           },
   );
-  const create = useCreate();
+  const submit = useFormCommand();
   const [draft, set] = useState<Spec & { enabled: boolean }>(initial);
   const cloud = useDraft(
     "reminder:" +
@@ -121,7 +120,7 @@ export function RuleForm({
       spec.align = false;
     }
     try {
-      await (base ? call : create)("save_rule", {
+      await submit("save_rule", {
         projectId: board.id,
         ruleId: base?.id,
         version: base?.version,

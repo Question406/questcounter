@@ -1,10 +1,12 @@
 import { useRef } from "react";
-import type { Command, Params } from "@/api/commands";
+import { createsRecord, type Command, type Params } from "@/api/commands";
 import { call } from "./mutations";
 
-export function useCreate() {
+// Keep the same receipt for a manual resubmission of an unchanged form.
+export function useFormCommand() {
   const last = useRef({ body: "", requestId: "" });
   return <K extends Command>(op: K, params: Params<K>) => {
+    if (!createsRecord(op, params)) return call(op, params);
     const body = JSON.stringify([op, params]);
     if (last.current.body !== body)
       last.current = {

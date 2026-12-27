@@ -10,11 +10,10 @@ import {
   ChartNoAxesColumn,
 } from "lucide-react";
 import { allTasks, type Board } from "@/domain/board";
-import { call } from "@/state/mutations";
 import { Actions, Field, ignore, Modal } from "@/shared/editing/fields";
 import { Merge } from "@/shared/editing/Merge";
 import { same } from "@/shared/editing/changes";
-import { useCreate } from "@/state/useCreate";
+import { useFormCommand } from "@/state/useFormCommand";
 import { Choice } from "@/ui/choice";
 import { Input } from "@/ui/input";
 import { MarkdownInput } from "@/shared/markdown/markdown";
@@ -63,7 +62,7 @@ export function ExperimentEditor({
   const [base, setBase] = useState(initial);
   const [original] = useState(() => fields(initial ?? copy, !!copy));
   const [v, set] = useState(original);
-  const create = useCreate();
+  const submit = useFormCommand();
   const conflict = base && latest && latest.version !== base.version;
   const close = () => finish();
   const tasks = allTasks(board);
@@ -102,7 +101,7 @@ export function ExperimentEditor({
   }
   function save() {
     const { title, sourceTaskId, gpuHours, ...experiment } = v;
-    void (base ? call : create)("save_experiment", {
+    void submit("save_experiment", {
       projectId: board.id,
       title,
       experimentId: base?.id,

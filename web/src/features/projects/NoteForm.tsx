@@ -17,12 +17,11 @@ import { Actions, Field, ignore, Modal } from "@/shared/editing/fields";
 import { type Board, allTasks } from "@/domain/board";
 import { type Note } from "@/domain/projects";
 import { useDefaultAssignee } from "@/state/store";
-import { call } from "@/state/mutations";
 import { localDate } from "@/lib/dates";
 import { t } from "@/locales/strings";
 import { Merge } from "@/shared/editing/Merge";
 import { same } from "@/shared/editing/changes";
-import { useCreate } from "@/state/useCreate";
+import { useFormCommand } from "@/state/useFormCommand";
 
 function progressTemplate(name = "") {
   return t("snapshot", { assignee: name && " · " + name });
@@ -64,7 +63,7 @@ export function NoteForm({
     set,
     base?.revision,
   );
-  const create = useCreate();
+  const submit = useFormCommand();
   const [error, fail] = useState(false);
   const bind = (k: "title" | "content" | "progressDate" | "reviewDate") => ({
     value: v[k],
@@ -81,16 +80,13 @@ export function NoteForm({
       fail(true);
       return;
     }
-    await (base ? call : create)(
-      base ? "update_draft" : "submit_knowledge_draft",
-      {
-        ...v,
-        projectId: board.id,
-        knowledgeId: base?.id,
-        expectedRevision: base?.revision,
-        supersedes: correction?.id ?? base?.supersedes,
-      },
-    );
+    await submit(base ? "update_draft" : "submit_knowledge_draft", {
+      ...v,
+      projectId: board.id,
+      knowledgeId: base?.id,
+      expectedRevision: base?.revision,
+      supersedes: correction?.id ?? base?.supersedes,
+    });
     cloud.done();
     close();
   }

@@ -63,3 +63,26 @@ test("invalid JSON retains the HTTP status and uses a safe error code", async ()
     message: "server",
   });
 });
+
+test("an accidental receipt on an edit or an unsupported command never enables retries", async () => {
+  let requests = 0;
+  globalThis.fetch = async () => {
+    requests++;
+    throw new TypeError("offline");
+  };
+  for (const [op, fields] of [
+    ["save_rule", { ruleId: 4 }],
+    ["save_resource", { resourceId: 1 }],
+    ["save_experiment", { experimentId: 8 }],
+    ["cancel_task", { taskId: 6 }],
+  ] as const) {
+    await expect(
+      post(op, { ...fields, requestId: "unexpected" }),
+    ).rejects.toThrow("offline");
+  }
+  expect(requests).toBe(4);
+  await expect(
+    post("save_rule", { ruleId: undefined, requestId: "new" }),
+  ).rejects.toThrow("offline");
+  expect(requests).toBe(6);
+});

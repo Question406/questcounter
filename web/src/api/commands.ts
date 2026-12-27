@@ -110,7 +110,27 @@ type Inputs = TaskCommands &
   ProjectCommands &
   ReminderCommands & { undo: { undoKey: string } };
 export type Command = keyof Inputs;
-export type Params<K extends Command> = Inputs[K] & { requestId?: string };
+export type Params<K extends Command> = Inputs[K];
+
+// Match the creation receipt rules in internal/tracker/creation.go.
+// A save can either create a record or edit an existing version.
+export function createsRecord(op: string, params: object) {
+  switch (op) {
+    case "create_project":
+    case "create_tasks":
+    case "quick_add":
+    case "submit_knowledge_draft":
+      return true;
+    case "save_experiment":
+      return !("experimentId" in params && params.experimentId);
+    case "save_resource":
+      return !("resourceId" in params && params.resourceId);
+    case "save_rule":
+      return !("ruleId" in params && params.ruleId);
+    default:
+      return false;
+  }
+}
 
 // Responses expose the fields consumed by this client. Creation receipts
 // intentionally contain fewer fields than the full records in a snapshot.

@@ -1,7 +1,7 @@
 import { useDraft } from "@/shared/editing/useDraft";
 import { DraftBanner } from "@/shared/editing/DraftBanner";
 import { Merge } from "@/shared/editing/Merge";
-import { useCreate } from "@/state/useCreate";
+import { useFormCommand } from "@/state/useFormCommand";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Input } from "@/ui/input";
@@ -19,7 +19,7 @@ export function ProjectForm({
   project?: ProjectInfo;
   close: () => void;
 }) {
-  const create = useCreate();
+  const submit = useFormCommand();
   const [original, remember] = useState(project);
   const [base, setBase] = useState(project?.version),
     [name, setName] = useState(project?.name || ""),
@@ -36,15 +36,12 @@ export function ProjectForm({
     base,
   );
   async function save() {
-    const p = await (project ? call : create)(
-      project ? "update_project" : "create_project",
-      {
-        projectId: project?.id,
-        version: base,
-        name,
-        description: desc,
-      },
-    );
+    const p = await submit(project ? "update_project" : "create_project", {
+      projectId: project?.id,
+      version: base,
+      name,
+      description: desc,
+    });
     cloud.done();
     close();
     if (!project) go({ projectId: p.id });
