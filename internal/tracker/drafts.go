@@ -13,7 +13,7 @@ import (
 // from reviving a draft another device already discarded or submitted.
 var editorKey = regexp.MustCompile(`^(project|task|note|experiment|weekly|capture|resource|reminder):[0-9:.-]{1,78}$`)
 
-func (q query) editorDraft(key string) storage.Row {
+func (q boardTx) editorDraft(key string) storage.Row {
 	validation.Require(editorKey.MatchString(key), 422, "invalid_text")
 	r := q.Rows("SELECT content,updated_at,version FROM editor_draft WHERE slot=?", key)
 	if len(r) == 0 {
@@ -22,7 +22,7 @@ func (q query) editorDraft(key string) storage.Row {
 	return r[0]
 }
 
-func (q query) syncDraft(a command.Input) storage.Row {
+func (q boardTx) syncDraft(a command.Input) storage.Row {
 	d := q.editorDraft(a.DraftKey)
 	validation.Version(a.ExpectedVersion, d.Num("version"))
 	if a.Content != "" {

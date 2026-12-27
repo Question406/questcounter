@@ -11,11 +11,11 @@ import (
 
 // View is valid only inside the Read callback. Multiple queries in one
 // response observe a single snapshot, including task and reminder details.
-type View struct{ q query }
+type View struct{ q boardTx }
 
 func (s *Service) Read(ctx context.Context, fn func(View) any) (any, error) {
 	return storage.Transact(ctx, s.db, func(tx storage.Tx) any {
-		return fn(View{q: query{Tx: tx, policy: s.policy}})
+		return fn(View{q: boardTx{Tx: tx, policy: s.policy}})
 	})
 }
 

@@ -9,7 +9,7 @@ import (
 
 // ProjectView binds all lookups to a project verified in the current view.
 type ProjectView struct {
-	q       query
+	q       boardTx
 	pid     int64
 	project storage.Row
 }

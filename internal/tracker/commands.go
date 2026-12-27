@@ -9,7 +9,7 @@ import (
 	"github.com/Question406/questcounter/internal/validation"
 )
 
-func (q query) execute(op string, a command.Input) storage.Row {
+func (q boardTx) execute(op string, a command.Input) storage.Row {
 	validation.Require(command.Lookup(op) != "", 404, "tool")
 	switch op {
 	case "sync_draft":

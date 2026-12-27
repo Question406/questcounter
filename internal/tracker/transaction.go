@@ -1,9 +1,6 @@
 package tracker
 
 import (
-	"context"
-	"database/sql"
-
 	"github.com/Question406/questcounter/internal/storage"
 	"github.com/Question406/questcounter/internal/tasks"
 )
@@ -14,15 +11,12 @@ type Policy struct {
 	Paused, LocalHooks                  bool
 }
 
-type query struct {
+// boardTx combines the current transaction with policy supplied by the host.
+type boardTx struct {
 	storage.Tx
 	policy Policy
 }
 
-func transaction(db *sql.DB, fn func(query) any) (any, error) {
-	return storage.Transact(context.Background(), db, func(tx storage.Tx) any { return fn(query{Tx: tx}) })
-}
-
-func (q query) tasks() tasks.Board {
+func (q boardTx) tasks() tasks.Board {
 	return tasks.Board{Tx: q.Tx, DefaultAssignee: q.policy.DefaultAssignee, SharedDetailsOwner: q.policy.SharedDetailsOwner}
 }

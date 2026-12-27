@@ -29,7 +29,7 @@ func legacyTaskKey(a command.Input) string {
 
 // Store only creation receipts. Never cache requests, claim credentials or
 // webhook addresses. Content alone is not an identity: intentional copies work.
-func (q query) command(op string, a command.Input) storage.Row {
+func (q boardTx) command(op string, a command.Input) storage.Row {
 	if a.RequestID == "" {
 		return q.execute(op, a)
 	}

@@ -7,8 +7,8 @@ import (
 	"github.com/Question406/questcounter/internal/validation"
 )
 
-func (q query) project(id int64) storage.Row { return q.One("SELECT * FROM project WHERE id=?", id) }
-func (q query) projects() []storage.Row {
+func (q boardTx) project(id int64) storage.Row { return q.One("SELECT * FROM project WHERE id=?", id) }
+func (q boardTx) projects() []storage.Row {
 	list := q.Rows("SELECT id,name,status,description,version,updated_at FROM project ORDER BY id")
 	for _, p := range list {
 		counts := map[string]int64{}
@@ -28,7 +28,7 @@ func (q query) projects() []storage.Row {
 	return list
 }
 
-func (q query) saveProject(op string, a command.Input) storage.Row {
+func (q boardTx) saveProject(op string, a command.Input) storage.Row {
 	name := validation.Text(a.Name, 200)
 	var description string
 	if a.Description != nil {
@@ -51,7 +51,7 @@ func (q query) saveProject(op string, a command.Input) storage.Row {
 	return q.project(a.ProjectID)
 }
 
-func (q query) projectState(a command.Input) storage.Row {
+func (q boardTx) projectState(a command.Input) storage.Row {
 	p := q.project(a.ProjectID)
 	validation.Version(a.Version, p.Num("version"))
 	validation.Require(a.Status == "ARCHIVED" || a.Status == "ACTIVE", 422, "transition")
@@ -68,7 +68,7 @@ func (q query) projectState(a command.Input) storage.Row {
 }
 
 // Resolve a project once, including commands addressed by task ID or project name.
-func (q query) activeProject(a command.Input) storage.Row {
+func (q boardTx) activeProject(a command.Input) storage.Row {
 	pid := a.ProjectID
 	if a.ProjectName != "" {
 		found := q.One("SELECT id FROM project WHERE normalized_name=?", validation.Normalize(a.ProjectName)).Num("id")

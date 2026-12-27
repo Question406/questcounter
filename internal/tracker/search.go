@@ -9,7 +9,7 @@ import (
 
 // Limit each result type independently so a busy project cannot push out
 // decisions and task history. Never search credentials or channel targets.
-func (q query) search(term string) []storage.Row {
+func (q boardTx) search(term string) []storage.Row {
 	term = strings.TrimSpace(term)
 	validation.Require(len([]rune(term)) <= 200, 422, "invalid_text")
 	out := []storage.Row{}

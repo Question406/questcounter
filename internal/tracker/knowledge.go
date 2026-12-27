@@ -9,7 +9,7 @@ import (
 	"github.com/Question406/questcounter/internal/validation"
 )
 
-func (q query) saveKnowledge(pid int64, op string, a command.Input) storage.Row {
+func (q boardTx) saveKnowledge(pid int64, op string, a command.Input) storage.Row {
 	validation.Require(slices.Contains([]string{"DECISION", "CONVENTION", "PITFALL", "TROUBLESHOOTING"}, a.Kind), 422, "kind")
 	if a.SourceTaskID != nil {
 		q.One("SELECT id FROM task WHERE project_id=? AND id=?", pid, *a.SourceTaskID)
@@ -29,7 +29,7 @@ func (q query) saveKnowledge(pid int64, op string, a command.Input) storage.Row 
 	return q.One("SELECT * FROM project_knowledge WHERE id=?", id)
 }
 
-func (q query) reviewKnowledge(pid int64, a command.Input) storage.Row {
+func (q boardTx) reviewKnowledge(pid int64, a command.Input) storage.Row {
 	k := q.One("SELECT * FROM project_knowledge WHERE id=? AND project_id=?", a.KnowledgeID, pid)
 	validation.Version(&a.ExpectedRevision, k.Num("revision"))
 	validation.Require(a.Status == "ACTIVE" && k["status"] == "DRAFT" || a.Status == "DEPRECATED" && k["status"] != "DEPRECATED", 422, "transition")

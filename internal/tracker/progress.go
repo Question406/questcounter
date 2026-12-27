@@ -28,7 +28,7 @@ func originalTemplate(body, assignee string) bool {
 	return false
 }
 
-func (q query) progressFields(pid, id int64, a command.Input) {
+func (q boardTx) progressFields(pid, id int64, a command.Input) {
 	d := ""
 	if a.Kind == "CONVENTION" {
 		d = validation.Date(a.ProgressDate)

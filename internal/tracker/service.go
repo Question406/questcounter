@@ -37,7 +37,7 @@ func (s *Service) Call(ctx context.Context, op string, a command.Input, session 
 		return reminders.TestChannel(ctx, s.db, s.policy.LocalHooks, a)
 	}
 	return storage.Transact(ctx, s.db, func(tx storage.Tx) storage.Row {
-		q := query{Tx: tx, policy: s.policy}
+		q := boardTx{Tx: tx, policy: s.policy}
 		switch op {
 		case "check_claim":
 			return storage.Row{"valid": q.tasks().CheckClaim(a.TaskID, a.ClaimToken)}
