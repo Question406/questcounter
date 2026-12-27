@@ -148,7 +148,10 @@ export default function HealthPage() {
           {expanded === p.projectId && (
             <div className="healthDetails">
               {p.deadlines.map((x) => (
-                <button key={x.id} onClick={() => go(p.projectId, x.id)}>
+                <button
+                  key={x.id}
+                  onClick={() => go({ projectId: p.projectId, taskId: x.id })}
+                >
                   <CalendarDays />
                   <span>
                     #{x.id} {x.title}
@@ -157,7 +160,10 @@ export default function HealthPage() {
                 </button>
               ))}
               {p.waiting.map((x) => (
-                <button key={x.ruleId} onClick={() => go(p.projectId, x.id)}>
+                <button
+                  key={x.ruleId}
+                  onClick={() => go({ projectId: p.projectId, taskId: x.id })}
+                >
                   <MessagesSquare />
                   <span>
                     {x.person} · {x.subject}
@@ -170,7 +176,7 @@ export default function HealthPage() {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => go(p.projectId)}
+                  onClick={() => go({ projectId: p.projectId })}
                 >
                   {t("board")}
                   <ArrowUpRight />
@@ -178,7 +184,9 @@ export default function HealthPage() {
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => go(p.projectId, 0, "timeline")}
+                  onClick={() =>
+                    go({ projectId: p.projectId, view: "timeline" })
+                  }
                 >
                   <History />
                   {t("timeline")}

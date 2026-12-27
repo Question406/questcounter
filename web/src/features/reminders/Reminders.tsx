@@ -1,3 +1,4 @@
+import { useApp } from "@/state/store";
 import { useProject } from "@/state/project";
 import { useState, useEffect } from "react";
 import { startReminder, useLauncher } from "@/state/launcher";
@@ -53,19 +54,14 @@ export function Reminders() {
     reminders: { rules, deliveries },
     notifications: { channels },
   } = useProject();
+  const ruleId = useApp((s) => s.ruleId);
   const [editing, edit] = useState<{ rule?: Rule; copy?: Rule }>();
   const [settings, manage] = useState(false),
     [archive, show] = useState(
-      () =>
-        !!rules.find(
-          (r) =>
-            r.id === Number(new URLSearchParams(location.search).get("rule")),
-        )?.archived,
+      () => !!rules.find((r) => r.id === ruleId)?.archived,
     ),
     [failed, only] = useState(false);
-  const [filter, select] = useState(
-    () => Number(new URLSearchParams(location.search).get("rule")) || 0,
-  );
+  const [filter, select] = useState(() => ruleId || 0);
   const active = board.status === "ACTIVE";
   const launch = useLauncher((s) => s.reminder);
   useEffect(() => {
@@ -172,7 +168,13 @@ export function Reminders() {
                 allTasks(board).some((x) => x.id === relatedTask) && (
                   <button
                     className="link"
-                    onClick={() => go(board.id, relatedTask, "reminders")}
+                    onClick={() =>
+                      go({
+                        projectId: board.id,
+                        taskId: relatedTask,
+                        view: "reminders",
+                      })
+                    }
                   >
                     #{relatedTask}
                   </button>
@@ -266,7 +268,11 @@ export function Reminders() {
               className="link"
               onClick={() => {
                 if (d.taskId) {
-                  go(board.id, d.taskId, "reminders");
+                  go({
+                    projectId: board.id,
+                    taskId: d.taskId,
+                    view: "reminders",
+                  });
                   return;
                 }
                 select(d.ruleId);

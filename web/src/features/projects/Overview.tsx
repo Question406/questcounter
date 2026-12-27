@@ -136,7 +136,7 @@ export function Overview({
               <button
                 key={p.id}
                 className="projectRow"
-                onClick={() => go(p.id)}
+                onClick={() => go({ projectId: p.id })}
               >
                 <div className="row">
                   <ProjectMark id={p.id} />

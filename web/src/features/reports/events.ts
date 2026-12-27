@@ -36,9 +36,13 @@ export type EventItem = {
 };
 export function openEvent(item: EventItem, fromTimeline = false) {
   if (item.kind === "experiment")
-    go(item.projectId, 0, "experiments", false, 0, item.id);
+    go({ projectId: item.projectId, view: "experiments", entryId: item.id });
   else if (item.kind === "progress" || item.kind === "decision")
-    go(item.projectId, 0, "notes", false, 0, item.id);
+    go({ projectId: item.projectId, view: "notes", entryId: item.id });
   else if (!item.cancelled)
-    go(item.projectId, item.id, fromTimeline ? "timeline" : "board");
+    go({
+      projectId: item.projectId,
+      taskId: item.id,
+      view: fromTimeline ? "timeline" : "board",
+    });
 }

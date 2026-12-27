@@ -1,3 +1,4 @@
+import type { View } from "@/state/routes";
 import { read } from "@/api/http";
 import { useState, useEffect, useRef, type ReactNode } from "react";
 import {
@@ -63,9 +64,9 @@ const icons = {
 };
 
 export default function CommandMenu({ create }: { create: () => void }) {
-  const { pid, data } = useApp();
+  const { projectId, data } = useApp();
   const [query, search] = useState("");
-  const [choosing, pick] = useState("");
+  const [choosing, pick] = useState<View | "">("");
   const [active, select] = useState(0);
   const [results, set] = useState<{
     query: string;
@@ -81,13 +82,13 @@ export default function CommandMenu({ create }: { create: () => void }) {
   function openReminder(id: number) {
     close();
     startReminder(id);
-    go(id, 0, "reminders");
+    go({ projectId: id, view: "reminders" });
   }
   function reset(value: string) {
     search(value);
     select(0);
   }
-  function choose(show: string) {
+  function choose(show: View | "") {
     pick(show);
     reset("");
     input.current?.focus();
@@ -133,7 +134,7 @@ export default function CommandMenu({ create }: { create: () => void }) {
       icon: <Bell />,
       keywords: "reminder",
       run: () => {
-        const project = projects.find((x) => x.id === pid);
+        const project = projects.find((x) => x.id === projectId);
         if (project) openReminder(project.id);
         else if (projects.length) choose("reminders");
         else {
@@ -157,7 +158,7 @@ export default function CommandMenu({ create }: { create: () => void }) {
       icon: <CalendarCheck2 />,
       run: () => {
         close();
-        go(0, 0, "today");
+        go({ view: "today" });
       },
     },
     {
@@ -166,7 +167,7 @@ export default function CommandMenu({ create }: { create: () => void }) {
       icon: <MessagesSquare />,
       run: () => {
         close();
-        go(0, 0, "waiting");
+        go({ view: "waiting" });
       },
     },
     {
@@ -189,19 +190,19 @@ export default function CommandMenu({ create }: { create: () => void }) {
   ] as const) {
     const scoped =
       view !== "calendar" && view !== "health" && view !== "weekly";
-    if (scoped && !pid && !projects.length) continue;
+    if (scoped && !projectId && !projects.length) continue;
     base.push({
       title: t(label),
       group: nav,
       keywords: view,
       icon: <Icon />,
       run: () => {
-        if (scoped && !pid) {
+        if (scoped && !projectId) {
           choose(view);
           return;
         }
         close();
-        go(scoped ? pid : 0, 0, view);
+        go({ projectId: scoped ? projectId : 0, view });
       },
     });
   }
@@ -234,19 +235,20 @@ export default function CommandMenu({ create }: { create: () => void }) {
             run: () => {
               close();
               if (h.kind === "note")
-                go(h.projectId, 0, "notes", false, 0, h.id);
+                go({ projectId: h.projectId, view: "notes", entryId: h.id });
               else if (h.kind === "experiment" || h.kind === "resource")
-                go(
-                  h.projectId,
-                  0,
-                  h.kind === "experiment" ? "experiments" : "resources",
-                  false,
-                  0,
-                  h.id,
-                );
+                go({
+                  projectId: h.projectId,
+                  view: h.kind === "experiment" ? "experiments" : "resources",
+                  entryId: h.id,
+                });
               else if (h.kind === "rule")
-                go(h.projectId, 0, "reminders", false, h.id);
-              else go(h.projectId, h.kind === "project" ? 0 : h.id);
+                go({ projectId: h.projectId, view: "reminders", ruleId: h.id });
+              else
+                go({
+                  projectId: h.projectId,
+                  taskId: h.kind === "project" ? 0 : h.id,
+                });
             },
           };
         })
@@ -261,7 +263,7 @@ export default function CommandMenu({ create }: { create: () => void }) {
             if (choosing === "reminders") openReminder(p.id);
             else {
               close();
-              go(p.id, 0, choosing);
+              go({ projectId: p.id, view: choosing });
             }
           },
         }))

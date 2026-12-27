@@ -59,11 +59,11 @@ const projectViews = [
   ["resources", Library],
 ] as const;
 export function Workspace({ board }: { board: Board }) {
-  const { tid, view, data } = useApp();
+  const { taskId, view, data, entryId, ruleId } = useApp();
   const [dialog, show] = useState(""),
     [expanded, expand] = useState(false),
     [move, ask] = useState<Move>();
-  const task = allTasks(board).find((task) => task.id === tid);
+  const task = allTasks(board).find((task) => task.id === taskId);
   useLayoutEffect(() => {
     const active = document.querySelector<HTMLElement>(".tabs .activeTab");
     if (active && active.parentElement)
@@ -93,7 +93,7 @@ export function Workspace({ board }: { board: Board }) {
       void checkClaim(m.task)
         .then((ok) => {
           if (ok) ask(m);
-          else go(board.id, m.task.id);
+          else go({ projectId: board.id, taskId: m.task.id });
         })
         .catch(() => toast.error(t("server")));
       return;
@@ -158,7 +158,7 @@ export function Workspace({ board }: { board: Board }) {
                 key={key}
                 className={key === view ? "activeTab" : ""}
                 aria-current={key === view ? "page" : undefined}
-                onClick={() => go(board.id, 0, key)}
+                onClick={() => go({ projectId: board.id, view: key })}
               >
                 <Icon />
                 {t(key)}
@@ -182,7 +182,7 @@ export function Workspace({ board }: { board: Board }) {
               {projectViews.map(([key, Icon]) => (
                 <DropdownMenuItem
                   key={key}
-                  onSelect={() => go(board.id, 0, key)}
+                  onSelect={() => go({ projectId: board.id, view: key })}
                 >
                   <Icon />
                   {t(key)}
@@ -207,19 +207,19 @@ export function Workspace({ board }: { board: Board }) {
         </Suspense>
       ) : view === "experiments" ? (
         <Suspense fallback={null}>
-          <Experiments key={location.search} board={board} />
+          <Experiments key={entryId} board={board} />
         </Suspense>
       ) : view === "resources" ? (
         <Suspense fallback={null}>
-          <Resources key={location.search} board={board} />
+          <Resources key={entryId} board={board} />
         </Suspense>
       ) : view === "notes" ? (
         <Suspense fallback={<p className="welcome">…</p>}>
-          <Notes board={board} key={location.search} />
+          <Notes board={board} key={entryId} />
         </Suspense>
       ) : (
         <Suspense fallback={<p className="welcome">…</p>}>
-          <Reminders key={location.search} />
+          <Reminders key={ruleId} />
         </Suspense>
       )}
       {dialog === "edit" && (

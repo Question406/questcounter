@@ -77,13 +77,12 @@ export function Inbox() {
                   size="sm"
                   onClick={() => {
                     setInbox(false);
-                    go(
-                      d.projectId,
-                      d.taskId || 0,
-                      d.taskId ? "board" : "reminders",
-                      false,
-                      d.taskId ? 0 : d.ruleId,
-                    );
+                    go({
+                      projectId: d.projectId,
+                      taskId: d.taskId || 0,
+                      view: d.taskId ? "board" : "reminders",
+                      ruleId: d.taskId ? 0 : d.ruleId,
+                    });
                   }}
                 >
                   {t(d.taskId ? "viewTask" : "reminders")}

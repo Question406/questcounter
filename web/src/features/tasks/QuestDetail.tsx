@@ -22,7 +22,7 @@ import { Badge } from "@/ui/badge";
 import { type Board, type Move, allTasks } from "@/domain/board";
 import { type Log, type Task, type Status } from "@/domain/tasks";
 import { useApp } from "@/state/store";
-import { go } from "@/state/navigation";
+import { go, closeTask } from "@/state/navigation";
 import {
   t,
   stamp,
@@ -53,33 +53,11 @@ export function QuestDetail({
   const shared = detail?.sharedDetails && !valid;
   const tasks = allTasks(board);
   const downstream = tasks.filter((i) => i.prerequisites.includes(task.id));
-  function close() {
-    const from = new URLSearchParams(location.search).get("from");
-    if (
-      from === "today" ||
-      from === "waiting" ||
-      from === "health" ||
-      from === "calendar" ||
-      from === "weekly"
-    )
-      go(0, 0, from, true);
-    else
-      go(
-        board.id,
-        0,
-        view,
-        true,
-        0,
-        view === "experiments"
-          ? Number(new URLSearchParams(location.search).get("entry"))
-          : 0,
-      );
-  }
   return (
     <Sheet
       open
       onOpenChange={(v) => {
-        if (!v && canClose(sheet.current)) close();
+        if (!v && canClose(sheet.current)) closeTask();
       }}
     >
       <SheetContent
@@ -217,7 +195,7 @@ export function QuestDetail({
             <button
               className="row link"
               key={id}
-              onClick={() => go(board.id, id, view)}
+              onClick={() => go({ projectId: board.id, taskId: id, view })}
             >
               #{id} {tasks.find((i) => i.id === id)?.title}
               {!task.waitingFor.includes(id) && <Check />}
@@ -236,7 +214,7 @@ export function QuestDetail({
               <button
                 className="row link"
                 key={i.id}
-                onClick={() => go(board.id, i.id, view)}
+                onClick={() => go({ projectId: board.id, taskId: i.id, view })}
               >
                 #{i.id} {i.title} · {t(i.status)}
               </button>

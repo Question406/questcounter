@@ -15,8 +15,8 @@ export function Header({
   open: () => void;
   collapse: () => void;
 }) {
-  const { data, pid } = useApp();
-  const p = data?.projects.find((p) => p.id === pid);
+  const { data, projectId } = useApp();
+  const p = data?.projects.find((p) => p.id === projectId);
   return (
     <header className="row">
       <Button

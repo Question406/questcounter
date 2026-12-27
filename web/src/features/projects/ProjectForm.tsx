@@ -46,7 +46,7 @@ export function ProjectForm({
     );
     cloud.done();
     close();
-    if (!project) go(p.id);
+    if (!project) go({ projectId: p.id });
     toast.success(t("saved"), { id: "saved", duration: 1400 });
   }
   return (

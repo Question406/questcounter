@@ -133,8 +133,12 @@ export function Agenda({
                 key={(task ? "t" : "r") + item.id}
                 onClick={() =>
                   task
-                    ? go(item.projectId, item.id)
-                    : go(item.projectId, 0, "notes", false, 0, item.id)
+                    ? go({ projectId: item.projectId, taskId: item.id })
+                    : go({
+                        projectId: item.projectId,
+                        view: "notes",
+                        entryId: item.id,
+                      })
                 }
               >
                 <span

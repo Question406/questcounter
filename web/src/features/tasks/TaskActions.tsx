@@ -81,7 +81,9 @@ export function TaskActions({
               onClick={() => {
                 if (confirm(t("confirmCancel")))
                   void call("cancel_task", params)
-                    .then(() => go(board.id, 0, view, true))
+                    .then(() =>
+                      go({ projectId: board.id, view, replace: true }),
+                    )
                     .catch(ignore);
               }}
             >
@@ -94,7 +96,9 @@ export function TaskActions({
         <button
           key={r.id}
           className="link"
-          onClick={() => go(board.id, 0, "reminders", false, r.id)}
+          onClick={() =>
+            go({ projectId: board.id, view: "reminders", ruleId: r.id })
+          }
         >
           {r.spec.title} ·{" "}
           {r.enabled

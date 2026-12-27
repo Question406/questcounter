@@ -1,3 +1,4 @@
+import { useApp } from "@/state/store";
 import { useState, useEffect } from "react";
 import {
   Archive,
@@ -23,7 +24,6 @@ import { Markdown } from "@/shared/markdown/markdown";
 import { DropdownMenuItem } from "@/ui/dropdown-menu";
 import { t, dueDate, stamp } from "@/locales/strings";
 import {
-  entryId,
   ListSearch,
   Options,
   DataPage,
@@ -100,7 +100,8 @@ export default function Experiments({ board }: { board: Board }) {
     initial?: Experiment;
     copy?: Experiment;
   }>();
-  const [expanded, expand] = useState(entryId);
+  const focus = useApp((s) => s.entryId);
+  const [expanded, expand] = useState(focus);
   const [history, versions] = useState(false);
   const [query, find] = useState("");
   const [filter, choose] = useState("live");
@@ -242,7 +243,12 @@ export default function Experiments({ board }: { board: Board }) {
                 <button
                   className="link labInline"
                   onClick={() =>
-                    go(board.id, r.sourceTaskId!, "experiments", false, 0, r.id)
+                    go({
+                      projectId: board.id,
+                      taskId: r.sourceTaskId!,
+                      view: "experiments",
+                      entryId: r.id,
+                    })
                   }
                 >
                   <Link2 />#{r.sourceTaskId}{" "}

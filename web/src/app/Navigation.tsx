@@ -30,10 +30,10 @@ export function Navigation({
   create: () => void;
   hide: () => void;
 }) {
-  const { data, pid, view, pending, online } = useApp();
+  const { data, projectId, view, pending, online } = useApp();
   const canUndo = useUndo((s) => s.length > 0);
   function open(id = 0) {
-    go(id);
+    go({ projectId: id });
     hide();
   }
   return (
@@ -43,9 +43,9 @@ export function Navigation({
         <button
           key={key}
           className="navlink"
-          aria-current={!pid && view === key ? "page" : undefined}
+          aria-current={!projectId && view === key ? "page" : undefined}
           onClick={() => {
-            go(0, 0, key);
+            go({ view: key });
             hide();
           }}
         >
@@ -55,7 +55,7 @@ export function Navigation({
       ))}
       <button
         className="navlink"
-        aria-current={!pid && view === "board" ? "page" : undefined}
+        aria-current={!projectId && view === "board" ? "page" : undefined}
         onClick={() => open()}
       >
         <LayoutGrid />
@@ -78,11 +78,11 @@ export function Navigation({
       </div>
       <div className="navList">
         {data?.projects
-          .filter((p) => p.status === "ACTIVE" || p.id === pid)
+          .filter((p) => p.status === "ACTIVE" || p.id === projectId)
           .map((p) => (
             <button
               className="navlink"
-              aria-current={pid === p.id ? "page" : undefined}
+              aria-current={projectId === p.id ? "page" : undefined}
               key={p.id}
               onClick={() => open(p.id)}
             >

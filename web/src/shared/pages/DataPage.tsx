@@ -67,8 +67,6 @@ export function usePageData<T>(path: string) {
 export const zoneQuery = () =>
   "timezone=" +
   encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone);
-export const entryId = () =>
-  Number(new URLSearchParams(location.search).get("entry"));
 export async function copyText(value: string) {
   try {
     await navigator.clipboard.writeText(value);

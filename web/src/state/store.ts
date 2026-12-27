@@ -1,3 +1,4 @@
+import { parseRoute, type Route } from "./routes";
 import { create } from "zustand";
 import { type Filters, type Move } from "@/domain/board";
 import { type Snapshot } from "@/api/snapshot";
@@ -10,39 +11,7 @@ type Prefs = {
   width?: number;
   dark: boolean;
 };
-type Route = { pid: number; tid: number; view: string; planDay: string };
 export const blank = { search: "", status: "", category: "", owner: "" };
-export function route(): Route {
-  const q = new URLSearchParams(location.search);
-  const raw = q.get("day") || "";
-  const date = new Date(raw + "T12:00Z");
-  return {
-    planDay:
-      Number.isFinite(+date) &&
-      date.getUTCFullYear() > 0 &&
-      date.toISOString().slice(0, 10) === raw
-        ? raw
-        : "",
-    pid: Number(q.get("project")),
-    tid: Number(q.get("task") || q.get("taskId")),
-    view:
-      !Number(q.get("project")) &&
-      ["today", "waiting", "health", "weekly", "calendar"].includes(
-        q.get("view") || "",
-      )
-        ? q.get("view")!
-        : q.get("view") === "knowledge"
-          ? "notes"
-          : Number(q.get("project")) &&
-              ["resources", "experiments", "timeline"].includes(
-                q.get("view") || "",
-              )
-            ? q.get("view")!
-            : q.get("view") === "reminders"
-              ? "reminders"
-              : "board",
-  };
-}
 type State = Route & {
   data?: Snapshot;
   filter: Filters;
@@ -74,7 +43,7 @@ function readLayout(): Prefs {
 }
 
 export const useApp = create<State>(() => ({
-  ...route(),
+  ...parseRoute(location.search),
   filter: {
     ...blank,
     search: new URLSearchParams(location.search).get("taskQuery") || "",

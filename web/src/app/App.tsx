@@ -24,7 +24,7 @@ const HealthPage = lazy(() => import("@/features/reports/HealthPage"));
 const Daily = lazy(() => import("@/features/planning/Daily"));
 
 export function App() {
-  const { data, pid, view, prefs, auth, error } = useApp();
+  const { data, projectId, view, prefs, auth, error } = useApp();
   const daily = view === "today" || view === "waiting";
   const seed = useLauncher((s) => s.capture);
   const menu = useLauncher((s) => s.commands);
@@ -78,7 +78,7 @@ export function App() {
               </div>
             ) : !data ? (
               <div className="welcome">…</div>
-            ) : !pid ? (
+            ) : !projectId ? (
               view === "calendar" ? (
                 <Suspense fallback={null}>
                   <CalendarPage />
@@ -106,9 +106,9 @@ export function App() {
                 )
               )
             ) : (
-              isProjectSnapshot(data, pid) && (
+              isProjectSnapshot(data, projectId) && (
                 <ProjectContext value={data}>
-                  <Workspace key={pid} board={data.board} />
+                  <Workspace key={projectId} board={data.board} />
                 </ProjectContext>
               )
             )}

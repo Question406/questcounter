@@ -32,8 +32,9 @@ export async function undo() {
   try {
     await call("undo", { undoKey });
     rememberUndo(stack.slice(0, -1));
-    const { data, tid, pid } = get();
-    if (tid && data?.board?.cancelled.some((item) => item.id === tid)) go(pid);
+    const { data, taskId, projectId } = get();
+    if (taskId && data?.board?.cancelled.some((item) => item.id === taskId))
+      go({ projectId });
     if (data?.board?.status === "ARCHIVED") go();
     toast.success(t("undoSuccess"));
   } catch (err) {

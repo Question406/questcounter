@@ -23,7 +23,7 @@ export default function QuickAdd({
   seed: string;
   createProject: () => void;
 }) {
-  const { pid, view, planDay, data, pending } = useApp();
+  const { projectId, view, planDay, data, pending } = useApp();
   const projects = data!.projects.filter((p) => p.status === "ACTIVE");
   const [raw, write] = useState(seed);
   const [now, reset] = useState(() => new Date());
@@ -41,7 +41,7 @@ export default function QuickAdd({
   const scope =
     view === "calendar"
       ? Number(sessionStorage.getItem("calendar-project"))
-      : pid;
+      : projectId;
   const owner =
     chosen ??
     (parsed.projectId ||
@@ -124,7 +124,10 @@ export default function QuickAdd({
     close();
     toast.success(t("saved"), {
       description: title,
-      action: { label: t("viewTask"), onClick: () => go(owner, out.id) },
+      action: {
+        label: t("viewTask"),
+        onClick: () => go({ projectId: owner, taskId: out.id }),
+      },
     });
   }
   return (

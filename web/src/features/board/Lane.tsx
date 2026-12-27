@@ -121,7 +121,7 @@ function QuestCard({ task }: { task: Task }) {
       aria-label={t("drag") + " #" + task.id}
       title={t("keys")}
       className="ticket"
-      onClick={() => go(task.projectId, task.id)}
+      onClick={() => go({ projectId: task.projectId, taskId: task.id })}
     >
       <Face task={task} />
       <button

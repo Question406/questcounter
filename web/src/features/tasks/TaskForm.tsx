@@ -93,7 +93,10 @@ export function TaskForm({
       id: "saved",
       duration: created ? 4000 : 1400,
       action: created
-        ? { label: t("viewTask"), onClick: () => go(board.id, created) }
+        ? {
+            label: t("viewTask"),
+            onClick: () => go({ projectId: board.id, taskId: created }),
+          }
         : undefined,
     });
   }

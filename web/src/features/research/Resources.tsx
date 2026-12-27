@@ -1,3 +1,4 @@
+import { useApp } from "@/state/store";
 import { useDraft } from "@/shared/editing/drafts";
 import { useState, useEffect } from "react";
 import {
@@ -32,7 +33,6 @@ import {
   usePageData,
   ListSearch,
   copyText,
-  entryId,
 } from "@/shared/pages/DataPage";
 
 const kinds = {
@@ -187,7 +187,7 @@ export default function Resources({ board }: { board: Board }) {
   const { value: items, status } = usePageData<Resource[]>(
     "projects/" + board.id + "/resources",
   );
-  const focus = entryId();
+  const focus = useApp((s) => s.entryId);
   const [editor, edit] = useState<{ base?: Resource }>();
   const [query, find] = useState("");
   const [expanded, expand] = useState(0);

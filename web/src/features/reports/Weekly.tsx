@@ -1,3 +1,4 @@
+import { setReportScope } from "@/state/navigation";
 import { useDraft } from "@/shared/editing/drafts";
 import { useState } from "react";
 import {
@@ -304,9 +305,7 @@ function PriorDraft({
 }
 
 export default function Weekly() {
-  const [selected, select] = useState(() =>
-    Number(new URLSearchParams(location.search).get("scope")),
-  );
+  const selected = useApp((s) => s.scope);
   const project = useApp((s) =>
     s.data!.projects.find((x) => x.id === selected && x.status === "ACTIVE"),
   );
@@ -314,13 +313,6 @@ export default function Weekly() {
   const { value, status } = usePageData<Report>(
     "weekly?" + zoneQuery() + (scope ? "&project=" + scope : ""),
   );
-  function choose(id: number) {
-    const url = new URL(location.href);
-    if (id) url.searchParams.set("scope", String(id));
-    else url.searchParams.delete("scope");
-    history.replaceState(null, "", url);
-    select(id);
-  }
   return (
     <>
       {status}
@@ -330,7 +322,7 @@ export default function Weekly() {
           report={value}
           scope={scope}
           name={project?.name ?? t("healthAll")}
-          choose={choose}
+          choose={setReportScope}
         />
       )}
     </>

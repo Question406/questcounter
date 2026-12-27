@@ -34,7 +34,7 @@ export type Snapshot = AgendaSnapshot | ProjectSnapshot;
 
 export function isProjectSnapshot(
   data: Snapshot,
-  pid: number,
+  projectId: number,
 ): data is ProjectSnapshot {
-  return data.board?.id === pid;
+  return data.board?.id === projectId;
 }

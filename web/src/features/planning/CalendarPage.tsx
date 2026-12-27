@@ -104,8 +104,8 @@ export default function CalendarPage() {
       : "";
   const open = (e: Event) =>
     e.taskId
-      ? go(e.projectId, e.taskId)
-      : go(e.projectId, 0, "reminders", false, e.ruleId);
+      ? go({ projectId: e.projectId, taskId: e.taskId })
+      : go({ projectId: e.projectId, view: "reminders", ruleId: e.ruleId });
   function agenda(d: string) {
     return (
       <section className="calAgenda" key={d}>

@@ -6,13 +6,13 @@ let seq = 0,
   stream: EventSource | undefined;
 export async function refresh() {
   const n = ++seq,
-    { pid, tid } = get();
+    { projectId, taskId } = get();
   try {
     const data = await read<Snapshot>(
       "snapshot?" +
         new URLSearchParams({
-          project: pid ? String(pid) : "",
-          task: tid ? String(tid) : "",
+          project: projectId ? String(projectId) : "",
+          task: taskId ? String(taskId) : "",
         }),
     );
     if (n === seq) set({ data, auth: false, error: "" });

@@ -1,3 +1,4 @@
+import { useApp } from "@/state/store";
 import { useProject } from "@/state/project";
 import { useDraft } from "@/shared/editing/drafts";
 import { useEffect, useState } from "react";
@@ -29,7 +30,7 @@ import { useCreate } from "@/state/useCreate";
 export function Notes({ board }: { board: Board }) {
   const [editor, edit] = useState<{ note?: Note; correction?: Note }>();
   const notes = useProject().notes;
-  const focusId = Number(new URLSearchParams(location.search).get("entry"));
+  const focusId = useApp((s) => s.entryId);
   useEffect(() => {
     if (focusId)
       document
@@ -102,7 +103,13 @@ export function Notes({ board }: { board: Board }) {
           {!!n.sourceTaskId && (
             <button
               className="link"
-              onClick={() => go(board.id, n.sourceTaskId, "notes")}
+              onClick={() =>
+                go({
+                  projectId: board.id,
+                  taskId: n.sourceTaskId,
+                  view: "notes",
+                })
+              }
             >
               {t("source")} #{n.sourceTaskId}
             </button>

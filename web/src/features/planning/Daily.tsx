@@ -79,7 +79,7 @@ function FollowRows({
         <div className="dailyItem feedbackRow" key={f.ruleId}>
           <button
             className="openDaily"
-            onClick={() => go(f.projectId, f.taskId)}
+            onClick={() => go({ projectId: f.projectId, taskId: f.taskId })}
           >
             <span className="initial">{Array.from(f.person)[0]}</span>
             <span className="dailyText">
@@ -168,7 +168,7 @@ function DayRow({
       )}
       <button
         className="openDaily"
-        onClick={() => go(task.projectId, task.id)}
+        onClick={() => go({ projectId: task.projectId, taskId: task.id })}
         onKeyDown={(e) => {
           if (picked && e.altKey && ["ArrowUp", "ArrowDown"].includes(e.key)) {
             e.preventDefault();
