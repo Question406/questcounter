@@ -19,7 +19,8 @@ import { useCreate } from "@/state/useCreate";
 import { initialSchedule, wallTime } from "./timeZones";
 import { Schedule } from "./Schedule";
 import { plus } from "@/lib/dates";
-import { ChannelSettings, TargetPicker, defaults } from "./channels";
+import { ChannelSettings } from "./ChannelSettings";
+import { TargetPicker, defaults } from "./TargetPicker";
 
 function values(rule: Rule) {
   const s = rule.spec;
