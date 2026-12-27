@@ -20,7 +20,7 @@ func TestSharedDetailsKeepOriginalClaim(t *testing.T) {
 	original := testkit.Call(t, db, "claim_task", command.Input{TaskID: 1, ExpectedVersion: new(int64(1)), Assignee: new("Jo")})
 	token := original.Str("claimToken")
 	withOwner := func(owner string) http.Handler {
-		return NewHandler(tracker.New(db, tracker.Policy{DefaultAssignee: "Jo", SharedDetailsOwner: owner}), "test", new(Events))
+		return NewHandler(tracker.New(db, tracker.Policy{DefaultAssignee: "Jo", SharedDetailsOwner: owner}), "test", new(Events), nil)
 	}
 	handler := withOwner("")
 	request := func(path, body string, code int) storage.Row {
@@ -74,7 +74,7 @@ func TestSharedDetailsKeepOriginalClaim(t *testing.T) {
 func TestDefaultAssigneeAPI(t *testing.T) {
 	db := testkit.Fresh(t)
 	testkit.Call(t, db, "create_project", command.Input{Name: "Assignments"})
-	handler := NewHandler(tracker.New(db, tracker.Policy{DefaultAssignee: "Alex"}), "test", new(Events))
+	handler := NewHandler(tracker.New(db, tracker.Policy{DefaultAssignee: "Alex"}), "test", new(Events), nil)
 	request := func(method, path, body string) storage.Row {
 		t.Helper()
 		w := httptest.NewRecorder()

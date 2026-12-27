@@ -5,6 +5,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io/fs"
 	"os"
 
 	"github.com/Question406/questcounter/internal/command"
@@ -12,13 +13,14 @@ import (
 	"github.com/Question406/questcounter/licenses"
 )
 
-// Run executes a board command using the current process environment.
-func Run(a []string) error {
+// Run executes a board command with the supplied site and current environment.
+func Run(a []string, site fs.FS) error {
 	if len(a) == 0 {
 		a = []string{"serve"}
 	}
 	cmd := a[0]
 	cfg := loadConfig()
+	cfg.site = site
 	switch cmd {
 	case "licenses":
 		return printLicenses()

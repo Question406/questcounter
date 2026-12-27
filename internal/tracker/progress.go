@@ -7,13 +7,13 @@ import (
 	"github.com/Question406/questcounter/internal/command"
 	"github.com/Question406/questcounter/internal/storage"
 	"github.com/Question406/questcounter/internal/validation"
-	"github.com/Question406/questcounter/web"
+	"github.com/Question406/questcounter/web/src/locales"
 )
 
 func originalTemplate(body, assignee string) bool {
 	content := strings.Join(strings.Fields(body), " ")
 	for _, lang := range []string{"en", "zh-CN", "zh-TW"} {
-		raw, err := web.Catalog(lang)
+		raw, err := locales.Catalog(lang)
 		storage.Must(err)
 		var templates struct{ Snapshot, DecisionTemplate string }
 		storage.Must(json.Unmarshal(raw, &templates))

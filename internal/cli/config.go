@@ -3,6 +3,7 @@ package cli
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -49,6 +50,7 @@ func localAddress(data string) (string, error) {
 
 // Each invocation owns its flags, data directory and credentials.
 type config struct {
+	site          fs.FS
 	dir, addr     string
 	url, token    string
 	local, paused bool

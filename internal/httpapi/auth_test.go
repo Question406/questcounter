@@ -12,7 +12,7 @@ import (
 
 func TestAccess(t *testing.T) {
 	db := testkit.Fresh(t)
-	h := NewHandler(tracker.New(db, tracker.Policy{}), "test", new(Events))
+	h := NewHandler(tracker.New(db, tracker.Policy{}), "test", new(Events), nil)
 	for _, tc := range []struct {
 		token, origin, header string
 		code                  int
@@ -30,7 +30,7 @@ func TestAccess(t *testing.T) {
 
 func TestTokenCookie(t *testing.T) {
 	db := testkit.Fresh(t)
-	h := NewHandler(tracker.New(db, tracker.Policy{}), "test-only", new(Events))
+	h := NewHandler(tracker.New(db, tracker.Policy{}), "test-only", new(Events), nil)
 	r := httptest.NewRequest("POST", "https://tracker.test/api/session", nil)
 	r.Header.Set("X-Tracker", "1")
 	r.Header.Set("Authorization", "Bearer test-only")

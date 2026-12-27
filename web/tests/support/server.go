@@ -17,6 +17,7 @@ import (
 	"github.com/Question406/questcounter/internal/httpapi"
 	"github.com/Question406/questcounter/internal/schema"
 	"github.com/Question406/questcounter/internal/tracker"
+	"github.com/Question406/questcounter/web"
 )
 
 func main() {
@@ -41,7 +42,7 @@ func run() error {
 	defer cancel()
 	events := new(httpapi.Events)
 	board := tracker.New(db, tracker.Policy{LocalHooks: true, SharedDetailsOwner: "Kai"})
-	host := httptest.NewUnstartedServer(httpapi.NewHandler(board, "", events))
+	host := httptest.NewUnstartedServer(httpapi.NewHandler(board, "", events, web.Dist()))
 	host.Config.BaseContext = func(net.Listener) context.Context { return ctx }
 	host.Start()
 	defer host.Close()

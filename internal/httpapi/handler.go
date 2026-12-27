@@ -4,13 +4,13 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"io/fs"
 	"log"
 	"net/http"
 
 	"github.com/Question406/questcounter/internal/command"
 	"github.com/Question406/questcounter/internal/tracker"
 	"github.com/Question406/questcounter/internal/validation"
-	"github.com/Question406/questcounter/web"
 )
 
 type handler struct {
@@ -28,8 +28,8 @@ func failure(w http.ResponseWriter, err error) {
 	Respond(w, 500, map[string]string{"error": "server"})
 }
 
-// NewHandler serves the API and embedded site behind a shared access policy.
-func NewHandler(board *tracker.Service, token string, events *Events) http.Handler {
+// NewHandler serves the API and optional site behind the same access policy.
+func NewHandler(board *tracker.Service, token string, events *Events, site fs.FS) http.Handler {
 	s := handler{board: board, events: events}
 	mux := http.NewServeMux()
 	mux.Handle("GET /api/events", events)
@@ -38,7 +38,9 @@ func NewHandler(board *tracker.Service, token string, events *Events) http.Handl
 	mux.HandleFunc("POST /api/session", func(w http.ResponseWriter, r *http.Request) { Respond(w, http.StatusOK, map[string]bool{"ok": true}) })
 	mux.HandleFunc("POST /api/call/{op}", s.call)
 	mux.HandleFunc("GET /api/", s.read)
-	mux.Handle("GET /", http.FileServerFS(web.Dist()))
+	if site != nil {
+		mux.Handle("GET /", http.FileServerFS(site))
+	}
 	return Protect(token, mux)
 }
 

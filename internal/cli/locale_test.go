@@ -7,14 +7,14 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Question406/questcounter/web"
+	"github.com/Question406/questcounter/web/src/locales"
 )
 
 // Translation changes must keep every key and every interpolation token.
 func TestCatalogParity(t *testing.T) {
 	tokens := regexp.MustCompile(`\{[a-zA-Z0-9_]+\}`)
 	read := func(locale string) map[string]string {
-		b, err := web.Catalog(locale)
+		b, err := locales.Catalog(locale)
 		must(t, err)
 		var catalog map[string]string
 		must(t, json.Unmarshal(b, &catalog))

@@ -5,12 +5,11 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/Question406/questcounter/web"
+	"github.com/Question406/questcounter/web/src/locales"
 )
 
 // The CLI and browser share the same wording. Machine-readable API output
 // always uses the original field names, status codes and user content.
-
 type overviewText struct {
 	Overview       string
 	OverviewCounts string
@@ -34,7 +33,7 @@ func overviewLanguage(tag string) string {
 
 func overviewMessages() (overviewText, error) {
 	tag := env("TRACKER_LANG", env("LC_ALL", env("LC_MESSAGES", env("LANG", "en"))))
-	raw, err := web.Catalog(overviewLanguage(tag))
+	raw, err := locales.Catalog(overviewLanguage(tag))
 	if err != nil {
 		return overviewText{}, err
 	}

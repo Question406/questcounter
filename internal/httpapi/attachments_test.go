@@ -13,7 +13,7 @@ import (
 )
 
 func TestAttachmentBoundary(t *testing.T) {
-	h := NewHandler(tracker.New(testkit.Fresh(t), tracker.Policy{}), "local-test", new(Events))
+	h := NewHandler(tracker.New(testkit.Fresh(t), tracker.Policy{}), "local-test", new(Events), nil)
 	request := func(path, body string, auth bool) *httptest.ResponseRecorder {
 		method := http.MethodPost
 		if body == "" {

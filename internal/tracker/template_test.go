@@ -5,12 +5,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Question406/questcounter/web"
+	"github.com/Question406/questcounter/web/src/locales"
 )
 
 func TestDefaultAssigneeTemplate(t *testing.T) {
 	for _, lang := range []string{"en", "zh-CN", "zh-TW"} {
-		b, err := web.Catalog(lang)
+		b, err := locales.Catalog(lang)
 		if err != nil {
 			t.Fatal(err)
 		}
