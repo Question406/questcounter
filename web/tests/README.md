@@ -27,7 +27,7 @@ Follow the [source tree](../src/) and put each scenario under the feature that o
 - [architecture](architecture/) checks layer boundaries, cycles and reachability across TypeScript and TSX modules.
 - [api](api/) covers HTTP response handling and safe retries for creation receipts.
 - [state](state/) covers deep links and snapshot refresh during navigation.
-- [app](app/) covers navigation, undo, language and theme preferences.
+- [app](app/) checks release version consistency, navigation, undo, language and theme preferences.
 - [features](features/) mirrors the [feature directories](../src/features/). For example, [reminders](features/reminders/) covers rule editing, pickers and time zones.
 - [shared](shared/) covers draft synchronization, Markdown and attachments.
 - [lib](lib/) covers calendar arithmetic and date validation.
