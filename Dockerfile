@@ -23,6 +23,7 @@ COPY release/board-linux-${TARGETARCH} /out/board
 
 FROM ${BINARY_FROM} AS binary
 FROM gcr.io/distroless/static-debian12:nonroot
+LABEL org.opencontainers.image.licenses="MIT"
 LABEL org.opencontainers.image.source="https://github.com/Question406/questcounter"
 COPY --from=binary --chmod=0555 /out/board /usr/local/bin/board
 COPY --chown=65532:65532 docker/volume/ /data/

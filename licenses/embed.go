@@ -1,4 +1,4 @@
-// Package licenses bundles third-party notices for the licenses command.
+// Package licenses bundles the project license and third-party notices for the licenses command.
 package licenses
 
 import "embed"

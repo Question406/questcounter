@@ -6,7 +6,7 @@
 [![Latest release](https://img.shields.io/github/v/release/Question406/questcounter)](https://github.com/Question406/questcounter/releases/latest)
 [![Go version](https://img.shields.io/github/go-mod/go-version/Question406/questcounter)](go.mod)
 [![Go coverage baseline](https://img.shields.io/badge/Go_coverage_baseline-62.3%25-blue)](VALIDATION.md#internal-package-coverage)
-[![Project license not selected](https://img.shields.io/badge/Project_license-unset-lightgrey)](NOTICE.md)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 [CLI and operations](docs/operations.md) · [Docker and Homebrew](docs/distribution.md) · [Contributing](CONTRIBUTING.md) · [Security reports](SECURITY.md)
 
@@ -453,4 +453,8 @@ python3 scripts/restart_test.py
 python3 scripts/measure.py
 ```
 
-Tests use temporary data directories and loopback receivers. The Go race detector needs a native C toolchain. Run `./board licenses` to read third-party notices.
+Tests use temporary data directories and loopback receivers. The Go race detector needs a native C toolchain. Run `./board licenses` to read the project license and third-party notices.
+
+## License
+
+QuestCounter is available under the [MIT License](LICENSE). Third-party components retain their [own licenses and attribution](NOTICE.md).

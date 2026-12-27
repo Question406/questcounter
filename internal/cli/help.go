@@ -32,7 +32,7 @@ var commands = map[string]usage{
 	"restore":    {"[-data dir] file", "Restore a checked snapshot into a fresh local directory."},
 	"check":      {"[-data dir]", "Check integrity and foreign keys in the local database."},
 	"import":     {"[-data dir] file", "Load an export into an empty local board."},
-	"licenses":   {"", "Print bundled third-party notices."},
+	"licenses":   {"", "Print the project license and third-party notices."},
 }
 
 func help(name string) error {

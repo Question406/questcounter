@@ -17,6 +17,7 @@ def formula(directory, repo, tag):
         '  desc "Personal project board with a browser UI and CLI"',
         f'  homepage "{url}"',
         f'  version "{tag[1:]}"',
+        '  license "MIT"',
     ]
     for platform, target in [("macos", "darwin"), ("linux", "linux")]:
         lines.extend(["", f"  on_{platform} do"])

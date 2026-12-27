@@ -1,5 +1,7 @@
 # QuestCounter artwork and third-party notices
 
+QuestCounter uses the [MIT License](LICENSE). The following notices apply to third-party components.
+
 QuestCounter's logo and quest artwork are original to this project. The name refers to the quest counter in *Monster Hunter*. QuestCounter is independent of the publisher and uses no logos, characters, artwork or interface assets from that series.
 
 - **[Dice UI Kanban](https://www.diceui.com/r/kanban.json)** by Sadman Sakib (2024). The [board drag controls](web/src/features/board/drag/) adapt its keyboard navigation, collision detection and localized screen reader announcements to fixed task lanes. [MIT license](licenses/LICENSE-dice).

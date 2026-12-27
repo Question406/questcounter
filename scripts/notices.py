@@ -1,9 +1,10 @@
-"""Collect upstream notices for the Go runtime, Go modules and npm production packages."""
+"""Refresh the embedded MIT license and collect upstream notices for the Go runtime, Go modules and npm production packages."""
 from collections import defaultdict
 from pathlib import Path
 import json
 import subprocess
 
+Path("licenses/LICENSE-QuestCounter").write_bytes(Path("LICENSE").read_bytes())
 groups = defaultdict(set)
 
 

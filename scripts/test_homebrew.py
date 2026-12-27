@@ -14,6 +14,7 @@ class FormulaTest(unittest.TestCase):
             for name in files:
                 (root / name).write_bytes(name.encode())
             text = formula(root, "owner/repo", "v1.2.3")
+            self.assertIn('license "MIT"', text)
             for name in files:
                 self.assertIn(f"/download/v1.2.3/{name}", text)
                 self.assertIn(hashlib.sha256(name.encode()).hexdigest(), text)
