@@ -290,19 +290,34 @@ Each webhook POST sends JSON with `eventId`, `projectId`, `ruleId`, `title` and 
 
 ## Go packages and source layout
 
-| Source | Responsibility |
-| --- | --- |
-| [cmd/board](cmd/board/) | Executable entry point for the server and command line. |
-| [internal/cli](internal/cli/) | Flags, environment settings, process lifecycle, HTTP client and localized summaries. |
-| [internal/tracker](internal/tracker/) | Board operations, transactions, API routes and reminder delivery. |
-| [internal/schema/migrations](internal/schema/migrations/) | Numbered SQL migrations. Append the next version here and keep any required data backfill in [upgrade.go](internal/schema/upgrade.go). |
-| [internal/storage](internal/storage/) | SQLite connections, integrity checks, backups and restores. |
-| [internal/schedule](internal/schedule/) | Recurrence calculations, time zones and previews shared by reminders and the calendar. |
-| [internal/httpapi](internal/httpapi/) | Host and origin checks, authentication, JSON responses and event streams. |
-| [internal/validation](internal/validation/) | Shared validation errors for request and scheduling rules. |
-| [web](web/) and [licenses](licenses/) | React sources, browser tests, translation catalogs and notices bundled into the executable. |
+[cmd/board](cmd/board/main.go) starts the CLI with the embedded website. An HTTP command enters [httpapi](internal/httpapi/handler.go), passes through [tracker.Service.Call](internal/tracker/service.go) and runs in the feature package that owns the change. Reads use [Service.Read](internal/tracker/read.go) so the project, task details and reminders in a response come from one SQLite snapshot.
 
-Go tests live beside the packages they exercise. After building the frontend, run `go test ./...` from the repository root or target one package with `go test ./internal/schedule`.
+| Package | Responsibility |
+| --- | --- |
+| [cli](internal/cli/) | Process configuration, server lifecycle, HTTP client, local claim credentials and localized summaries. |
+| [httpapi](internal/httpapi/) | Access checks, request decoding, routes, attachment uploads and downloads, JSON responses and events. |
+| [command](internal/command/) | Command names, CLI help and the JSON input shared by clients and the service. |
+| [tracker](internal/tracker/) | Project and knowledge workflows, drafts, search, command routing, creation retries and read snapshots. |
+| [tasks](internal/tasks/) | Creation, claims, dependencies, transitions, evidence, batch edits, planning and saved views. |
+| [reminders](internal/reminders/) | Rules, channels, task alerts, inbox, webhook delivery and retries. |
+| [schedule](internal/schedule/) | Wall-clock recurrence, deadline offsets and previews shared by reminders and the calendar. |
+| [research](internal/research/) | Experiment revisions and project references. |
+| [reports](internal/reports/) | Project timelines, health indicators and weekly drafts. |
+| [undo](internal/undo/) | Session-scoped undo records, conflict checks and restoration. |
+| [storage](internal/storage/) | SQLite connections, transactions, queries, integrity checks and backups. |
+| [schema](internal/schema/) | Numbered [migrations](internal/schema/migrations/), data backfills and snapshot import. |
+| [validation](internal/validation/) | Common input checks, version preconditions and error codes. |
+| [testkit](internal/testkit/) | Temporary boards, synthetic records and assertions shared by integration tests. |
+
+### Adding a board operation
+
+1. Register the command in [catalog.go](internal/command/catalog.go). Preserve the order and JSON tags of existing [input fields](internal/command/input.go) because retries compare the serialized request to an existing receipt.
+2. Route the operation in [commands.go](internal/tracker/commands.go). Pass the current transaction into the feature package so validation, writes and history commit together. Keep network calls outside that transaction.
+3. Add tests beside the feature. For a schema change, append a numbered migration and cover upgrades from the preceding version in [the schema tests](internal/schema/upgrade_test.go).
+
+### Running Go tests
+
+Run `make test-go` from a fresh checkout without installing Node dependencies. Use `go test ./internal/tasks` to focus on a package. The CLI and progress templates read the [source catalogs](web/src/locales/catalog.go) directly. Run `make test` to build the frontend and test every Go package, including the entry point that [embeds the compiled site](web/embed.go).
 
 ## Frontend feature modules
 

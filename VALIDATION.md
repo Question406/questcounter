@@ -1,5 +1,13 @@
 # QuestCounter validation and resource measurements
 
+## Version 1.5.1 Go package refactor
+
+All 56 Go tests passed with the race detector on macOS arm64, including all 50 original tests. The six additions cover CLI configuration isolation, rollback, cancellation and unexpected panics, creation receipts, HTTP reads and malformed commands. A reminder preview without a rule now returns HTTP 422 with the code `rule` before task dispatch. Both `go vet` and `go mod verify` passed. A fresh checkout ran `make test-go` without a frontend build.
+
+The compatibility check opened a synthetic database created by the preceding build. Retrying both creation requests left one project, two tasks and one dependency. The original claim still authorized a task edit. The SQLite integrity and foreign key checks passed. All 14 migration files, the CLI tool list and the license output matched the preceding build byte for byte.
+
+A clean `make browser` passed 40 Chrome scenarios and six frontend unit tests using temporary SQLite files and loopback test servers. The compiled frontend was byte-identical. The board executable also built for macOS and Linux on arm64 and amd64.
+
 ## Version 1.5.1 frontend modules
 
 The refactored frontend passed all 40 Chrome scenarios and six tests for capture parsing, calendar arithmetic, reminder time zones and experiment templates. The browser tests used a temporary SQLite database and an isolated loopback test server. The batch editor scenario also passed three consecutive runs, each with a fresh database. All 50 Go race tests passed, along with static analysis and module verification. The CLI tool list and third-party notices matched 1.5.0 byte for byte.
