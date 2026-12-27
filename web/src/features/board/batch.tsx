@@ -1,3 +1,4 @@
+import { useProject } from "@/state/project";
 import { localDate, plus } from "@/lib/dates";
 import { createContext, useContext, useState, type ReactNode } from "react";
 import {
@@ -12,8 +13,9 @@ import {
   Flag,
 } from "lucide-react";
 import { toast } from "sonner";
-import { allTasks, type Board, type Columns, type Task } from "@/state/model";
-import { useApp } from "@/state/store";
+import { allTasks, type Board, type Columns } from "@/domain/board";
+import { type Task } from "@/domain/tasks";
+
 import { call } from "@/state/mutations";
 import { t, categories, categoryLabel } from "@/locales/strings";
 import { Actions, Modal, ignore } from "@/shared/editing/fields";
@@ -147,7 +149,7 @@ function BatchEditor({
     [category, setCategory] = useState(""),
     [day, setDay] = useState(""),
     [time, setTime] = useState("09:00");
-  const rules = useApp((s) => s.data!.reminders.rules);
+  const rules = useProject().reminders.rules;
   const [existing] = useState(() =>
     rules
       .filter(

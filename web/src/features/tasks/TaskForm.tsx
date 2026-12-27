@@ -1,3 +1,4 @@
+import { useProject } from "@/state/project";
 import { useDraft } from "@/shared/editing/drafts";
 import { DueChanges } from "./TaskActions";
 import { TaskPicker } from "./TaskPicker";
@@ -9,9 +10,10 @@ import { Tag, Plus, ListPlus } from "lucide-react";
 import { toast } from "sonner";
 import { Input } from "@/ui/input";
 import { MarkdownInput } from "@/shared/markdown/markdown";
-import { type Board, type Task, allTasks } from "@/state/model";
+import { type Board, allTasks } from "@/domain/board";
+import { type Task } from "@/domain/tasks";
 import { call } from "@/state/mutations";
-import { useApp, useDefaultAssignee } from "@/state/store";
+import { useDefaultAssignee } from "@/state/store";
 import { go } from "@/state/navigation";
 import { t, categories, categoryLabel } from "@/locales/strings";
 import { Modal, Field, Actions, ignore } from "@/shared/editing/fields";
@@ -58,7 +60,7 @@ export function TaskForm({
   });
   const tasks = allTasks(board).filter((i) => i.id !== task?.id);
   const detailsOnly = limited || task?.status === "IN_PROGRESS";
-  const rules = useApp((s) => s.data!.reminders.rules);
+  const rules = useProject().reminders.rules;
   const [custom, useCustom] = useState(false);
   async function save() {
     const { prerequisiteTaskIds, ...input } = values;

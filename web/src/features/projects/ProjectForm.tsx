@@ -4,7 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Input } from "@/ui/input";
 import { MarkdownInput } from "@/shared/markdown/markdown";
-import { type Project } from "@/state/model";
+import { type ProjectInfo } from "@/domain/projects";
 import { call } from "@/state/mutations";
 import { go } from "@/state/navigation";
 import { t } from "@/locales/strings";
@@ -14,7 +14,7 @@ export function ProjectForm({
   project,
   close,
 }: {
-  project?: Project;
+  project?: ProjectInfo;
   close: () => void;
 }) {
   const create = useCreate();

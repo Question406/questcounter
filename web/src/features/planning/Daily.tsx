@@ -29,7 +29,7 @@ import {
   DropdownMenuTrigger,
 } from "@/ui/dropdown-menu";
 import { Button } from "@/ui/button";
-import { type AgendaTask, type Followup } from "@/state/model";
+import { type AgendaTask, type Followup } from "@/domain/tasks";
 import { go, setPlanningDay } from "@/state/navigation";
 import { useApp } from "@/state/store";
 import {

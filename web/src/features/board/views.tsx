@@ -11,12 +11,8 @@ import {
 import { Popover } from "radix-ui";
 import { useApp, set } from "@/state/store";
 import { call } from "@/state/mutations";
-import {
-  type SavedView,
-  type Board,
-  type Filters,
-  type Task,
-} from "@/state/model";
+import { type SavedView, type Board, type Filters } from "@/domain/board";
+import { type Task } from "@/domain/tasks";
 import { t } from "@/locales/strings";
 import { Choice } from "@/ui/choices";
 import { Input } from "@/ui/input";

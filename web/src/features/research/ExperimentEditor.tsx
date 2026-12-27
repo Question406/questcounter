@@ -8,7 +8,7 @@ import {
   SlidersHorizontal,
   ChartNoAxesColumn,
 } from "lucide-react";
-import { allTasks, type Board } from "@/state/model";
+import { allTasks, type Board } from "@/domain/board";
 import { call } from "@/state/mutations";
 import { Actions, Field, ignore, Modal } from "@/shared/editing/fields";
 import { Merge, same, useCreate } from "@/shared/editing/editor";

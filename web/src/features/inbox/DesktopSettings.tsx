@@ -3,7 +3,7 @@ import { BellRing, Download } from "lucide-react";
 import { toast } from "sonner";
 import { create } from "zustand";
 import { useApp } from "@/state/store";
-import { type Delivery } from "@/state/model";
+import { type InboxItem } from "@/domain/reminders";
 import { t } from "@/locales/strings";
 import { Toggle } from "@/ui/choices";
 import "./desktop.css";
@@ -33,7 +33,7 @@ const enabled = () =>
   Notification.permission === "granted" &&
   localStorage.getItem(key) === "on";
 
-async function announce(item: Delivery) {
+async function announce(item: InboxItem) {
   const service = await registration;
   if (!service || !enabled()) return;
   const tag = "qc-" + item.id;

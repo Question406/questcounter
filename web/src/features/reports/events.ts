@@ -6,7 +6,7 @@ import {
   Milestone,
   GitPullRequest,
 } from "lucide-react";
-import { type Status } from "@/state/model";
+import { type Status } from "@/domain/tasks";
 import { go } from "@/state/navigation";
 
 export const eventTypes = {

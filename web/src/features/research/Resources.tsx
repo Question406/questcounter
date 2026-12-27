@@ -15,7 +15,7 @@ import {
   Trash2,
   ArrowUpRight,
 } from "lucide-react";
-import { type Board } from "@/state/model";
+import { type Board } from "@/domain/board";
 import { call } from "@/state/mutations";
 import { t } from "@/locales/strings";
 import { useCreate, same } from "@/shared/editing/editor";

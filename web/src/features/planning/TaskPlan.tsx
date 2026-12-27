@@ -14,7 +14,7 @@ import {
   type Followup,
   type AgendaTask,
   type CheckItem,
-} from "@/state/model";
+} from "@/domain/tasks";
 import { useApp } from "@/state/store";
 import { call } from "@/state/mutations";
 import { t, stamp, type MessageKey } from "@/locales/strings";

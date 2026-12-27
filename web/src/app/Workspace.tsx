@@ -28,7 +28,7 @@ import { ProjectForm } from "@/features/projects/ProjectForm";
 import { MoveForm, transitions, moveTask } from "@/features/tasks/MoveForm";
 import { ignore } from "@/shared/editing/fields";
 import { t } from "@/locales/strings";
-import { type Board, type Move, allTasks } from "@/state/model";
+import { type Board, type Move, allTasks } from "@/domain/board";
 import { go } from "@/state/navigation";
 import { useApp } from "@/state/store";
 import { ProjectMark } from "@/features/projects/ProjectMark";

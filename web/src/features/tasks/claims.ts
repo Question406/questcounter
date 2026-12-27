@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { type Task } from "@/state/model";
+import { type Task } from "@/domain/tasks";
 
 export async function checkClaim(task: Task) {
   if (!["IN_PROGRESS", "BLOCKED"].includes(task.status)) return true;

@@ -13,7 +13,7 @@ import {
   Plus,
   RotateCcw,
 } from "lucide-react";
-import { allTasks, type Board } from "@/state/model";
+import { allTasks, type Board } from "@/domain/board";
 import { call } from "@/state/mutations";
 import { go } from "@/state/navigation";
 import { ignore } from "@/shared/editing/fields";

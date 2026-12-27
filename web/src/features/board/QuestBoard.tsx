@@ -3,15 +3,8 @@ import { sortCards } from "./views";
 import { useMemo, useRef, useState, type CSSProperties } from "react";
 import { toast } from "sonner";
 import { Kanban, KanbanBoard, KanbanOverlay } from "@/ui/kanban";
-import {
-  allTasks,
-  type Board,
-  type Columns,
-  type Move,
-  type Status,
-  statuses,
-  type Task,
-} from "@/state/model";
+import { allTasks, type Board, type Columns, type Move } from "@/domain/board";
+import { type Status, statuses, type Task } from "@/domain/tasks";
 import { useApp } from "@/state/store";
 import { t } from "@/locales/strings";
 import { type DragEndEvent } from "@dnd-kit/core";

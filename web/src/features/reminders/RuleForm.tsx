@@ -1,3 +1,4 @@
+import { useProject } from "@/state/project";
 import { useDraft } from "@/shared/editing/drafts";
 import { useState } from "react";
 import { Bell, Send, Settings2 } from "lucide-react";
@@ -5,8 +6,10 @@ import { Picker, Property } from "@/ui/property";
 import { Input } from "@/ui/input";
 import { Toggle } from "@/ui/choices";
 import { Actions, Modal } from "@/shared/editing/fields";
-import { type Rule, type Spec, type Task, allTasks } from "@/state/model";
-import { useApp } from "@/state/store";
+import { type Rule, type Spec } from "@/domain/reminders";
+import { type Task } from "@/domain/tasks";
+import { allTasks } from "@/domain/board";
+
 import { call } from "@/state/mutations";
 import { t, weekdays, errorText } from "@/locales/strings";
 import { Merge, same, useCreate } from "@/shared/editing/editor";
@@ -40,7 +43,7 @@ export function RuleForm({
     board,
     notifications: { channels },
     reminders,
-  } = useApp((s) => s.data!);
+  } = useProject();
   const [base, setBase] = useState(rule);
   const [initial] = useState(() =>
     rule
@@ -49,7 +52,7 @@ export function RuleForm({
         ? values(copy)
         : {
             ...initialSchedule(),
-            ...defaults(board!, channels),
+            ...defaults(board, channels),
             title: task?.title ?? "",
             enabled: true,
             ...(task
@@ -61,7 +64,7 @@ export function RuleForm({
   const [draft, set] = useState<Spec & { enabled: boolean }>(initial);
   const cloud = useDraft(
     "reminder:" +
-      board!.id +
+      board.id +
       ":" +
       (rule?.id ?? 0) +
       ":" +
@@ -74,7 +77,7 @@ export function RuleForm({
     base?.version,
   );
   const latest = reminders.rules.find((r) => r.id === base?.id);
-  const linked = allTasks(board!).find((t) => t.id === draft.taskId);
+  const linked = allTasks(board).find((t) => t.id === draft.taskId);
   const missing = !!draft.taskId && (!linked?.due || linked.status === "DONE");
   const s = { ...draft };
   if (linked?.due)
@@ -135,7 +138,7 @@ export function RuleForm({
     }
     try {
       await (base ? call : create)("save_rule", {
-        projectId: board!.id,
+        projectId: board.id,
         ruleId: base?.id,
         version: base?.version,
         taskVersion: linked?.version,

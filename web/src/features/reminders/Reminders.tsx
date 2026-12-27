@@ -1,3 +1,4 @@
+import { useProject } from "@/state/project";
 import { useState, useEffect } from "react";
 import { startReminder, useLauncher } from "@/state/launcher";
 import {
@@ -12,9 +13,10 @@ import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
 import { Choice, Toggle } from "@/ui/choices";
 import { ignore } from "@/shared/editing/fields";
-import { type Rule, type Spec, allTasks } from "@/state/model";
+import { type Rule, type Spec } from "@/domain/reminders";
+import { allTasks } from "@/domain/board";
 import { go } from "@/state/navigation";
-import { useApp } from "@/state/store";
+
 import { call } from "@/state/mutations";
 import { t, deliveryResult, stamp, weekdays } from "@/locales/strings";
 import { ChannelSettings } from "./channels";
@@ -50,7 +52,7 @@ export function Reminders() {
     board,
     reminders: { rules, deliveries },
     notifications: { channels },
-  } = useApp((s) => s.data!);
+  } = useProject();
   const [editing, edit] = useState<{ rule?: Rule; copy?: Rule }>();
   const [settings, manage] = useState(false),
     [archive, show] = useState(
@@ -64,14 +66,14 @@ export function Reminders() {
   const [filter, select] = useState(
     () => Number(new URLSearchParams(location.search).get("rule")) || 0,
   );
-  const active = board?.status === "ACTIVE";
+  const active = board.status === "ACTIVE";
   const launch = useLauncher((s) => s.reminder);
   useEffect(() => {
-    if (launch && launch === board?.id) {
+    if (launch && launch === board.id) {
       startReminder(0);
       if (active) edit({});
     }
-  }, [launch, board?.id, active]);
+  }, [launch, board.id, active]);
   const list = rules.filter(
     (r) => !!r.archived === archive && (!filter || filter === r.id),
   );
@@ -83,7 +85,7 @@ export function Reminders() {
   function state(r: Rule, enabled: boolean, archived = false) {
     if (archived && !confirm(t("archiveRule"))) return;
     void call("rule_state", {
-      projectId: board!.id,
+      projectId: board.id,
       ruleId: r.id,
       version: r.version,
       enabled,
@@ -167,10 +169,10 @@ export function Reminders() {
                 <Badge>{t("pendingCount", { count: waiting })}</Badge>
               )}
               {!!relatedTask &&
-                allTasks(board!).some((x) => x.id === relatedTask) && (
+                allTasks(board).some((x) => x.id === relatedTask) && (
                   <button
                     className="link"
-                    onClick={() => go(board!.id, relatedTask, "reminders")}
+                    onClick={() => go(board.id, relatedTask, "reminders")}
                   >
                     #{relatedTask}
                   </button>
@@ -264,7 +266,7 @@ export function Reminders() {
               className="link"
               onClick={() => {
                 if (d.taskId) {
-                  go(board!.id, d.taskId, "reminders");
+                  go(board.id, d.taskId, "reminders");
                   return;
                 }
                 select(d.ruleId);
@@ -297,7 +299,7 @@ export function Reminders() {
                   }
                   onClick={() =>
                     void call("delivery_action", {
-                      projectId: board!.id,
+                      projectId: board.id,
                       deliveryId: d.id,
                       attempts: d.attempts,
                       status,

@@ -1,5 +1,6 @@
 import { create } from "zustand";
-import { type Filters, type Snapshot, type Move } from "./model";
+import { type Filters, type Move } from "@/domain/board";
+import { type Snapshot } from "@/api/snapshot";
 
 type Prefs = {
   compact: boolean;

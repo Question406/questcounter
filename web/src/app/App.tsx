@@ -1,3 +1,5 @@
+import { isProjectSnapshot } from "@/api/snapshot";
+import { ProjectContext } from "@/state/project";
 import { lazy, Suspense, useLayoutEffect, useState } from "react";
 import { Toaster } from "sonner";
 import { Button } from "@/ui/button";
@@ -104,8 +106,10 @@ export function App() {
                 )
               )
             ) : (
-              data.board?.id === pid && (
-                <Workspace key={pid} board={data.board} />
+              isProjectSnapshot(data, pid) && (
+                <ProjectContext value={data}>
+                  <Workspace key={pid} board={data.board} />
+                </ProjectContext>
               )
             )}
           </main>

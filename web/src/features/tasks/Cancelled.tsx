@@ -1,14 +1,14 @@
+import { useProject } from "@/state/project";
 import { useState } from "react";
 import { Button } from "@/ui/button";
 import { ignore, Modal } from "@/shared/editing/fields";
 import { t } from "@/locales/strings";
-import { type Board } from "@/state/model";
+import { type Board } from "@/domain/board";
 import { call } from "@/state/mutations";
-import { useApp } from "@/state/store";
 
 export function Cancelled({ board }: { board: Board }) {
   const [open, show] = useState(false);
-  const rules = useApp((s) => s.data!.reminders.rules);
+  const rules = useProject().reminders.rules;
   return board.cancelled.length ? (
     <>
       <Button size="sm" variant="ghost" onClick={() => show(true)}>

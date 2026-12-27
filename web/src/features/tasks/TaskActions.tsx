@@ -1,8 +1,9 @@
+import { useProject } from "@/state/project";
 import { lazy, Suspense, useState } from "react";
 import { Button } from "@/ui/button";
 import { ignore } from "@/shared/editing/fields";
 import { t, dueDate } from "@/locales/strings";
-import { type Task } from "@/state/model";
+import { type Task } from "@/domain/tasks";
 import { call } from "@/state/mutations";
 import { useApp } from "@/state/store";
 import { go } from "@/state/navigation";
@@ -26,9 +27,10 @@ export function TaskActions({
   edit: () => void;
 }) {
   const [modal, open] = useState("");
-  const { data, view } = useApp();
-  const board = data!.board!;
-  const linked = data!.reminders.rules.filter(
+  const view = useApp((s) => s.view);
+  const data = useProject();
+  const board = data.board;
+  const linked = data.reminders.rules.filter(
     (r) => r.spec.taskId === task.id && !r.archived,
   );
   const params = { taskId: task.id, expectedVersion: task.version };
@@ -108,7 +110,7 @@ export function TaskActions({
   );
 }
 export function DueChanges({ task, due }: { task: Task; due: string }) {
-  const rules = useApp((s) => s.data!.reminders.rules);
+  const rules = useProject().reminders.rules;
   const linked = rules.filter((r) => r.spec.taskId === task.id && !r.archived);
   if (!linked.length || task.due === due) return null;
   return (

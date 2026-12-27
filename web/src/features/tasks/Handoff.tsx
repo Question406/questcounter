@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Actions, Field, ignore, Modal } from "@/shared/editing/fields";
-import { type Task } from "@/state/model";
+import { type Task } from "@/domain/tasks";
 import { call } from "@/state/mutations";
 import { t } from "@/locales/strings";
 import { Input } from "@/ui/input";

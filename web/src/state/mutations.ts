@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { toast } from "sonner";
 import { t, errorText } from "@/locales/strings";
-import { type Move } from "./model";
+import { type Move } from "@/domain/board";
 import { get, set } from "./store";
 import { go } from "./navigation";
 import { refresh } from "./connection";

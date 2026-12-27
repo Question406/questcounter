@@ -18,7 +18,7 @@ import {
   useLocale,
   type MessageKey,
 } from "@/locales/strings";
-import { type Spec } from "@/state/model";
+import { type Spec } from "@/domain/reminders";
 import { DateField } from "@/ui/calendar";
 import { plus } from "@/lib/dates";
 import { TimeField } from "@/ui/time";

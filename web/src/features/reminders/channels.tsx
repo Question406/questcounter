@@ -1,3 +1,4 @@
+import { useProject } from "@/state/project";
 import { Inbox, Webhook } from "lucide-react";
 import { Toggle } from "@/ui/choices";
 import { useState } from "react";
@@ -5,8 +6,9 @@ import { Button } from "@/ui/button";
 import { Input } from "@/ui/input";
 import { Actions, Modal, Field, ignore } from "@/shared/editing/fields";
 import { call } from "@/state/mutations";
-import { useApp } from "@/state/store";
-import { type Targets, type Channel, type Board } from "@/state/model";
+
+import { type Targets, type Channel } from "@/domain/reminders";
+import { type Board } from "@/domain/board";
 import { t, errorText } from "@/locales/strings";
 import { same } from "@/shared/editing/editor";
 import { toast } from "sonner";
@@ -25,7 +27,7 @@ export function TargetPicker({
   value: Targets;
   set: (v: Targets) => void;
 }) {
-  const { channels, available } = useApp((s) => s.data!.notifications);
+  const { channels, available } = useProject().notifications;
   const { channelIds: ids, board } = value;
   return (
     <div>
@@ -173,8 +175,8 @@ export function ChannelSettings({
   const {
     board,
     notifications: { channels, available },
-  } = useApp((s) => s.data!);
-  const [base] = useState(board!);
+  } = useProject();
+  const [base] = useState(board);
   const [initial] = useState(() => defaults(base, channels));
   const [value, set] = useState(initial);
   const [editing, edit] = useState<Channel | "new">();
@@ -240,13 +242,13 @@ export function ChannelSettings({
         <b>{t("projectDefaults")}</b>
         <TargetPicker value={value} set={set} />
         <small>{t("defaultHint")}</small>
-        {base.defaultsVersion !== board?.defaultsVersion && (
+        {base.defaultsVersion !== board.defaultsVersion && (
           <p role="alert">{t("conflict")}</p>
         )}
         <Actions
           close={close}
           disabled={
-            base.defaultsVersion !== board?.defaultsVersion ||
+            base.defaultsVersion !== board.defaultsVersion ||
             (!value.board &&
               !channels.some(
                 (c) =>

@@ -19,14 +19,8 @@ import { Button } from "@/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/ui/sheet";
 import { Markdown } from "@/shared/markdown/markdown";
 import { Badge } from "@/ui/badge";
-import {
-  type Board,
-  type Log,
-  type Task,
-  type Move,
-  type Status,
-  allTasks,
-} from "@/state/model";
+import { type Board, type Move, allTasks } from "@/domain/board";
+import { type Log, type Task, type Status } from "@/domain/tasks";
 import { useApp } from "@/state/store";
 import { go } from "@/state/navigation";
 import {

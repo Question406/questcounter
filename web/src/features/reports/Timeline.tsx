@@ -5,7 +5,7 @@ import {
   SlidersHorizontal,
   ArrowDownUp,
 } from "lucide-react";
-import { type Board } from "@/state/model";
+import { type Board } from "@/domain/board";
 import { dueDate, historyNote, t, useLocale } from "@/locales/strings";
 import { Choice } from "@/ui/choices";
 import {

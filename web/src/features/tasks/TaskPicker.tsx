@@ -4,7 +4,7 @@ import { Picker, Property } from "@/ui/property";
 import { Choice } from "@/ui/choices";
 import { Input } from "@/ui/input";
 import { t } from "@/locales/strings";
-import { type Task } from "@/state/model";
+import { type Task } from "@/domain/tasks";
 
 type TaskSelection = {
   tasks: Task[];

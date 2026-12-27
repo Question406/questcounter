@@ -1,3 +1,4 @@
+import { useProject } from "@/state/project";
 import { TaskPicker } from "./TaskPicker";
 import { Checks, emptyCheck } from "./Checks";
 import { Choice, PersonInput } from "@/ui/choices";
@@ -9,7 +10,8 @@ import { toast } from "sonner";
 import { Button } from "@/ui/button";
 import { Input } from "@/ui/input";
 import { MarkdownInput } from "@/shared/markdown/markdown";
-import { type Move, type Status, allTasks } from "@/state/model";
+import { type Move, allTasks } from "@/domain/board";
+import { type Status } from "@/domain/tasks";
 import { call } from "@/state/mutations";
 import { useApp, useDefaultAssignee } from "@/state/store";
 import { t, errorText, type MessageKey } from "@/locales/strings";
@@ -72,7 +74,7 @@ export function MoveForm({
     baseline.boardVersion !== current?.boardVersion;
   const [error, setError] = useState("");
   const action = stage ? "recordStage" : transitions[task.status][status]!;
-  const rules = useApp((s) => s.data!.reminders.rules);
+  const rules = useProject().reminders.rules;
   const proof = stage || status === "DONE";
   async function submit() {
     if (proof && (!summary.trim() || !checks[0].name.trim()))

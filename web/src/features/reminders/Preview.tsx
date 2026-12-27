@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { CalendarClock, ChevronRight } from "lucide-react";
 import { t, errorText, useLocale } from "@/locales/strings";
-import { type Spec } from "@/state/model";
+import { type Spec } from "@/domain/reminders";
 import { zone, cityNames } from "./timeZones";
 
 export function usePreview(spec: Spec, update: (valid: boolean) => void) {

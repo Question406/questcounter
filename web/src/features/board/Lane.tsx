@@ -1,3 +1,4 @@
+import { useProject } from "@/state/project";
 import { useSelectCard } from "./batch";
 import {
   Plus,
@@ -9,7 +10,7 @@ import {
 } from "lucide-react";
 import { KanbanColumn, KanbanItem } from "@/ui/kanban";
 import { Button } from "@/ui/button";
-import { type Status, type Task } from "@/state/model";
+import { type Status, type Task } from "@/domain/tasks";
 import { useApp } from "@/state/store";
 import { go } from "@/state/navigation";
 import { t, categoryLabel, dueDate } from "@/locales/strings";
@@ -145,7 +146,7 @@ export function Lane({
   create: () => void;
 }) {
   const Icon = statusIcons[lane];
-  const board = useApp((s) => s.data!.board!);
+  const board = useProject().board;
   const hidden = board.columns[lane].length - items.length;
   return (
     <KanbanColumn

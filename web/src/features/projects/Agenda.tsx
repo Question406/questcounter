@@ -12,7 +12,8 @@ import {
 } from "lucide-react";
 import { useApp } from "@/state/store";
 import { go } from "@/state/navigation";
-import { type Status, type AgendaTask, type Review } from "@/state/model";
+import { type Status, type AgendaTask } from "@/domain/tasks";
+import { type Review } from "@/domain/projects";
 import { t, dueDate } from "@/locales/strings";
 import { Input } from "@/ui/input";
 
