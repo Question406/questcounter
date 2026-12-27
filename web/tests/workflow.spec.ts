@@ -1,50 +1,7 @@
-import { expect, test, type Page } from "@playwright/test";
-import { mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
+import type { Page } from "@playwright/test";
 import { join } from "node:path";
-import { execFileSync } from "node:child_process";
-import { createServer } from "node:net";
-const dir = mkdtempSync(join(tmpdir(), "tracker-browser-"));
-let url = "",
-  addr = "";
-function cli(...args: string[]) {
-  return execFileSync("../board", args, {
-    encoding: "utf8",
-    env: {
-      ...process.env,
-      TRACKER_TOKEN: "",
-      TRACKER_DEFAULT_ASSIGNEE: "",
-      TRACKER_SHARED_DETAILS_OWNER: "Kai",
-      TRACKER_URL: url,
-      TRACKER_DATA: dir,
-      TRACKER_ADDR: addr,
-    },
-  });
-}
-function call(op: string, obj: object) {
-  return JSON.parse(cli("call", op, JSON.stringify(obj)));
-}
-async function port() {
-  const srv = createServer();
-  await new Promise<void>((resolve) => srv.listen(0, "127.0.0.1", resolve));
-  const info = srv.address() as { port: number };
-  await new Promise<void>((resolve) => srv.close(() => resolve()));
-  return info.port;
-}
-test.beforeAll(async () => {
-  addr = "127.0.0.1:" + (await port());
-  url = "http://" + addr;
-  cli("start", "-local-hooks");
-});
-test.afterAll(() => {
-  if (addr) cli("stop");
-});
-test.beforeEach(async ({ page }) => {
-  page.on("pageerror", (err) => console.error("pageerror", err));
-  page.on("console", (msg) => {
-    if (msg.type() === "error") console.log("browser", msg.text());
-  });
-});
+import { expect, test } from "./support/fixtures";
+
 const shot = async (page: Page, name: string) => {
   if (process.env.TRACKER_SHOTS)
     await page.screenshot({
@@ -107,9 +64,9 @@ async function order(page: Page, ids: number[], name = "TODO") {
     )
     .toEqual(ids);
 }
-const open = (page: Page, pid: number) => page.goto(url + "/?project=" + pid);
 test("web creation, editing, drag, keyboard, filters, validation and evidence", async ({
   page,
+  board: { url, call },
 }) => {
   await page.goto(url);
   await expect(page.getByText("还没有项目")).toBeVisible();
@@ -226,6 +183,7 @@ test("web creation, editing, drag, keyboard, filters, validation and evidence", 
 test("two pages retain drafts, reconcile on reconnect, navigate deep links, mobile and theme", async ({
   page,
   context,
+  board: { open, call },
 }) => {
   const pid = call("create_project", { name: "论文修订" }).id;
   const [id] = call("create_tasks", {
@@ -290,6 +248,7 @@ test("two pages retain drafts, reconcile on reconnect, navigate deep links, mobi
 });
 test("publish a snapshot and deliver a reminder from the UI", async ({
   page,
+  board: { open, cli, call },
 }) => {
   const pid = call("create_project", { name: "评测工具开发" }).id;
   await open(page, pid);
@@ -316,6 +275,7 @@ test("publish a snapshot and deliver a reminder from the UI", async ({
 });
 test("keyboard crosses empty lanes and Escape cancels; filters and layout persist", async ({
   page,
+  board: { open, call },
 }) => {
   const pid = call("create_project", { name: "Keyboard" }).id;
   const [one, two, three] = call("create_tasks", {
@@ -373,6 +333,7 @@ test("keyboard crosses empty lanes and Escape cancels; filters and layout persis
 });
 test("stale drag is rolled back after a concurrent CLI edit", async ({
   page,
+  board: { open, call },
 }) => {
   const pid = call("create_project", { name: "Conflict" }).id;
   const [one, two] = call("create_tasks", {
@@ -401,6 +362,7 @@ test("stale drag is rolled back after a concurrent CLI edit", async ({
 
 test("sidebar artwork, project search and automatic column width", async ({
   page,
+  board: { url, call },
 }) => {
   const pid = call("create_project", { name: "界面核对" }).id;
   await page.setViewportSize({ width: 1280, height: 768 });
@@ -439,6 +401,7 @@ test.describe("English and Chinese preferences", () => {
 
   test("English progress, task details, reminders, date-only deadlines and mobile themes", async ({
     page,
+    board: { open, cli, call },
   }) => {
     const pid = call("create_project", { name: "Localisation test" }).id;
     const [id] = call("create_tasks", {
@@ -505,6 +468,7 @@ test.describe("English and Chinese preferences", () => {
   test("legacy preferences, invalid storage and switching from a second tab preserve a draft", async ({
     page,
     context,
+    board: { url },
   }) => {
     await page.goto(url);
     await page.evaluate(() => {
@@ -539,6 +503,7 @@ test.describe("English and Chinese preferences", () => {
 
   test("language and theme controls also work before authentication", async ({
     page,
+    board: { url },
   }) => {
     await page.route("**/api/snapshot**", (r) =>
       r.fulfill({ status: 401, json: { error: "auth" } }),
@@ -556,6 +521,7 @@ test.describe("English and Chinese preferences", () => {
 
 test("lost creation responses are retried once and a title edit preserves a concurrent deadline", async ({
   page,
+  board: { open, cli, call },
 }) => {
   const projectId = call("create_project", { name: "Concurrent editing" }).id;
   await open(page, projectId);
@@ -594,6 +560,7 @@ test("lost creation responses are retried once and a title edit preserves a conc
 
 test("named defaults, weekly preview, small screens and a concurrent pause", async ({
   page,
+  board: { open, cli, call },
 }) => {
   const projectId = call("create_project", { name: "Reminder planning" }).id;
   await open(page, projectId);
@@ -659,6 +626,7 @@ test("named defaults, weekly preview, small screens and a concurrent pause", asy
 
 test("a second device edits details without acquiring the CLI claim", async ({
   page,
+  board: { open, cli, call },
 }) => {
   const projectId = call("create_project", { name: "Shared task details" }).id;
   const [id, other] = call("create_tasks", {
@@ -713,6 +681,7 @@ test("a second device edits details without acquiring the CLI claim", async ({
 
 test("cross-device handoff, checks, deadline updates and reversible cancellation", async ({
   page,
+  board: { open, cli, call },
 }) => {
   const projectId = call("create_project", { name: "Device switch" }).id;
   const [id, other] = call("create_tasks", {
@@ -759,6 +728,7 @@ test("cross-device handoff, checks, deadline updates and reversible cancellation
 
 test("draft editing, custom titles, agenda navigation, corrections and archive", async ({
   page,
+  board: { open, call },
 }) => {
   const projectId = call("create_project", { name: "Milestone planning" }).id;
   call("create_tasks", {
@@ -822,6 +792,7 @@ test.describe("Reminder editor access and cancellation", () => {
   });
   test("preview matches the CLI, protects a draft and supports weekly scheduling in both themes", async ({
     page,
+    board: { url, cli, call },
   }) => {
     const projectId = call("create_project", { name: "Field observations" }).id;
     const schedule = {
@@ -939,6 +910,7 @@ test.describe("Selection controls", () => {
   }
   test("task and progress forms respect a server default and explicit assignees", async ({
     page,
+    board: { open, call },
   }) => {
     const projectId = call("create_project", { name: "Assignments" }).id;
     const [named, openTask] = call("create_tasks", {
@@ -987,6 +959,7 @@ test.describe("Selection controls", () => {
 
   test("keyboard calendar, recent owners, category menu and source search", async ({
     page,
+    board: { open, call },
   }) => {
     const projectId = call("create_project", { name: "Field survey" }).id;
     call("create_tasks", {
@@ -1077,6 +1050,7 @@ test.describe("Selection controls", () => {
   });
   test("switch pickers without losing the title or accepting partial dates and times", async ({
     page,
+    board: { url, cli, call },
   }) => {
     const projectId = call("create_project", { name: "Planning session" }).id;
     await page.goto(url + "/?project=" + projectId + "&view=reminders");
@@ -1129,6 +1103,7 @@ test.describe("Selection controls", () => {
   });
   test("Escape on the first focused frame dismisses only the active picker", async ({
     page,
+    board: { url, call },
   }) => {
     const id = call("create_project", { name: "Quick edit" }).id;
     await page.setViewportSize({ width: 375, height: 744 });
@@ -1171,6 +1146,7 @@ test.describe("Selection controls", () => {
   });
   test("time columns, zone search, exception, switches and live preview", async ({
     page,
+    board: { url, cli, call },
   }) => {
     const projectId = call("create_project", {
       name: "Observation reports",
@@ -1291,6 +1267,7 @@ test.describe("Touch selection", () => {
   });
   test("compact date and time pickers on a narrow touch screen", async ({
     page,
+    board: { url, call },
   }) => {
     const projectId = call("create_project", { name: "Touch test" }).id;
     await page.goto(url + "/?project=" + projectId + "&view=reminders");
@@ -1345,6 +1322,7 @@ test.describe("Personal workspace", () => {
   });
   test("day planning across projects, checklist, and scheduled feedback", async ({
     page,
+    board: { open, cli, call },
   }) => {
     const projectId = call("create_project", { name: "Field research" }).id;
     const second = call("create_project", { name: "Data analysis" }).id;
@@ -1466,6 +1444,7 @@ test.describe("Personal workspace", () => {
 
 test("quick capture previews Chinese time, supports corrections and attaches one local reminder", async ({
   page,
+  board: { open, cli, call },
 }) => {
   const projectId = call("create_project", { name: "Paper notes" }).id;
   const other = call("create_project", { name: "Review group" }).id;
@@ -1500,6 +1479,7 @@ test.describe("Command menu", () => {
   });
   test("keyboard navigation, cross-project search, capture and reminders", async ({
     page,
+    board: { url, call },
   }) => {
     const projectId = call("create_project", { name: "Field study" }).id;
     const [id] = call("create_tasks", {
@@ -1577,6 +1557,7 @@ test.describe("Research workspace", () => {
   });
   test("project resources infer type and keep directory paths inert", async ({
     page,
+    board: { open, call },
   }) => {
     const projectId = call("create_project", { name: "Benchmark archive" }).id;
     for (const [name, kind, link] of [
@@ -1632,6 +1613,7 @@ test.describe("Research workspace", () => {
   });
   test("experiment editor preserves prior plans and archives results independently", async ({
     page,
+    board: { open, cli, call },
   }) => {
     const projectId = call("create_project", { name: "Inference latency" }).id;
     const [id] = call("create_tasks", {
@@ -1709,6 +1691,7 @@ test.describe("Research workspace", () => {
   });
   test("timeline combines milestones, observations and published decisions with source links", async ({
     page,
+    board: { open, call },
   }) => {
     const projectId = call("create_project", { name: "Sampling windows" }).id;
     call("create_tasks", {
@@ -1774,6 +1757,7 @@ test.describe("Research workspace", () => {
   });
   test("health explains deadlines and missing actions on a narrow screen", async ({
     page,
+    board: { url, call },
   }) => {
     const projectId = call("create_project", { name: "Schedule review" }).id;
     call("create_project", { name: "Pending kickoff" });
@@ -1817,6 +1801,7 @@ test.describe("Research workspace", () => {
   });
   test("weekly report assembles sourced observations and protects saved drafts", async ({
     page,
+    board: { url, call },
   }) => {
     const projectId = call("create_project", { name: "Pilot review" }).id;
     const other = call("create_project", { name: "Storage audit" }).id;
@@ -1930,6 +1915,7 @@ test.describe("Research workspace", () => {
   });
   test("command search opens research records and selects a project on mobile", async ({
     page,
+    board: { url, call },
   }) => {
     const projectId = call("create_project", { name: "Energy study" }).id;
     call("save_experiment", {
@@ -1994,6 +1980,7 @@ test.describe("Research workspace", () => {
   });
   test("mobile project switcher exposes all six views and preserves Chinese experiment results", async ({
     page,
+    board: { open, call },
   }) => {
     const projectId = call("create_project", { name: "移动端试验组" }).id;
     await open(page, projectId);
@@ -2038,6 +2025,7 @@ test.describe("Research workspace", () => {
   });
   test("a concurrent weekly edit retains both texts until the conflict is resolved", async ({
     page,
+    board: { url, cli, call },
   }) => {
     const projectId = call("create_project", { name: "Editorial review" }).id;
     const path =
@@ -2070,6 +2058,7 @@ test.describe("Workspace undo", () => {
   test.use({ locale: "en-US" });
   test("the undo shortcut follows navigation and leaves text editing alone", async ({
     page,
+    board: { url, open, call },
   }) => {
     const id = call("create_project", { name: "Reversible changes" }).id;
     await open(page, id);
@@ -2094,6 +2083,7 @@ test.describe("Batch edits", () => {
   test.use({ locale: "en-US" });
   test("change two cards, schedule their alerts and undo them together", async ({
     page,
+    board: { url, open, call },
   }) => {
     const projectId = call("create_project", { name: "Calibration series" }).id;
     call("create_tasks", {
@@ -2146,6 +2136,7 @@ test.describe("Saved board views", () => {
   test.use({ locale: "en-US", colorScheme: "light" });
   test("apply a named filter and deadline order after a reload", async ({
     page,
+    board: { open, call },
   }) => {
     const projectId = call("create_project", { name: "Verification queue" }).id;
     call("create_tasks", {
@@ -2187,6 +2178,7 @@ test.describe("Calendar navigation", () => {
   });
   test("switch month, week and day and return to the task date", async ({
     page,
+    board: { url, call },
   }) => {
     const projectId = call("create_project", { name: "Artifact review" }).id;
     call("quick_add", {
@@ -2240,6 +2232,7 @@ test.describe("Cross-device drafts", () => {
   test("resume in another session without clobbering a concurrent draft", async ({
     page,
     browser,
+    board: { open, call },
   }) => {
     const id = call("create_project", { name: "Draft exchange" }).id;
     const second = await browser.newPage({ locale: "en-US" });
@@ -2286,6 +2279,7 @@ test.describe("Installed app and notifications", () => {
   test.use({ locale: "en-US" });
   test("notifications are opt-in, deduplicated and exclude old inbox items", async ({
     page,
+    board: { url, open, call },
   }) => {
     const projectId = call("create_project", { name: "Offline behavior" }).id;
     const remind = (title: string) =>
@@ -2352,6 +2346,7 @@ test.describe("Markdown and attachments", () => {
   test.use({ locale: "en-US", colorScheme: "dark" });
   test("paste a screenshot and save code, math and a downloadable attachment", async ({
     page,
+    board: { url, open, call },
   }) => {
     const id = call("create_project", { name: "Retrieval benchmarks" }).id;
     await open(page, id);
@@ -2431,6 +2426,7 @@ test.describe("Markdown and attachments", () => {
   });
   test("raw markup, remote images and unsafe links never execute", async ({
     page,
+    board: { open, call },
   }) => {
     const projectId = call("create_project", { name: "Markdown policy" }).id;
     call("create_tasks", {
