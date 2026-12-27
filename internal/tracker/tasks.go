@@ -3,9 +3,9 @@ package tracker
 import (
 	"crypto/rand"
 	"slices"
-	"time"
 
 	"github.com/Question406/questcounter/internal/command"
+	"github.com/Question406/questcounter/internal/reminders"
 	"github.com/Question406/questcounter/internal/storage"
 	"github.com/Question406/questcounter/internal/validation"
 )
@@ -36,34 +36,13 @@ func (q query) taskAction(pid int64, t storage.Row, op string, a command.Input) 
 		q.Run("UPDATE task SET cancelled=?,version=version+1,updated_at=? WHERE id=?", cancel, storage.Now(), id)
 		if cancel {
 			q.clearPlan(id)
-			q.stopAlerts(id, 0)
+			reminders.StopAlerts(q.Tx, id, 0)
 		}
-		q.syncDue(id, cancel, a.RestoreRules)
+		reminders.SyncDue(q.Tx, id, cancel, a.RestoreRules)
 	}
 	q.audit(id, "TODO", "TODO", op)
 	q.bump(pid)
 	return storage.Row{"id": id}
-}
-
-func (q query) syncDue(id int64, stop, resume bool) {
-	t := q.One("SELECT due FROM task WHERE id=?", id)
-	for _, r := range q.Rows("SELECT * FROM rule WHERE json_extract(spec,'$.taskId')=? AND archived=0", id) {
-		s := decodeRule(r.Str("spec"))
-		missing := t.Str("due") == ""
-		enabled, suspended := r.Num("enabled") == 1, r.Num("suspended") == 1
-		var next any
-		if stop || missing {
-			suspended = enabled || suspended
-			enabled = false
-		} else {
-			s.Relative(t.Str("due"))
-			next = s.Occurrence(time.Now().Unix(), true)
-			enabled = enabled || resume && suspended
-			suspended = false
-		}
-		q.reconcile(r.Num("id"), s, true)
-		q.Run("UPDATE rule SET spec=?,enabled=?,suspended=?,next_at=?,version=version+1 WHERE id=?", storage.JSON(s), enabled, suspended, next, r["id"])
-	}
 }
 
 func (q query) taskCommand(p storage.Row, op string, a command.Input) storage.Row {

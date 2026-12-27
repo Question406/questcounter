@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/Question406/questcounter/internal/command"
+	"github.com/Question406/questcounter/internal/reminders"
 	"github.com/Question406/questcounter/internal/reports"
 	"github.com/Question406/questcounter/internal/research"
 	"github.com/Question406/questcounter/internal/storage"
@@ -32,9 +33,9 @@ func (q query) execute(op string, a command.Input) storage.Row {
 	case "project_state":
 		return q.projectState(a)
 	case "save_channel":
-		return q.saveChannel(a, q.policy.LocalHooks)
+		return reminders.SaveChannel(q.Tx, a, q.policy.LocalHooks)
 	case "read_all", "snooze", "read_delivery":
-		return q.updateInbox(op, a)
+		return reminders.UpdateInbox(q.Tx, op, a)
 	case "create_project", "update_project":
 		return q.saveProject(op, a)
 	}
@@ -60,13 +61,13 @@ func (q query) execute(op string, a command.Input) storage.Row {
 	case "review_knowledge":
 		return q.reviewKnowledge(pid, a)
 	case "save_rule":
-		return q.saveRule(pid, a, q.policy.LocalHooks)
+		return reminders.SaveRule(q.Tx, pid, a, q.policy.LocalHooks)
 	case "save_defaults":
-		return q.saveDefaults(p, a, q.policy.LocalHooks)
+		return reminders.SaveDefaults(q.Tx, p, a, q.policy.LocalHooks)
 	case "rule_state":
-		return q.ruleState(pid, a)
+		return reminders.SetRuleState(q.Tx, pid, a)
 	case "delivery_action":
-		return q.deliveryAction(pid, a)
+		return reminders.DeliveryAction(q.Tx, pid, a)
 	}
 	return q.taskCommand(p, op, a)
 }

@@ -1,4 +1,4 @@
-package tracker
+package reminders
 
 import (
 	"github.com/Question406/questcounter/internal/command"
@@ -6,7 +6,7 @@ import (
 	"github.com/Question406/questcounter/internal/validation"
 )
 
-func (q query) updateInbox(op string, a command.Input) storage.Row {
+func UpdateInbox(q storage.Tx, op string, a command.Input) storage.Row {
 	switch op {
 	case "read_all":
 		for _, id := range a.DeliveryIDs {
@@ -23,6 +23,6 @@ func (q query) updateInbox(op string, a command.Input) storage.Row {
 	return storage.Row{"ok": true}
 }
 
-func (q query) inbox(seen bool) []storage.Row {
+func Inbox(q storage.Tx, seen bool) []storage.Row {
 	return q.Rows("SELECT d.id,d.title,d.due,d.rule_id,r.project_id,coalesce(a.task_id,json_extract(r.spec,'$.taskId')) task_id FROM delivery d JOIN rule r ON d.rule_id=r.id LEFT JOIN task_alert a ON a.rule_id=r.id WHERE target='board' AND d.status='sent' AND seen=? AND snooze_until IS NULL ORDER BY d.id DESC", seen)
 }

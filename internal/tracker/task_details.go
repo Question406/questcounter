@@ -2,6 +2,7 @@ package tracker
 
 import (
 	"github.com/Question406/questcounter/internal/command"
+	"github.com/Question406/questcounter/internal/reminders"
 	"github.com/Question406/questcounter/internal/storage"
 	"github.com/Question406/questcounter/internal/validation"
 )
@@ -51,7 +52,7 @@ func (q query) editDetails(pid int64, t storage.Row, op string, a command.Input)
 	}
 	q.Run("UPDATE task SET title=?,description=?,category=?,due=?,assignee=?,version=version+1,updated_at=? WHERE id=?", t["title"], t["description"], t["category"], t["due"], t["assignee"], storage.Now(), a.TaskID)
 	if oldDue != t.Str("due") {
-		q.syncDue(a.TaskID, false, a.RestoreRules)
+		reminders.SyncDue(q.Tx, a.TaskID, false, a.RestoreRules)
 	}
 	q.audit(a.TaskID, t.Str("status"), t.Str("status"), op)
 	return q.detail(pid, a.TaskID)

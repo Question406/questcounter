@@ -2,6 +2,7 @@ package tracker
 
 import (
 	"github.com/Question406/questcounter/internal/command"
+	"github.com/Question406/questcounter/internal/reminders"
 	"github.com/Question406/questcounter/internal/storage"
 	"github.com/Question406/questcounter/internal/validation"
 )
@@ -53,7 +54,7 @@ func (q query) projectState(a command.Input) storage.Row {
 	validation.Require(p.Str("status") != a.Status, 422, "transition")
 	if a.Status == "ARCHIVED" {
 		for _, r := range q.Rows("SELECT a.task_id,a.rule_id FROM task_alert a JOIN rule r ON r.id=a.rule_id WHERE r.project_id=? AND a.closed=0 AND a.person<>''", a.ProjectID) {
-			q.stopAlerts(r.Num("taskId"), r.Num("ruleId"))
+			reminders.StopAlerts(q.Tx, r.Num("taskId"), r.Num("ruleId"))
 		}
 		q.Run("UPDATE rule SET enabled=0,version=version+1 WHERE project_id=?", a.ProjectID)
 		q.Run("UPDATE delivery SET status='cancelled',last_result='cancelled',retry_at=NULL WHERE status IN ('sending','pending') AND rule_id IN (SELECT id FROM rule WHERE project_id=?)", a.ProjectID)

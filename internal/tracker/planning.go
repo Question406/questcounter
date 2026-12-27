@@ -4,6 +4,7 @@ import (
 	"slices"
 
 	"github.com/Question406/questcounter/internal/command"
+	"github.com/Question406/questcounter/internal/reminders"
 	"github.com/Question406/questcounter/internal/storage"
 	"github.com/Question406/questcounter/internal/validation"
 )
@@ -62,12 +63,12 @@ func (q query) organize(t storage.Row, op string, a command.Input) storage.Row {
 	case "save_followup", "resolve_followup":
 		if a.RuleID != 0 || op == "resolve_followup" {
 			q.One("SELECT rule_id FROM task_alert WHERE task_id=? AND rule_id=? AND person<>'' AND closed=0", id, a.RuleID)
-			q.stopAlerts(id, a.RuleID)
+			reminders.StopAlerts(q.Tx, id, a.RuleID)
 		}
 		if op == "save_followup" {
 			person := validation.Text(a.Person, 60)
 			subject := validation.Text(a.Title, 130)
-			result["ruleId"] = q.taskAlert(t.Num("projectId"), id, person, subject, a)
+			result["ruleId"] = reminders.TaskAlert(q.Tx, t.Num("projectId"), id, person, subject, a)
 		}
 	case "plan_task":
 		q.plan(t, a)

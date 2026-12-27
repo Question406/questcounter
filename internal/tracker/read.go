@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/Question406/questcounter/internal/reminders"
 	"github.com/Question406/questcounter/internal/reports"
 	"github.com/Question406/questcounter/internal/storage"
 )
@@ -23,7 +24,7 @@ func (v View) Health() storage.Row {
 }
 
 func (v View) Draft(key string) storage.Row     { return v.q.editorDraft(key) }
-func (v View) Channels() storage.Row            { return v.q.channels(v.q.policy.LocalHooks) }
+func (v View) Channels() storage.Row            { return reminders.Channels(v.q.Tx, v.q.policy.LocalHooks) }
 func (v View) Projects() []storage.Row          { return v.q.projects() }
 func (v View) Search(term string) []storage.Row { return v.q.search(term) }
 func (v View) Calendar(start, end, zone string) []storage.Row {
@@ -44,17 +45,17 @@ func (v View) Weekly(scope, draft int64, zone string) storage.Row {
 func (v View) Snapshot(pid, taskID int64) storage.Row {
 	q := v.q
 	out := storage.Row{"projects": q.projects(), "paused": q.policy.Paused, "defaultAssignee": q.policy.DefaultAssignee,
-		"inbox": q.inbox(false), "seen": q.inbox(true)}
+		"inbox": reminders.Inbox(q.Tx, false), "seen": reminders.Inbox(q.Tx, true)}
 	if pid == 0 {
 		out["agenda"] = q.agenda()
-		out["followups"] = q.followups(0)
+		out["followups"] = reminders.Followups(q.Tx, 0)
 		out["reviews"] = q.Rows("SELECT k.id,k.title,k.review_date,k.project_id FROM project_knowledge k JOIN project p ON p.id=k.project_id WHERE k.status='ACTIVE' AND p.status='ACTIVE' AND k.review_date<>''")
 	} else {
 		board := q.board(pid)
 		out["board"] = board
 		out["notes"] = q.Rows("SELECT * FROM project_knowledge WHERE project_id=? ORDER BY id DESC", pid)
-		out["reminders"] = q.reminders(pid)
-		out["notifications"] = q.channels(q.policy.LocalHooks)
+		out["reminders"] = reminders.List(q.Tx, pid)
+		out["notifications"] = reminders.Channels(q.Tx, q.policy.LocalHooks)
 		if taskID != 0 {
 			out["detail"] = q.taskDetail(board, taskID)
 		}
@@ -64,7 +65,7 @@ func (v View) Snapshot(pid, taskID int64) storage.Row {
 
 func (q query) taskDetail(project storage.Row, id int64) storage.Row {
 	t := q.detail(project.Num("id"), id)
-	t["followups"] = q.followups(id)
+	t["followups"] = reminders.Followups(q.Tx, id)
 	t["sharedDetails"] = project["status"] == "ACTIVE" && sharesTaskDetails(t, q.policy.SharedDetailsOwner)
 	return t
 }

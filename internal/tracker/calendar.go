@@ -5,6 +5,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/Question406/questcounter/internal/reminders"
 	"github.com/Question406/questcounter/internal/storage"
 	"github.com/Question406/questcounter/internal/validation"
 )
@@ -33,7 +34,7 @@ func (q query) calendar(start, end string, zone *time.Location) []storage.Row {
 		add(r, r.Num("due"))
 	}
 	for _, r := range q.Rows("SELECT r.id,r.project_id,r.title,r.spec,r.next_at,"+task+source+` WHERE p.status='ACTIVE' AND r.enabled=1 AND r.archived=0 AND r.next_at<?`, last.Unix()) {
-		rule := decodeRule(r.Str("spec"))
+		rule := reminders.DecodeRule(r.Str("spec"))
 		for next := rule.Occurrence(max(begin.Unix(), r.Num("nextAt"))-1, true); next != nil && *next < last.Unix(); next = rule.Occurrence(*next, true) {
 			add(r, *next)
 		}

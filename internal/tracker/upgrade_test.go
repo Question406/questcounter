@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/Question406/questcounter/internal/command"
+	"github.com/Question406/questcounter/internal/reminders"
 	"github.com/Question406/questcounter/internal/reports"
 	"github.com/Question406/questcounter/internal/research"
 	"github.com/Question406/questcounter/internal/schedule"
@@ -138,7 +139,7 @@ func TestResearchUpgradePreservesPersonalWorkspace(t *testing.T) {
   VALUES(1,1,'Review','TODO','TEST',1,2,4,'Jo','2099-02-07','2099-02-02',1,3,'','');
   INSERT INTO check_item(task_id,title,checked) VALUES(1,'Check data',1);
   INSERT INTO project_knowledge(project_id,kind,title,content,created_by,created_at,status) VALUES(1,'DECISION','Sampling','Reduce noise','Jo','2027-01-01T03:00:00Z','ACTIVE')`)
-		q.taskAlert(1, 1, "Morgan", "Data quality", command.Input{FirstAt: "2099-02-01T10:00", Timezone: "UTC"})
+		reminders.TaskAlert(q.Tx, 1, 1, "Morgan", "Data quality", command.Input{FirstAt: "2099-02-01T10:00", Timezone: "UTC"})
 		return nil
 	})
 	must(t, err)
@@ -150,7 +151,7 @@ func TestResearchUpgradePreservesPersonalWorkspace(t *testing.T) {
 	count(t, db, "SELECT count(*) FROM check_item WHERE checked=1", 1)
 	count(t, db, "SELECT count(*) FROM rule WHERE enabled=1 AND next_at=unixepoch('2099-02-01 10:00')", 1)
 	_, err = transaction(db, func(q query) any {
-		want(t, q.followups(0)[0].Str("person"), "Morgan")
+		want(t, reminders.Followups(q.Tx, 0)[0].Str("person"), "Morgan")
 		want(t, reports.Timeline(q.Tx, 1, reports.ViewerZone("UTC"))[0].Str("day"), "2027-01-01")
 		want(t, len(research.Experiments(q.Tx, 1)), 0)
 		want(t, len(research.Resources(q.Tx, 1)), 0)

@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/Question406/questcounter/internal/command"
+	"github.com/Question406/questcounter/internal/reminders"
 	"github.com/Question406/questcounter/internal/storage"
 	"github.com/Question406/questcounter/internal/validation"
 )
@@ -152,7 +153,7 @@ func (q query) undo(session, key string) storage.Row {
 			r := q.One("SELECT * FROM rule WHERE id=?", c["rid"])
 			if r.Num("enabled") == 1 && r["nextAt"] != nil {
 				validation.Require(r.Num("nextAt") > q.Number("SELECT unixepoch()"), 409, "conflict")
-				s := decodeRule(r.Str("spec"))
+				s := reminders.DecodeRule(r.Str("spec"))
 				if s.TaskID != 0 {
 					t := q.One("SELECT * FROM task WHERE id=?", s.TaskID)
 					validation.Require(t.Num("cancelled") == 0 && t["status"] != "DONE" && t.Str("due") != "", 409, "conflict")

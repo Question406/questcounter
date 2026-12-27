@@ -6,6 +6,7 @@ import (
 	"errors"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/Question406/questcounter/internal/command"
 	"github.com/Question406/questcounter/internal/storage"
@@ -66,4 +67,12 @@ func service(db *sql.DB, policies []tracker.Policy) *tracker.Service {
 	}
 	policy.LocalHooks = true
 	return tracker.New(db, policy)
+}
+
+func Unix(s string) int64 {
+	v, e := time.Parse(time.RFC3339, s)
+	if e != nil {
+		panic(e)
+	}
+	return v.Unix()
 }

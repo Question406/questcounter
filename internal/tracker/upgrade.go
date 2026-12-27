@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strconv"
 
+	"github.com/Question406/questcounter/internal/reminders"
 	"github.com/Question406/questcounter/internal/storage"
 )
 
@@ -32,7 +33,7 @@ func migrations() []func(query) {
 			q.Run(string(sql))
 			switch v {
 			case 3:
-				migrateChannelTargets(q)
+				reminders.MigrateChannelTargets(q.Tx)
 			case 5:
 				q.backfill()
 			}

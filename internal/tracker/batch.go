@@ -2,6 +2,7 @@ package tracker
 
 import (
 	"github.com/Question406/questcounter/internal/command"
+	"github.com/Question406/questcounter/internal/reminders"
 	"github.com/Question406/questcounter/internal/storage"
 	"github.com/Question406/questcounter/internal/validation"
 )
@@ -37,12 +38,12 @@ func (q query) batch(pid int64, a command.Input) storage.Row {
 			validation.Require(len(current) == len(v.Alerts), 409, "conflict")
 			for idx, r := range current {
 				validation.Require(v.Alerts[idx].ID == r.Num("id") && v.Alerts[idx].Version == r.Num("version"), 409, "conflict")
-				q.stopAlerts(v.ID, r.Num("id"))
+				reminders.StopAlerts(q.Tx, v.ID, r.Num("id"))
 			}
 		}
 		if a.FirstAt != "" {
 			title := []rune(t.Str("title"))
-			q.taskAlert(pid, v.ID, "", string(title[:min(len(title), 200)]), a)
+			reminders.TaskAlert(q.Tx, pid, v.ID, "", string(title[:min(len(title), 200)]), a)
 		}
 	}
 	return storage.Row{"count": len(a.Selection)}

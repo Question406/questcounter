@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/Question406/questcounter/internal/command"
+	"github.com/Question406/questcounter/internal/reminders"
 	"github.com/Question406/questcounter/internal/storage"
 	"github.com/Question406/questcounter/internal/validation"
 )
@@ -101,9 +102,9 @@ func (q query) move(pid int64, t storage.Row, op string, a command.Input) storag
 	if to == "DONE" || from == "DONE" {
 		if to == "DONE" {
 			q.clearPlan(id)
-			q.stopAlerts(id, 0)
+			reminders.StopAlerts(q.Tx, id, 0)
 		}
-		q.syncDue(id, to == "DONE", a.RestoreRules)
+		reminders.SyncDue(q.Tx, id, to == "DONE", a.RestoreRules)
 	}
 	q.audit(id, from, to, note)
 	return result

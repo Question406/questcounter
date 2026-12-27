@@ -2,20 +2,15 @@ package tracker
 
 import (
 	"bytes"
-	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
-	"net/http"
-	"net/http/httptest"
 	"path/filepath"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 
 	"github.com/Question406/questcounter/internal/command"
-	"github.com/Question406/questcounter/internal/schedule"
 	"github.com/Question406/questcounter/internal/storage"
 	"github.com/Question406/questcounter/internal/validation"
 )
@@ -166,77 +161,6 @@ func ts(s string) int64 {
 	return v.Unix()
 }
 
-func TestDurableDelivery(t *testing.T) {
-	dir := t.TempDir()
-	path := filepath.Join(dir, "live.sqlite")
-	db := database(t, path)
-	var mu sync.Mutex
-	seen := map[string][]string{}
-	receiver := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		var payload struct{ EventID string }
-		if json.NewDecoder(r.Body).Decode(&payload) != nil || payload.EventID == "" || r.Header.Get("Idempotency-Key") != payload.EventID {
-			t.Error("event identity")
-		}
-		mu.Lock()
-		defer mu.Unlock()
-		endpoint := r.URL.Path
-		seen[endpoint] = append(seen[endpoint], payload.EventID)
-		if endpoint == "/retry" && len(seen[endpoint]) == 1 {
-			w.WriteHeader(503)
-			return
-		}
-		w.WriteHeader(204)
-	}))
-	defer receiver.Close()
-	cmd(t, db, "create_project", command.Input{Name: "First"})
-	cmd(t, db, "create_project", command.Input{Name: "Second"})
-	s := schedule.Spec{Title: "review", FirstAt: "2026-01-01T09:00", LocalTime: "10:00", Timezone: "UTC", Frequency: "days", Interval: 2, Board: true, Webhooks: []string{receiver.URL + "/ok", receiver.URL + "/retry"}}
-	cmd(t, db, "save_rule", command.Input{ProjectID: 1, Enabled: true, Rule: &s})
-	s.Frequency = "weekly"
-	s.Weekdays = []int{1}
-	s.Timezone = "Asia/Tokyo"
-	s.Webhooks = nil
-	cmd(t, db, "save_rule", command.Input{ProjectID: 2, Enabled: true, Rule: &s})
-	s.Frequency = "once"
-	cmd(t, db, "save_rule", command.Input{ProjectID: 2, Enabled: false, Rule: &s})
-	tick := ts("2026-01-10T10:01:00Z")
-	// Simulate a process crash after enqueue but before sending.
-	_, err := transaction(db, func(q query) any { return q.enqueue(tick) })
-	must(t, err)
-	count(t, db, "SELECT count(*) FROM delivery WHERE attempts=0", 4)
-	count(t, db, "SELECT count(*) FROM delivery WHERE due=unixepoch('2026-01-09 10:00:00')", 3)
-	count(t, db, "SELECT count(*) FROM delivery WHERE due=unixepoch('2026-01-05 01:00:00')", 1)
-	must(t, db.Close())
-	db = database(t, path)
-	engine := scheduler{db, true, func() {}}
-	must(t, engine.tick(context.Background(), tick))
-	count(t, db, "SELECT count(*) FROM delivery WHERE status='sent' AND attempts=1", 3)
-	count(t, db, "SELECT count(*) FROM delivery WHERE last_result='HTTP 503'", 1)
-	// Online backup while a single failed target has a pending retry.
-	backup := filepath.Join(dir, "snapshot.sqlite")
-	restored := filepath.Join(dir, "restored.sqlite")
-	must(t, Database.Backup(path, backup))
-	if Database.Backup(path, backup) == nil {
-		t.Fatal("overwrote backup")
-	}
-	must(t, db.Close())
-	must(t, Database.Backup(backup, restored))
-	db = database(t, restored)
-	engine.db = db
-	must(t, engine.tick(context.Background(), tick+3))
-	must(t, engine.tick(context.Background(), tick+6))
-	must(t, engine.tick(context.Background(), tick+60))
-	must(t, storage.Check(db))
-	count(t, db, "SELECT count(*) FROM delivery WHERE status='sent' AND attempts=2", 1)
-	count(t, db, "SELECT count(DISTINCT event_id) FROM delivery", 2)
-	mu.Lock()
-	defer mu.Unlock()
-	want(t, len(seen["/ok"]), 1)
-	want(t, len(seen["/retry"]), 2)
-	want(t, seen["/ok"][0], seen["/retry"][1])
-	want(t, seen["/retry"][0], seen["/retry"][1])
-}
-
 func TestImportRoundTrip(t *testing.T) {
 	source := fresh(t)
 	cmd(t, source, "create_project", command.Input{Name: "synthetic"})
@@ -282,21 +206,4 @@ func TestImportRoundTrip(t *testing.T) {
 		t.Fatal("orphan imported")
 	}
 	count(t, broken, "SELECT count(*) FROM project", 0)
-}
-
-func TestColdStartCoalescesUnsentEvents(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "cold.sqlite")
-	db := database(t, path)
-	cmd(t, db, "create_project", command.Input{Name: "personal"})
-	spec := schedule.Spec{FirstAt: "2026-01-01T09:00", Frequency: "days", LocalTime: "09:00", Timezone: "UTC", Interval: 1, Board: true, Title: "Daily"}
-	cmd(t, db, "save_rule", command.Input{ProjectID: 1, Enabled: true, Rule: &spec})
-	_, err := transaction(db, func(q query) any { return q.enqueue(spec.First().Unix()) })
-	must(t, err)
-	must(t, db.Close())
-	db = database(t, path)
-	engine := scheduler{db, false, func() {}}
-	must(t, engine.tick(context.Background(), ts("2027-01-20T08:00:00Z")))
-	count(t, db, "SELECT count(*) FROM delivery WHERE status='skipped'", 1)
-	count(t, db, "SELECT count(*) FROM delivery WHERE status='sent' AND due=unixepoch('2027-01-19 09:00:00')", 1)
-	count(t, db, "SELECT count(*) FROM rule WHERE next_at=unixepoch('2027-01-20 09:00:00')", 1)
 }

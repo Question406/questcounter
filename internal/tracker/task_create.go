@@ -2,6 +2,7 @@ package tracker
 
 import (
 	"github.com/Question406/questcounter/internal/command"
+	"github.com/Question406/questcounter/internal/reminders"
 	"github.com/Question406/questcounter/internal/storage"
 	"github.com/Question406/questcounter/internal/validation"
 )
@@ -47,7 +48,7 @@ func (q query) quickAdd(pid int64, a command.Input) storage.Row {
 	}
 	out := storage.Row{"id": id, "version": int64(1)}
 	if a.FirstAt != "" {
-		out["ruleId"] = q.taskAlert(pid, id, "", title, a)
+		out["ruleId"] = reminders.TaskAlert(q.Tx, pid, id, "", title, a)
 	}
 	return out
 }
