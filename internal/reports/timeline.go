@@ -1,4 +1,5 @@
-package tracker
+// Package reports builds timelines, project health summaries and weekly reports.
+package reports
 
 import (
 	"cmp"
@@ -10,7 +11,7 @@ import (
 	"github.com/Question406/questcounter/internal/validation"
 )
 
-func viewerZone(zone string) *time.Location {
+func ViewerZone(zone string) *time.Location {
 	if zone == "" {
 		return time.UTC
 	}
@@ -19,7 +20,7 @@ func viewerZone(zone string) *time.Location {
 	return loc
 }
 
-func localDay(raw string, loc *time.Location) string {
+func LocalDay(raw string, loc *time.Location) string {
 	ts, err := time.Parse(time.RFC3339Nano, raw)
 	if err == nil {
 		return ts.In(loc).Format(time.DateOnly)
@@ -37,11 +38,11 @@ var milestone = regexp.MustCompile(`(?i)^\s*M[0-9]+(?:\b|[·：])`)
 
 // A single source model for project history and review windows. The date of
 // a reported observation is independent of when its description was edited.
-func (q query) timeline(pid int64, loc *time.Location) []storage.Row {
+func Timeline(q storage.Tx, pid int64, loc *time.Location) []storage.Row {
 	events := []storage.Row{}
 	add := func(r storage.Row, kind string) {
 		if r.Str("day") == "" {
-			r["day"] = localDay(r.Str("at"), loc)
+			r["day"] = LocalDay(r.Str("at"), loc)
 		}
 		r["kind"] = kind
 		events = append(events, r)

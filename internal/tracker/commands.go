@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/Question406/questcounter/internal/command"
+	"github.com/Question406/questcounter/internal/reports"
 	"github.com/Question406/questcounter/internal/research"
 	"github.com/Question406/questcounter/internal/storage"
 	"github.com/Question406/questcounter/internal/validation"
@@ -27,7 +28,7 @@ func (q query) execute(op string, a command.Input) storage.Row {
 	case "save_view", "delete_view":
 		return q.saveView(op, a)
 	case "save_weekly":
-		return q.saveWeekly(a)
+		return reports.SaveWeekly(q.Tx, a)
 	case "project_state":
 		return q.projectState(a)
 	case "save_channel":

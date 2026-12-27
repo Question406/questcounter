@@ -1,4 +1,4 @@
-package tracker
+package reports
 
 import (
 	"cmp"
@@ -13,9 +13,9 @@ import (
 // Scope zero denotes a review of all active projects. Drafts are deliberately
 // separate from published progress, so saving a report cannot feed the next one.
 
-func (q query) saveWeekly(a command.Input) storage.Row {
+func SaveWeekly(q storage.Tx, a command.Input) storage.Row {
 	if a.ProjectID != 0 {
-		validation.Require(q.project(a.ProjectID).Str("status") == "ACTIVE", 403, "archived")
+		validation.Require(q.One("SELECT status FROM project WHERE id=?", a.ProjectID).Str("status") == "ACTIVE", 403, "archived")
 	}
 	day := validation.Date(a.ProgressDate)
 	validation.Require(day != "", 422, "date")
@@ -27,7 +27,7 @@ func (q query) saveWeekly(a command.Input) storage.Row {
 	return q.One("SELECT id,version FROM weekly_draft WHERE scope=? AND end_day=?", a.ProjectID, day)
 }
 
-func (q query) weekly(scope int64, at time.Time) storage.Row {
+func Weekly(q storage.Tx, scope int64, at time.Time) storage.Row {
 	end := at.Format(time.DateOnly)
 	start := at.AddDate(0, 0, -6).Format(time.DateOnly)
 	through := at.AddDate(0, 0, 7).Format(time.DateOnly)
@@ -41,10 +41,10 @@ func (q query) weekly(scope int64, at time.Time) storage.Row {
 			r["projectId"] = pid
 			groups[group] = append(groups[group], r)
 		}
-		if next := q.projectNext(pid, end); next != nil && next.Str("recorded") >= start {
+		if next := projectNext(q, pid, end); next != nil && next.Str("recorded") >= start {
 			add("upcoming", next)
 		}
-		for _, r := range q.timeline(pid, at.Location()) {
+		for _, r := range Timeline(q, pid, at.Location()) {
 			day := r.Str("day")
 			if day > end && day <= through && r.Str("kind") == "experiment" && r.Str("results") == "" && r.Str("conclusion") == "" {
 				add("upcoming", storage.Row{"id": r["id"], "kind": "experiment", "title": r["title"], "day": day, "reason": "planDate", "detail": r["hypothesis"]})
@@ -102,4 +102,8 @@ func (q query) weekly(scope int64, at time.Time) storage.Row {
 		result["draft"] = drafts[0]
 	}
 	return result
+}
+
+func WeeklyDraft(q storage.Tx, scope, id int64) storage.Row {
+	return q.One("SELECT * FROM weekly_draft WHERE scope=? AND id=?", scope, id)
 }

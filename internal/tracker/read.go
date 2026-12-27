@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/Question406/questcounter/internal/reports"
 	"github.com/Question406/questcounter/internal/storage"
 )
 
@@ -26,18 +27,18 @@ func (v View) Channels() storage.Row            { return v.q.channels(v.q.policy
 func (v View) Projects() []storage.Row          { return v.q.projects() }
 func (v View) Search(term string) []storage.Row { return v.q.search(term) }
 func (v View) Calendar(start, end, zone string) []storage.Row {
-	return v.q.calendar(start, end, viewerZone(zone))
+	return v.q.calendar(start, end, reports.ViewerZone(zone))
 }
 
 func (v View) ProjectHealth(zone string) []storage.Row {
-	return v.q.projectHealth(time.Now().In(viewerZone(zone)))
+	return reports.Health(v.q.Tx, time.Now().In(reports.ViewerZone(zone)))
 }
 
 func (v View) Weekly(scope, draft int64, zone string) storage.Row {
 	if draft != 0 {
-		return v.q.One("SELECT * FROM weekly_draft WHERE scope=? AND id=?", scope, draft)
+		return reports.WeeklyDraft(v.q.Tx, scope, draft)
 	}
-	return v.q.weekly(scope, time.Now().In(viewerZone(zone)))
+	return reports.Weekly(v.q.Tx, scope, time.Now().In(reports.ViewerZone(zone)))
 }
 
 func (v View) Snapshot(pid, taskID int64) storage.Row {
