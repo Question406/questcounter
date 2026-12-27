@@ -14,7 +14,11 @@ func BenchmarkBoard10000(b *testing.B) {
 	if err != nil {
 		b.Fatal(err)
 	}
-	defer db.Close()
+	b.Cleanup(func() {
+		if err := db.Close(); err != nil {
+			b.Error(err)
+		}
+	})
 	_, err = db.Exec(`INSERT INTO project(id,name,normalized_name,created_at,updated_at)
  VALUES(1,'Study','study','2027-01-01','2027-01-01');
  WITH RECURSIVE ids(n) AS (VALUES(1) UNION ALL SELECT n+1 FROM ids WHERE n<10000)

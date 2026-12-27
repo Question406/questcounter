@@ -3,6 +3,7 @@ package storage
 
 import (
 	"database/sql"
+	"errors"
 	"fmt"
 	"net/url"
 	"path/filepath"
@@ -35,7 +36,8 @@ func (s Schema) Open(path string, init bool) (*sql.DB, error) {
 	db.SetMaxOpenConns(1)
 	var v int
 	err = db.QueryRow("PRAGMA user_version").Scan(&v)
-	if err == nil && (v < 1 || v > s.Version) && !(init && v == 0) {
+	fresh := init && v == 0
+	if err == nil && !fresh && (v < 1 || v > s.Version) {
 		err = fmt.Errorf("unknown schema version %d", v)
 	}
 	if err == nil && init {
@@ -45,8 +47,7 @@ func (s Schema) Open(path string, init bool) (*sql.DB, error) {
 		}
 	}
 	if err != nil {
-		db.Close()
-		return nil, err
+		return nil, errors.Join(err, db.Close())
 	}
 	return db, nil
 }

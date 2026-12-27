@@ -9,6 +9,13 @@ import (
 	"github.com/Question406/questcounter/internal/validation"
 )
 
+func closeDB(t testing.TB, db *sql.DB) {
+	t.Helper()
+	if err := db.Close(); err != nil {
+		t.Error(err)
+	}
+}
+
 func testDB(t *testing.T) *sql.DB {
 	t.Helper()
 	db, err := sql.Open("sqlite", ":memory:")
@@ -16,7 +23,7 @@ func testDB(t *testing.T) *sql.DB {
 		t.Fatal(err)
 	}
 	db.SetMaxOpenConns(1)
-	t.Cleanup(func() { db.Close() })
+	t.Cleanup(func() { closeDB(t, db) })
 	if _, err := db.Exec("CREATE TABLE item(id INTEGER PRIMARY KEY)"); err != nil {
 		t.Fatal(err)
 	}
@@ -63,5 +70,6 @@ func TestTransactHonorsContextAndPropagatesUnexpectedPanics(t *testing.T) {
 			t.Fatalf("panic %v, want %v", got, bug)
 		}
 	}()
-	Transact(t.Context(), db, func(Tx) int { panic(bug) })
+	_, err = Transact(t.Context(), db, func(Tx) int { panic(bug) })
+	t.Fatalf("unexpected panic was suppressed: %v", err)
 }

@@ -17,7 +17,7 @@ func TestBackupRefusesUnknownVersionAndOverwrite(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer db.Close()
+	defer closeDB(t, db)
 	older := Schema{Version: 1}
 	if err = older.Backup(source, dst); err == nil {
 		t.Fatal("copied an unsupported schema")
@@ -35,7 +35,7 @@ func TestBackupRefusesUnknownVersionAndOverwrite(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer copy.Close()
+	defer closeDB(t, copy)
 	var n int
 	if err = copy.QueryRow("SELECT n FROM sample").Scan(&n); err != nil || n != 42 {
 		t.Fatal(n, err)

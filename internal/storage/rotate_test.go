@@ -18,7 +18,7 @@ func TestVerifiedRotation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer db.Close()
+	defer closeDB(t, db)
 	r := Rotation{Directory: t.TempDir(), Keep: 2}
 	now := time.Now()
 	save := func(i int) {

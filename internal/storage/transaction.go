@@ -3,6 +3,7 @@ package storage
 import (
 	"context"
 	"database/sql"
+	"errors"
 
 	"github.com/Question406/questcounter/internal/validation"
 )
@@ -29,7 +30,12 @@ func Transact[T any](ctx context.Context, db *sql.DB, fn func(Tx) T) (out T, err
 	if err != nil {
 		return out, err
 	}
-	defer tx.Rollback()
+	defer func() {
+		// Committed or context-cancelled transactions are already closed.
+		if rollbackErr := tx.Rollback(); rollbackErr != nil && !errors.Is(rollbackErr, sql.ErrTxDone) {
+			err = errors.Join(err, rollbackErr)
+		}
+	}()
 	defer func() {
 		switch problem := recover().(type) {
 		case nil:

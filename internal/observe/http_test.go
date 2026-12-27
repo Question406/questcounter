@@ -44,7 +44,7 @@ func TestMonitor(t *testing.T) {
 	if strings.Contains(body, "private") {
 		t.Fatal("sensitive label")
 	}
-	db.Close()
+	testkit.Must(t, db.Close())
 	if !strings.Contains(fetch("/metrics", token, false, 200), "sqlite_up 0") {
 		t.Fatal("missing database outage")
 	}

@@ -2,7 +2,9 @@ package storage
 
 import (
 	"database/sql"
+	"errors"
 	"fmt"
+	"log/slog"
 	"os"
 	"path/filepath"
 )
@@ -29,39 +31,39 @@ func Check(db *sql.DB) error {
 // Backup uses VACUUM INTO to include committed WAL pages in the snapshot.
 // A hard link publishes the copy without replacing an existing file.
 func (s Schema) Backup(src, dst string) error {
-	db, err := s.Open(src, false)
-	if err != nil {
-		return err
-	}
-	defer db.Close()
 	tmp, err := os.CreateTemp(filepath.Dir(dst), ".snapshot-*")
 	if err != nil {
 		return err
 	}
 	name := tmp.Name()
-	defer os.Remove(name)
+	defer func() {
+		if err := os.Remove(name); err != nil && !errors.Is(err, os.ErrNotExist) {
+			slog.Warn("could not remove temporary snapshot", "error", err)
+		}
+	}()
 	if err = tmp.Close(); err != nil {
 		return err
 	}
-	if _, err = db.Exec("VACUUM INTO ?", name); err != nil {
+	db, err := s.Open(src, false)
+	if err != nil {
+		return err
+	}
+	_, copyErr := db.Exec("VACUUM INTO ?", name)
+	if err = errors.Join(copyErr, db.Close()); err != nil {
 		return err
 	}
 	copied, err := s.Open(name, false)
 	if err != nil {
 		return err
 	}
-	err = Check(copied)
-	copied.Close()
-	if err != nil {
+	if err = errors.Join(Check(copied), copied.Close()); err != nil {
 		return err
 	}
 	f, err := os.OpenFile(name, os.O_RDWR, 0600)
 	if err != nil {
 		return err
 	}
-	err = f.Sync()
-	f.Close()
-	if err != nil {
+	if err = errors.Join(f.Sync(), f.Close()); err != nil {
 		return err
 	}
 	return os.Link(name, dst)

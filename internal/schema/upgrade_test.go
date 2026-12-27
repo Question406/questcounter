@@ -56,7 +56,7 @@ func TestFailedUpgradePreservesOriginalSchema(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "failed.sqlite")
 	old, err := sql.Open("sqlite", path)
 	testkit.Must(t, err)
-	defer old.Close()
+	t.Cleanup(func() { testkit.Must(t, old.Close()) })
 	_, err = old.Exec(initialSQL)
 	testkit.Must(t, err)
 	// A malformed rule causes the channel migration to fail after earlier

@@ -11,7 +11,7 @@ func TestLiveWhenDatabaseUnavailable(t *testing.T) {
 	db := testkit.Fresh(t)
 	h := NewHandler(tracker.New(db, tracker.Policy{}), "test", new(Events), nil)
 	requestAPI(t, h, "GET", "health/ready", "", 200)
-	db.Close()
+	testkit.Must(t, db.Close())
 	requestAPI(t, h, "GET", "health", "", 200)
 	requestAPI(t, h, "GET", "health/ready", "", 503)
 }

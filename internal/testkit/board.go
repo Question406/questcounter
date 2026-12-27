@@ -36,7 +36,7 @@ func Open(t *testing.T, path string) *sql.DB {
 	t.Helper()
 	db, e := schema.Board.Open(path, true)
 	Must(t, e)
-	t.Cleanup(func() { db.Close() })
+	t.Cleanup(func() { Must(t, db.Close()) })
 	return db
 }
 

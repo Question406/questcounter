@@ -46,7 +46,9 @@ func ColumnName(s string) string {
 func (q Tx) Rows(s string, args ...any) []Row {
 	rows, e := q.tx.QueryContext(q.ctx, s, args...)
 	Must(e)
-	defer rows.Close()
+	// Exhaustion closes the cursor and reports close errors through Rows.Err.
+	// The defer releases it if a scan aborts the transaction early.
+	defer func() { _ = rows.Close() }()
 	names, e := rows.Columns()
 	Must(e)
 	for i, k := range names {
