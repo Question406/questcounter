@@ -47,3 +47,37 @@ jobs:
             bin/coverage.html
             bin/coverage.out
             bin/openapi.json
+
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26.15.1'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Build the production UI and CLI
+        run: make build
+      - name: Install Playwright's Chromium and OS dependencies
+        working-directory: web
+        run: npx playwright install --with-deps --no-shell chromium
+      - name: Run the full Playwright suite with isolated boards
+        working-directory: web
+        env:
+          CHROME_CHANNEL: chromium
+        run: npm test
+      - name: Save Playwright failure screenshots and traces
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-failures
+          if-no-files-found: ignore
+          retention-days: 7
+          path: web/test-results/
