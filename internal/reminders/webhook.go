@@ -7,6 +7,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"net"
 	"net/http"
 	"net/url"
@@ -63,7 +64,11 @@ func send(ctx context.Context, local bool, d storage.Row) (bool, string) {
 	if err != nil {
 		return false, "network error"
 	}
-	resp.Body.Close()
+	// A response status already records delivery. Retrying on a close error
+	// could send the same reminder twice.
+	if err := resp.Body.Close(); err != nil {
+		slog.Debug("webhook response close failed", "status", resp.StatusCode)
+	}
 	return resp.StatusCode >= 200 && resp.StatusCode < 300, fmt.Sprintf("HTTP %d", resp.StatusCode)
 }
 

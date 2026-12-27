@@ -52,10 +52,11 @@ func SaveRule(q storage.Tx, pid int64, a command.Input, local bool) storage.Row 
 		old = DecodeRule(r.Str("spec"))
 		// Editing a title, target or enabled flag never replays a finished occurrence.
 		changed = !s.SameSchedule(old)
-		if !changed && !(a.Enabled && r.Num("enabled") == 0) {
-			next = r["nextAt"]
-		} else {
+		reactivated := a.Enabled && r.Num("enabled") == 0
+		if changed || reactivated {
 			next = s.Occurrence(time.Now().Unix(), true)
+		} else {
+			next = r["nextAt"]
 		}
 	}
 	validateChannels(q, &s, old, local)
@@ -106,7 +107,7 @@ func SetRuleState(q storage.Tx, pid int64, a command.Input) storage.Row {
 	requireEditableAlert(q, a.RuleID)
 	r := q.One("SELECT * FROM rule WHERE project_id=? AND id=?", pid, a.RuleID)
 	validation.Version(a.Version, r.Num("version"))
-	var next any = r["nextAt"]
+	next := r["nextAt"]
 	if a.Enabled {
 		validation.Require(!a.Archived, 422, "archived")
 		s := DecodeRule(r.Str("spec"))
