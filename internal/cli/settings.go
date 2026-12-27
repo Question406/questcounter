@@ -35,7 +35,7 @@ func readConfig(path string) (config, error) {
 		if err != nil {
 			return config{}, err
 		}
-		defer f.Close()
+		defer closeResource("settings", f)
 		dec := json.NewDecoder(f)
 		dec.DisallowUnknownFields()
 		if err := dec.Decode(&s); err != nil {

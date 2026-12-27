@@ -24,11 +24,15 @@ func printJSON(v any) error {
 
 func validateBase(base string) error {
 	u, err := url.Parse(base)
-	if err != nil || u.Hostname() == "" || u.RawQuery != "" || u.Fragment != "" || u.User != nil || u.Scheme != "https" && !(u.Scheme == "http" && httpapi.Loopback(u.Hostname())) {
-		return errors.New("use HTTPS or loopback")
+	if err != nil || u.Hostname() == "" || u.RawQuery != "" || u.Fragment != "" || u.User != nil {
+		return errors.New("invalid board URL")
 	}
-	return nil
+	if u.Scheme == "https" || u.Scheme == "http" && httpapi.Loopback(u.Hostname()) {
+		return nil
+	}
+	return errors.New("use HTTPS or loopback")
 }
+
 func (cfg config) client(a []string) error {
 	base := cfg.baseURL()
 	if err := validateBase(base); err != nil {
@@ -45,7 +49,7 @@ func (cfg config) client(a []string) error {
 		path = "/api/projects"
 	case "get":
 		if len(a) != 2 || !strings.HasPrefix(a[1], "/api/") {
-			return errors.New("board get /api/...")
+			return errors.New("usage: board get /api/path")
 		}
 		path = a[1]
 	case "call":
@@ -82,7 +86,7 @@ func (cfg config) client(a []string) error {
 	if err != nil {
 		return err
 	}
-	defer resp.Body.Close()
+	defer closeResource("board response", resp.Body)
 	data, err := io.ReadAll(resp.Body)
 	if err != nil {
 		return err

@@ -46,5 +46,5 @@ func (c config) startAdmin(m *observe.Monitor, db *sql.DB) (func(), error) {
 			slog.Error("admin listener stopped", "error", e)
 		}
 	}()
-	return func() { srv.Close() }, nil
+	return func() { closeResource("admin server", &srv) }, nil
 }

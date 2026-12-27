@@ -50,7 +50,7 @@ func (claims claimStore) printResult(data []byte) error {
 			delete(out, "claimToken")
 		}
 		if json.Unmarshal(out["status"], &status) == nil && (status == "DONE" || status == "TODO") {
-			os.Remove(file)
+			removeLocalFile("completed claim", file)
 		}
 	}
 	return printJSON(out)

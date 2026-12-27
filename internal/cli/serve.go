@@ -33,18 +33,20 @@ func (cfg config) serve(db *sql.DB, assignee, sharedOwner string) error {
 	if err != nil {
 		return err
 	}
-	defer ln.Close()
+	defer closeResource("board listener", ln)
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
 	control := filepath.Join(cfg.dir, "control.sock")
 	if f, e := os.Lstat(control); e == nil && f.Mode()&os.ModeSocket != 0 {
-		os.Remove(control)
+		if err := os.Remove(control); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
 	}
 	sock, err := net.Listen("unix", control)
 	if err != nil {
 		return err
 	}
-	defer sock.Close()
+	defer closeResource("control socket", sock)
 	done := make(chan struct{})
 	defer close(done)
 	go func() {
@@ -53,15 +55,18 @@ func (cfg config) serve(db *sql.DB, assignee, sharedOwner string) error {
 			if e != nil {
 				return
 			}
-			conn.SetReadDeadline(time.Now().Add(time.Second))
+			if e = conn.SetReadDeadline(time.Now().Add(time.Second)); e != nil {
+				closeResource("control connection", conn)
+				continue
+			}
 			buf := make([]byte, 5)
 			if _, e = io.ReadFull(conn, buf); e == nil && string(buf) == "stop\n" {
 				cancel()
 				<-done
-				conn.Close()
+				closeResource("control connection", conn)
 				return
 			}
-			conn.Close()
+			closeResource("control connection", conn)
 		}
 	}()
 	monitor := new(observe.Monitor)
@@ -77,7 +82,7 @@ func (cfg config) serve(db *sql.DB, assignee, sharedOwner string) error {
 	if err = os.WriteFile(pidFile, []byte(strconv.Itoa(os.Getpid())), 0600); err != nil {
 		return err
 	}
-	defer os.Remove(pidFile)
+	defer removeLocalFile("board PID", pidFile)
 	rotation, err := cfg.rotation()
 	if err != nil {
 		return err
@@ -96,22 +101,25 @@ func (cfg config) serve(db *sql.DB, assignee, sharedOwner string) error {
 			s.RunScheduler(ctx, events.Notify)
 		}
 	}()
-	shutdown := make(chan struct{})
+	shutdown := make(chan error, 1)
 	go func() {
 		<-ctx.Done()
 		timeout, stop := context.WithTimeout(context.Background(), 8*time.Second)
 		defer stop()
-		srv.Shutdown(timeout)
-		close(shutdown)
+		shutdownErr := srv.Shutdown(timeout)
+		if shutdownErr != nil {
+			shutdownErr = errors.Join(shutdownErr, srv.Close())
+		}
+		shutdown <- shutdownErr
 	}()
 	slog.Info("board listening", "version", tracker.Release, "address", ln.Addr().String(), "paused", cfg.paused)
 	err = srv.Serve(ln)
 	cancel()
-	<-shutdown
+	shutdownErr := <-shutdown
 	<-ended
 	<-backedUp
 	if errors.Is(err, http.ErrServerClosed) {
-		return nil
+		err = nil
 	}
-	return err
+	return errors.Join(err, shutdownErr)
 }

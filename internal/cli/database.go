@@ -31,7 +31,7 @@ func (cfg config) database(cmd, file string) error {
 		if err != nil {
 			return err
 		}
-		defer lock.Close()
+		defer closeResource("board lock", lock)
 		if syscall.Flock(int(lock.Fd()), syscall.LOCK_EX|syscall.LOCK_NB) != nil {
 			return errors.New("data directory in use")
 		}
@@ -40,7 +40,7 @@ func (cfg config) database(cmd, file string) error {
 	if err != nil {
 		return err
 	}
-	defer db.Close()
+	defer closeResource("board database", db)
 	if cmd == "check" {
 		if err = storage.Check(db); err == nil {
 			fmt.Println("integrity + foreign keys OK")
@@ -52,7 +52,7 @@ func (cfg config) database(cmd, file string) error {
 		if err != nil {
 			return err
 		}
-		defer f.Close()
+		defer closeResource("import file", f)
 		result, err := schema.Import(db, f)
 		if err != nil {
 			return err

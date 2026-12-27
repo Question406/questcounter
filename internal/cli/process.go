@@ -22,7 +22,7 @@ func (cfg config) start(args []string) error {
 	if err != nil {
 		return err
 	}
-	defer logs.Close()
+	defer closeResource("board log", logs)
 	prefix := []string{"serve"}
 	if cfg.configPath != "" {
 		prefix = []string{"--config", cfg.configPath, "serve"}
@@ -55,8 +55,10 @@ func (cfg config) stop() error {
 	if err != nil {
 		return err
 	}
-	defer sock.Close()
-	sock.SetDeadline(time.Now().Add(12 * time.Second))
+	defer closeResource("control connection", sock)
+	if err := sock.SetDeadline(time.Now().Add(12 * time.Second)); err != nil {
+		return err
+	}
 	_, err = sock.Write([]byte("stop\n"))
 	if err != nil {
 		return err

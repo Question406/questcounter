@@ -47,7 +47,7 @@ func (cfg config) doctor() error {
 	if err != nil {
 		return errors.New("board unreachable. Check the address, tunnel and service")
 	}
-	defer resp.Body.Close()
+	defer closeResource("readiness response", resp.Body)
 	if resp.StatusCode == 401 {
 		return errors.New("authentication failed. Check TRACKER_TOKEN")
 	}

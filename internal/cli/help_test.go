@@ -25,16 +25,29 @@ func TestCompletionCatalog(t *testing.T) {
 	}
 }
 
+func TestBoardURLPolicy(t *testing.T) {
+	for _, base := range []string{"https://example.org/board", "http://localhost:1234", "http://[::1]:1234"} {
+		must(t, validateBase(base))
+	}
+	for _, base := range []string{"http://example.org", "https://user@example.org", "https://example.org?q=secret", "https://example.org#fragment", "https://", "%"} {
+		if validateBase(base) == nil {
+			t.Errorf("accepted %s", base)
+		}
+	}
+}
+
 func TestDoctorChecksReadinessWithoutFollowingRedirects(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != "GET" || r.URL.Path != "/api/health/ready" {
 			t.Error("unexpected write or redirect")
 		}
 		if r.Header.Get("Authorization") != "Bearer private" {
-			http.Redirect(w, r, "/other", 302)
+			http.Redirect(w, r, "/other", http.StatusFound)
 			return
 		}
-		w.Write([]byte(`{"name":"QuestCounter","version":"1.2.3"}`))
+		if _, err := w.Write([]byte(`{"name":"QuestCounter","version":"1.2.3"}`)); err != nil {
+			t.Error(err)
+		}
 	}))
 	defer srv.Close()
 	c := config{url: srv.URL, token: "private"}
