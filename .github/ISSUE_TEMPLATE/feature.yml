@@ -1,0 +1,15 @@
+name: Feature request
+description: Describe a board, CLI or deployment workflow.
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Current workflow and problem
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Desired behavior and acceptance criteria
+    validations:
+      required: true

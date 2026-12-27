@@ -1,0 +1,26 @@
+name: Bug report
+description: Report a reproducible problem with a synthetic board.
+body:
+  - type: markdown
+    attributes:
+      value: For security issues use SECURITY.md. Omit credentials, real boards and private URLs.
+  - type: input
+    id: environment
+    attributes:
+      label: Version, OS, architecture and browser
+      description: Include board version and the server version if they differ.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Minimal reproduction
+      description: Use invented project and task names.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and observed behavior
+    validations:
+      required: true
