@@ -1,6 +1,8 @@
 package tracker
 
-import "testing"
+import (
+	"testing"
+)
 
 func TestSearchAcrossProjects(t *testing.T) {
 	db := fresh(t)
@@ -12,7 +14,7 @@ func TestSearchAcrossProjects(t *testing.T) {
 	_, err := transaction(db, func(q query) any {
 		for term, kind := range map[string]string{"#1": "task", "10%": "task", "pilot feedback": "note", "PILOT": "project", "create_tasks": "history", "improved coverage": "experiment", "guide": "resource"} {
 			rows := q.search(term)
-			if len(rows) == 0 || rows[0].str("kind") != kind {
+			if len(rows) == 0 || rows[0].Str("kind") != kind {
 				t.Errorf("missing %s for %s", kind, term)
 			}
 		}

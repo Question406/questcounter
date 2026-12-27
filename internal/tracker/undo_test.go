@@ -5,6 +5,7 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/Question406/questcounter/internal/storage"
 	"github.com/Question406/questcounter/internal/validation"
 )
 
@@ -12,12 +13,13 @@ func tracked(t *testing.T, db *sql.DB, op string, a args) string {
 	t.Helper()
 	r, err := transaction(db, func(q query) any { return q.withUndo(op, a, true, "browser") })
 	must(t, err)
-	k := r.(row).str("undoKey")
+	k := r.(storage.Row).Str("undoKey")
 	if k == "" {
 		t.Fatal("no reversal for", op)
 	}
 	return k
 }
+
 func reverse(t *testing.T, db *sql.DB, k, client, code string) {
 	t.Helper()
 	_, err := transaction(db, func(q query) any { return q.undo(client, k) })
@@ -30,6 +32,7 @@ func reverse(t *testing.T, db *sql.DB, k, client, code string) {
 		t.Fatalf("expected %s, got %v", code, err)
 	}
 }
+
 func TestUndoChainAndConcurrentBatch(t *testing.T) {
 	db := fresh(t)
 	cmd(t, db, "create_project", args{Name: "Release"})
@@ -48,6 +51,7 @@ func TestUndoChainAndConcurrentBatch(t *testing.T) {
 	reverse(t, db, k, "browser", "conflict")
 	count(t, db, "SELECT count(*) FROM task WHERE plan_date='2099-06-01'", 2)
 }
+
 func TestUndoLinksAndCapturedTasks(t *testing.T) {
 	db := fresh(t)
 	cmd(t, db, "create_project", args{Name: "Issue"})

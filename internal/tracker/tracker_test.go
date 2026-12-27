@@ -25,12 +25,14 @@ func must(t *testing.T, err error) {
 		t.Fatal(err)
 	}
 }
+
 func want[T comparable](t *testing.T, got, expected T) {
 	t.Helper()
 	if got != expected {
 		t.Fatalf("got %v want %v", got, expected)
 	}
 }
+
 func database(t *testing.T, path string) *sql.DB {
 	t.Helper()
 	db, e := Database.Open(path, true)
@@ -38,13 +40,15 @@ func database(t *testing.T, path string) *sql.DB {
 	t.Cleanup(func() { db.Close() })
 	return db
 }
+
 func fresh(t *testing.T) *sql.DB { return database(t, filepath.Join(t.TempDir(), "test.sqlite")) }
-func cmd(t *testing.T, db *sql.DB, op string, a args) row {
+func cmd(t *testing.T, db *sql.DB, op string, a args) storage.Row {
 	t.Helper()
 	v, e := transaction(db, func(q query) any { return q.command(op, a, true) })
 	must(t, e)
-	return v.(row)
+	return v.(storage.Row)
 }
+
 func rejects(t *testing.T, db *sql.DB, op string, a args, code string) {
 	t.Helper()
 	_, e := transaction(db, func(q query) any { return q.command(op, a, true) })
@@ -53,12 +57,14 @@ func rejects(t *testing.T, db *sql.DB, op string, a args, code string) {
 		t.Fatalf("%s: got %v, want %s", op, e, code)
 	}
 }
+
 func count(t *testing.T, db *sql.DB, s string, expected int) {
 	t.Helper()
 	var n int
 	must(t, db.QueryRow(s).Scan(&n))
 	want(t, n, expected)
 }
+
 func i(v int64) *int64     { return &v }
 func str(v string) *string { return &v }
 func TestWorkflow(t *testing.T) {
@@ -83,11 +89,11 @@ func TestWorkflow(t *testing.T) {
 	move.Assignee = str("tester")
 	rejects(t, db, "move_task", move, "dependency")
 	claim := cmd(t, db, "claim_next_task", args{ProjectName: "a", Category: str("OTHER"), Assignee: str("A")})
-	want(t, claim.num("id"), int64(1))
+	want(t, claim.Num("id"), int64(1))
 	rejects(t, db, "update_task_details", args{TaskID: 1, Title: "change", ExpectedVersion: i(2)}, "locked")
 	a := args{TaskID: 1, ClaimToken: "wrong"}
 	rejects(t, db, "complete_task", a, "claim")
-	a.ClaimToken = claim.str("claimToken")
+	a.ClaimToken = claim.Str("claimToken")
 	rejects(t, db, "complete_task", a, "evidence")
 	rejects(t, db, "block_task", a, "reason")
 	a.Detail = "waiting for review"
@@ -113,8 +119,9 @@ func TestWorkflow(t *testing.T) {
 	cmd(t, db, "submit_knowledge_draft", args{ProjectID: 1, Title: "项目进展 · 2027-02-02", Kind: "CONVENTION", Content: "unpublished"})
 	out, err := transaction(db, func(q query) any { return q.projects()[0]["latest"] })
 	must(t, err)
-	want(t, out.(row).str("content"), "draft")
+	want(t, out.(storage.Row).Str("content"), "draft")
 }
+
 func TestSimultaneousWriters(t *testing.T) {
 	db := fresh(t)
 	cmd(t, db, "create_project", args{Name: "same"})
@@ -137,6 +144,7 @@ func TestSimultaneousWriters(t *testing.T) {
 	}
 	want(t, ok, 1)
 }
+
 func TestAccess(t *testing.T) {
 	db := fresh(t)
 	s := &Server{db: db, token: "test"}
@@ -155,6 +163,7 @@ func TestAccess(t *testing.T) {
 	}
 	count(t, db, "SELECT count(*) FROM project", 1)
 }
+
 func ts(s string) int64 {
 	v, e := time.Parse(time.RFC3339, s)
 	if e != nil {
@@ -162,6 +171,7 @@ func ts(s string) int64 {
 	}
 	return v.Unix()
 }
+
 func TestDurableDelivery(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "live.sqlite")
@@ -232,25 +242,26 @@ func TestDurableDelivery(t *testing.T) {
 	want(t, seen["/ok"][0], seen["/retry"][1])
 	want(t, seen["/retry"][0], seen["/retry"][1])
 }
+
 func TestImportRoundTrip(t *testing.T) {
 	source := fresh(t)
 	cmd(t, source, "create_project", args{Name: "synthetic"})
 	cmd(t, source, "create_tasks", args{ProjectID: 1, Tasks: []taskInput{{Title: "before"}, {Title: "after", DependsOnIndexes: []int{1}}}})
 	claim := cmd(t, source, "claim_task", args{TaskID: 1, Version: i(1), Assignee: str("tester")})
-	a := args{TaskID: 1, ClaimToken: claim.str("claimToken"), Detail: "review", BlockingTaskIDs: []int64{2}, Status: "IN_PROGRESS", Summary: "summary", CommitRef: "example", VerificationResults: []verification{{Name: "smoke", Result: "PASSED"}}}
+	a := args{TaskID: 1, ClaimToken: claim.Str("claimToken"), Detail: "review", BlockingTaskIDs: []int64{2}, Status: "IN_PROGRESS", Summary: "summary", CommitRef: "example", VerificationResults: []verification{{Name: "smoke", Result: "PASSED"}}}
 	cmd(t, source, "block_task", a)
 	cmd(t, source, "update_task_status", a)
 	cmd(t, source, "complete_task", a)
 	cmd(t, source, "submit_knowledge_draft", args{ProjectID: 1, Title: "Decision", Kind: "DECISION", Content: "Result", SourceTaskID: i(1)})
-	snap := snapshot{Format: "tracker-h2-v1", Tables: map[string][]row{}}
+	snap := snapshot{Format: "tracker-h2-v1", Tables: map[string][]storage.Row{}}
 	_, err := transaction(source, func(q query) any {
 		for _, spec := range strings.Split(strings.TrimSpace(columns), "\n") {
 			table, names, _ := strings.Cut(spec, " ")
-			items := []row{}
-			for _, r := range q.rows("SELECT " + names + " FROM " + table) {
-				v := row{}
+			items := []storage.Row{}
+			for _, r := range q.Rows("SELECT " + names + " FROM " + table) {
+				v := storage.Row{}
 				for _, k := range strings.Split(names, ",") {
-					v[k] = r[camel(k)]
+					v[k] = r[storage.ColumnName(k)]
 				}
 				items = append(items, v)
 			}
@@ -278,6 +289,7 @@ func TestImportRoundTrip(t *testing.T) {
 	}
 	count(t, broken, "SELECT count(*) FROM project", 0)
 }
+
 func TestColdStartCoalescesUnsentEvents(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "cold.sqlite")
 	db := database(t, path)
@@ -294,6 +306,7 @@ func TestColdStartCoalescesUnsentEvents(t *testing.T) {
 	count(t, db, "SELECT count(*) FROM delivery WHERE status='sent' AND due=unixepoch('2027-01-19 09:00:00')", 1)
 	count(t, db, "SELECT count(*) FROM rule WHERE next_at=unixepoch('2027-01-20 09:00:00')", 1)
 }
+
 func TestTokenCookie(t *testing.T) {
 	db := fresh(t)
 	s := Server{db: db, token: "test-only"}

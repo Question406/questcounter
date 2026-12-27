@@ -5,6 +5,8 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/Question406/questcounter/internal/storage"
 )
 
 func TestSharedDetailsKeepOriginalClaim(t *testing.T) {
@@ -12,10 +14,10 @@ func TestSharedDetailsKeepOriginalClaim(t *testing.T) {
 	cmd(t, db, "create_project", args{Name: "Task details"})
 	cmd(t, db, "create_tasks", args{ProjectID: 1, Tasks: []taskInput{{Title: "Review"}}})
 	original := cmd(t, db, "claim_task", args{TaskID: 1, ExpectedVersion: i(1), Assignee: str("Jo")})
-	token := original.str("claimToken")
+	token := original.Str("claimToken")
 	s := &Server{db: db, token: "test", defaultAssignee: "Jo"}
 	handler := s.Handler()
-	request := func(path, body string, code int) row {
+	request := func(path, body string, code int) storage.Row {
 		t.Helper()
 		method := "GET"
 		if body != "" {
@@ -27,7 +29,7 @@ func TestSharedDetailsKeepOriginalClaim(t *testing.T) {
 		r.Header.Set("X-Tracker", "1")
 		handler.ServeHTTP(w, r)
 		want(t, w.Code, code)
-		var out row
+		var out storage.Row
 		must(t, json.Unmarshal(w.Body.Bytes(), &out))
 		return out
 	}
@@ -44,10 +46,10 @@ func TestSharedDetailsKeepOriginalClaim(t *testing.T) {
 	want(t, snap["detail"].(map[string]any)["sharedDetails"], any(true))
 	request(path, `{"taskId":1,"description":"Missing version"}`, 409)
 	result := request(path, edit, 200)
-	want(t, result.str("description"), "Revised")
-	want(t, result.str("due"), "2099-05-08")
-	want(t, result.str("assignee"), "Jo")
-	want(t, result.str("status"), "IN_PROGRESS")
+	want(t, result.Str("description"), "Revised")
+	want(t, result.Str("due"), "2099-05-08")
+	want(t, result.Str("assignee"), "Jo")
+	want(t, result.Str("status"), "IN_PROGRESS")
 	if result["claimHash"] != nil || result["claimToken"] != nil {
 		t.Fatal("editing must not expose the claim")
 	}

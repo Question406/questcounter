@@ -6,6 +6,8 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/Question406/questcounter/internal/storage"
 )
 
 func TestAttachmentBoundary(t *testing.T) {
@@ -32,10 +34,10 @@ func TestAttachmentBoundary(t *testing.T) {
 	for _, data := range []string{"<html>untrusted", "\x89PNG\r\n\x1a\n..."} {
 		res := request(path, data, true)
 		want(t, res.Code, 201)
-		var file row
+		var file storage.Row
 		must(t, json.Unmarshal(res.Body.Bytes(), &file))
-		want(t, request(file.str("url"), "", false).Code, 401)
-		get := request(file.str("url"), "", true)
+		want(t, request(file.Str("url"), "", false).Code, 401)
+		get := request(file.Str("url"), "", true)
 		want(t, get.Body.String(), data)
 		want(t, strings.HasPrefix(get.Header().Get("Content-Disposition"), "inline"), data[0] != 60)
 	}

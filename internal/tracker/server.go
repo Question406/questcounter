@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/Question406/questcounter/internal/httpapi"
+	"github.com/Question406/questcounter/internal/storage"
 	"github.com/Question406/questcounter/internal/validation"
 	"github.com/Question406/questcounter/web"
 )
@@ -31,11 +32,11 @@ type Server struct {
 func failure(w http.ResponseWriter, err error) {
 	var f validation.Error
 	if errors.As(err, &f) {
-		httpapi.Respond(w, f.Status, row{"error": f.Code})
+		httpapi.Respond(w, f.Status, storage.Row{"error": f.Code})
 		return
 	}
 	log.Print(err)
-	httpapi.Respond(w, 500, row{"error": "server"})
+	httpapi.Respond(w, 500, storage.Row{"error": "server"})
 }
 
 // Handler serves this board's API and embedded frontend.
@@ -44,18 +45,18 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /api/events", &s.events)
 	mux.HandleFunc("POST /api/attachments", s.upload)
 	mux.HandleFunc("GET /api/attachments/{id}", s.download)
-	mux.HandleFunc("POST /api/session", func(w http.ResponseWriter, r *http.Request) { httpapi.Respond(w, 200, row{"ok": true}) })
+	mux.HandleFunc("POST /api/session", func(w http.ResponseWriter, r *http.Request) { httpapi.Respond(w, 200, storage.Row{"ok": true}) })
 	mux.HandleFunc("POST /api/call/{op}", func(w http.ResponseWriter, r *http.Request) {
 		dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 2<<20))
 		dec.DisallowUnknownFields()
 		var a args
 		if dec.Decode(&a) != nil || dec.Decode(new(any)) != io.EOF {
-			httpapi.Respond(w, 400, row{"error": "json"})
+			httpapi.Respond(w, 400, storage.Row{"error": "json"})
 			return
 		}
 		if r.PathValue("op") == "check_claim" {
 			v, err := transaction(s.db, func(q query) any {
-				return row{"valid": q.number("SELECT count(*) FROM task WHERE id=? AND claim_hash=?", a.TaskID, hash(a.ClaimToken)) == 1}
+				return storage.Row{"valid": q.Number("SELECT count(*) FROM task WHERE id=? AND claim_hash=?", a.TaskID, hash(a.ClaimToken)) == 1}
 			})
 			if err != nil {
 				failure(w, err)
@@ -66,17 +67,17 @@ func (s *Server) Handler() http.Handler {
 		}
 		if r.PathValue("op") == "test_channel" {
 			c, e := transaction(s.db, func(q query) any {
-				channel := q.one("SELECT * FROM channel WHERE id=? AND enabled=1", a.ChannelID)
-				version(a.Version, channel.num("version"))
-				validateHook(channel.str("target"), s.localHooks)
-				return channel.str("target")
+				channel := q.One("SELECT * FROM channel WHERE id=? AND enabled=1", a.ChannelID)
+				validation.Version(a.Version, channel.Num("version"))
+				validateHook(channel.Str("target"), s.localHooks)
+				return channel.Str("target")
 			})
 			if e != nil {
 				failure(w, e)
 				return
 			}
-			ok, msg := (scheduler{db: s.db, local: s.localHooks}).send(r.Context(), row{"title": "QuestCounter test", "target": c, "eventId": "test-" + rand.Text(), "due": time.Now().Unix()})
-			httpapi.Respond(w, 200, row{"ok": ok, "result": msg})
+			ok, msg := (scheduler{db: s.db, local: s.localHooks}).send(r.Context(), storage.Row{"title": "QuestCounter test", "target": c, "eventId": "test-" + rand.Text(), "due": time.Now().Unix()})
+			httpapi.Respond(w, 200, storage.Row{"ok": ok, "result": msg})
 			return
 		}
 		if r.PathValue("op") == "preview_rule" && a.Rule != nil {
@@ -84,7 +85,7 @@ func (s *Server) Handler() http.Handler {
 			if err != nil {
 				failure(w, err)
 			} else {
-				httpapi.Respond(w, 200, row{"runs": runs})
+				httpapi.Respond(w, 200, storage.Row{"runs": runs})
 			}
 			return
 		}
@@ -117,13 +118,15 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /", http.FileServerFS(web.Dist()))
 	return httpapi.Protect(s.token, mux)
 }
+
 func number(raw string) int64 {
 	v, e := strconv.ParseInt(raw, 10, 64)
-	require(e == nil && v > 0, 400, "id")
+	validation.Require(e == nil && v > 0, 400, "id")
 	return v
 }
-func (s *Server) taskDetail(q query, project row, id int64) row {
-	t := q.detail(project.num("id"), id)
+
+func (s *Server) taskDetail(q query, project storage.Row, id int64) storage.Row {
+	t := q.detail(project.Num("id"), id)
 	t["followups"] = q.followups(id)
 	t["sharedDetails"] = project["status"] == "ACTIVE" && sharesTaskDetails(t, s.sharedDetailsOwner)
 	return t
@@ -134,7 +137,7 @@ func (s *Server) read(q query, r *http.Request) any {
 	path := strings.TrimSuffix(r.URL.Path, "/")
 	switch path {
 	case "/api/health", "/api/health/ready":
-		return row{"name": Product, "version": Release, "paused": s.paused}
+		return storage.Row{"name": Product, "version": Release, "paused": s.paused}
 	case "/api/draft":
 		return q.editorDraft(opts.Get("key"))
 	case "/api/channels":
@@ -145,7 +148,7 @@ func (s *Server) read(q query, r *http.Request) any {
 			scope = number(opts.Get("project"))
 		}
 		if opts.Get("draft") != "" {
-			return q.one("SELECT * FROM weekly_draft WHERE scope=? AND id=?", scope, number(opts.Get("draft")))
+			return q.One("SELECT * FROM weekly_draft WHERE scope=? AND id=?", scope, number(opts.Get("draft")))
 		}
 		return q.weekly(scope, time.Now().In(viewerZone(opts.Get("timezone"))))
 	case "/api/project-health":
@@ -157,18 +160,18 @@ func (s *Server) read(q query, r *http.Request) any {
 	case "/api/projects":
 		return q.projects()
 	case "/api/snapshot":
-		out := row{"projects": q.projects(), "paused": s.paused, "defaultAssignee": s.defaultAssignee,
+		out := storage.Row{"projects": q.projects(), "paused": s.paused, "defaultAssignee": s.defaultAssignee,
 			"inbox": q.inbox(false), "seen": q.inbox(true)}
 		if opts.Get("project") == "" {
 			out["agenda"] = q.agenda()
 			out["followups"] = q.followups(0)
-			out["reviews"] = q.rows("SELECT k.id,k.title,k.review_date,k.project_id FROM project_knowledge k JOIN project p ON p.id=k.project_id WHERE k.status='ACTIVE' AND p.status='ACTIVE' AND k.review_date<>''")
+			out["reviews"] = q.Rows("SELECT k.id,k.title,k.review_date,k.project_id FROM project_knowledge k JOIN project p ON p.id=k.project_id WHERE k.status='ACTIVE' AND p.status='ACTIVE' AND k.review_date<>''")
 		}
 		if opts.Get("project") != "" {
 			pid := number(opts.Get("project"))
 			board := q.board(pid)
 			out["board"] = board
-			out["notes"] = q.rows("SELECT * FROM project_knowledge WHERE project_id=? ORDER BY id DESC", pid)
+			out["notes"] = q.Rows("SELECT * FROM project_knowledge WHERE project_id=? ORDER BY id DESC", pid)
 			out["reminders"] = q.reminders(pid)
 			out["notifications"] = q.channels(s.localHooks)
 			if raw := opts.Get("task"); raw != "" {
@@ -178,7 +181,7 @@ func (s *Server) read(q query, r *http.Request) any {
 		return out
 	}
 	parts := strings.Split(strings.TrimPrefix(path, "/api/projects/"), "/")
-	require(len(parts) >= 2 && strings.HasPrefix(path, "/api/projects/"), 404, "not_found")
+	validation.Require(len(parts) >= 2 && strings.HasPrefix(path, "/api/projects/"), 404, "not_found")
 	pid := number(parts[0])
 	project := q.project(pid)
 	switch parts[1] {
@@ -196,21 +199,21 @@ func (s *Server) read(q query, r *http.Request) any {
 	case "reminders":
 		return q.reminders(pid)
 	case "dependencies":
-		nodes := q.rows("SELECT id,title,status,category,assignee FROM task WHERE project_id=? AND cancelled=0", pid)
+		nodes := q.Rows("SELECT id,title,status,category,assignee FROM task WHERE project_id=? AND cancelled=0", pid)
 		edges := q.deps(pid)
 		waiting := map[int64]bool{}
 		for _, d := range edges {
 			if d["prerequisiteStatus"] != "DONE" {
-				waiting[d.num("taskId")] = true
+				waiting[d.Num("taskId")] = true
 			}
 		}
 		for _, n := range nodes {
-			n["claimable"] = n["status"] == "TODO" && !waiting[n.num("id")]
+			n["claimable"] = n["status"] == "TODO" && !waiting[n.Num("id")]
 		}
-		return row{"edges": edges, "nodes": nodes}
+		return storage.Row{"edges": edges, "nodes": nodes}
 	case "knowledge":
 		if len(parts) == 3 {
-			return q.one("SELECT * FROM project_knowledge WHERE project_id=? AND id=?", pid, number(parts[2]))
+			return q.One("SELECT * FROM project_knowledge WHERE project_id=? AND id=?", pid, number(parts[2]))
 		}
 		status := opts.Get("status")
 		if status == "" {
@@ -220,9 +223,9 @@ func (s *Server) read(q query, r *http.Request) any {
 		if opts.Get("limit") != "" {
 			limit = number(opts.Get("limit"))
 		}
-		return q.rows("SELECT *,substr(content,1,200) AS summary FROM project_knowledge WHERE project_id=? AND status=? AND instr(lower(title||content),lower(?))>0 ORDER BY id DESC LIMIT ?", pid, status, opts.Get("query"), limit)
+		return q.Rows("SELECT *,substr(content,1,200) AS summary FROM project_knowledge WHERE project_id=? AND status=? AND instr(lower(title||content),lower(?))>0 ORDER BY id DESC LIMIT ?", pid, status, opts.Get("query"), limit)
 	case "tasks":
-		require(len(parts) >= 3, 404, "not_found")
+		validation.Require(len(parts) >= 3, 404, "not_found")
 		t := s.taskDetail(q, project, number(parts[2]))
 		if len(parts) == 4 && parts[3] == "history" {
 			return t["history"]

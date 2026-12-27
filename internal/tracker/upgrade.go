@@ -18,7 +18,7 @@ var upgrades = migrations()
 
 func migrations() []func(query) {
 	entries, err := scripts.ReadDir("schema")
-	check(err)
+	storage.Must(err)
 	steps := make([]func(query), 0, len(entries))
 	for i, entry := range entries {
 		v := i + 1
@@ -27,9 +27,9 @@ func migrations() []func(query) {
 			panic("non-consecutive schema step: " + name)
 		}
 		sql, err := scripts.ReadFile("schema/" + name)
-		check(err)
+		storage.Must(err)
 		steps = append(steps, func(q query) {
-			q.exec(string(sql))
+			q.Run(string(sql))
 			switch v {
 			case 3:
 				migrateChannelTargets(q)
@@ -51,7 +51,7 @@ func upgrade(db *sql.DB, current int) error {
 	_, err := transaction(db, func(q query) any {
 		for i := current; i < len(upgrades); i++ {
 			upgrades[i](q)
-			q.exec("PRAGMA user_version=" + strconv.Itoa(i+1))
+			q.Run("PRAGMA user_version=" + strconv.Itoa(i+1))
 		}
 		return nil
 	})

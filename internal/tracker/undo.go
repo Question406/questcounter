@@ -6,6 +6,9 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+
+	"github.com/Question406/questcounter/internal/storage"
+	"github.com/Question406/questcounter/internal/validation"
 )
 
 // Only explicit columns participate. Credentials, workflow transitions,
@@ -61,18 +64,19 @@ func undoTables(op string) string {
 func tuple(fields []string, prefix string) string {
 	return "json_array(" + prefix + strings.Join(fields, ","+prefix) + ")"
 }
-func (q query) withUndo(op string, a args, local bool, session string) row {
+
+func (q query) withUndo(op string, a args, local bool, session string) storage.Row {
 	tables := undoTables(op)
 	if session == "" || len(session) > 100 || tables == "" {
 		return q.command(op, a, local)
 	}
-	if op == "move_task" && q.one("SELECT status FROM task WHERE id=?", a.TaskID)["status"] != a.Status {
+	if op == "move_task" && q.One("SELECT status FROM task WHERE id=?", a.TaskID)["status"] != a.Status {
 		return q.command(op, a, local)
 	}
-	q.exec(`CREATE TEMP TABLE IF NOT EXISTS reversals(
+	q.Run(`CREATE TEMP TABLE IF NOT EXISTS reversals(
  seq INTEGER PRIMARY KEY, client TEXT, ticket TEXT, tbl TEXT, rid INTEGER, prior TEXT, applied TEXT, created INTEGER DEFAULT(unixepoch()),
  UNIQUE(ticket,tbl,rid))`)
-	q.exec("DELETE FROM reversals WHERE created<unixepoch()-3600 OR ticket IN (SELECT ticket FROM reversals GROUP BY ticket ORDER BY max(seq) DESC LIMIT -1 OFFSET 99)")
+	q.Run("DELETE FROM reversals WHERE created<unixepoch()-3600 OR ticket IN (SELECT ticket FROM reversals GROUP BY ticket ORDER BY max(seq) DESC LIMIT -1 OFFSET 99)")
 	key := rand.Text()
 	client, ticket := hash(session), hash(key)
 	for _, table := range strings.Fields(tables) {
@@ -86,7 +90,7 @@ func (q query) withUndo(op string, a args, local bool, session string) row {
 				next, id = "NULL", "OLD."+fields[0]
 			}
 			// Identifiers come exclusively from undoFields, values are hex digests.
-			q.exec(fmt.Sprintf(`CREATE TEMP TRIGGER watch_%s_%s AFTER %s ON main.%s BEGIN
+			q.Run(fmt.Sprintf(`CREATE TEMP TRIGGER watch_%s_%s AFTER %s ON main.%s BEGIN
    INSERT INTO reversals(client,ticket,tbl,rid,prior,applied) VALUES('%s','%s','%s',%s,%s,%s)
    ON CONFLICT(ticket,tbl,rid) DO UPDATE SET applied=excluded.applied; END`, table, event, event, table, client, ticket, table, id, old, next))
 		}
@@ -94,47 +98,48 @@ func (q query) withUndo(op string, a args, local bool, session string) row {
 	out := q.command(op, a, local)
 	for _, table := range strings.Fields(tables) {
 		for _, event := range []string{"INSERT", "UPDATE", "DELETE"} {
-			q.exec("DROP TRIGGER temp.watch_" + table + "_" + event)
+			q.Run("DROP TRIGGER temp.watch_" + table + "_" + event)
 		}
 	}
-	q.exec("DELETE FROM reversals WHERE ticket=? AND prior IS applied", ticket)
+	q.Run("DELETE FROM reversals WHERE ticket=? AND prior IS applied", ticket)
 	// Never offer to revive a cancelled delivery or store legacy webhook URLs.
-	if q.number(`SELECT count(*) FROM reversals WHERE ticket=? AND (
+	if q.Number(`SELECT count(*) FROM reversals WHERE ticket=? AND (
  (tbl='delivery' AND json_extract(prior,'$[1]') IS NOT json_extract(applied,'$[1]')) OR
  (tbl='rule' AND (instr(prior,'"webhooks"') OR instr(applied,'"webhooks"'))))`, ticket) > 0 {
-		q.exec("DELETE FROM reversals WHERE ticket=?", ticket)
+		q.Run("DELETE FROM reversals WHERE ticket=?", ticket)
 	}
-	if q.number("SELECT count(*) FROM reversals WHERE ticket=?", ticket) > 0 {
+	if q.Number("SELECT count(*) FROM reversals WHERE ticket=?", ticket) > 0 {
 		out["undoKey"] = key
 	}
 	return out
 }
 
 func (q query) currentTuple(table string, fields []string, id int64) string {
-	items := q.rows("SELECT "+tuple(fields, "")+" AS value FROM "+table+" WHERE "+fields[0]+"=?", id)
+	items := q.Rows("SELECT "+tuple(fields, "")+" AS value FROM "+table+" WHERE "+fields[0]+"=?", id)
 	if len(items) == 0 {
 		return ""
 	}
-	return items[0].str("value")
+	return items[0].Str("value")
 }
-func (q query) undo(session, key string) row {
-	require(session != "" && key != "" && q.number("SELECT count(*) FROM sqlite_temp_master WHERE name='reversals'") == 1, 409, "undoExpired")
-	changes := q.rows("SELECT * FROM reversals WHERE ticket=? AND client=? AND created>=unixepoch()-3600 ORDER BY seq DESC", hash(key), hash(session))
-	require(len(changes) > 0, 409, "undoExpired")
+
+func (q query) undo(session, key string) storage.Row {
+	validation.Require(session != "" && key != "" && q.Number("SELECT count(*) FROM sqlite_temp_master WHERE name='reversals'") == 1, 409, "undoExpired")
+	changes := q.Rows("SELECT * FROM reversals WHERE ticket=? AND client=? AND created>=unixepoch()-3600 ORDER BY seq DESC", hash(key), hash(session))
+	validation.Require(len(changes) > 0, 409, "undoExpired")
 	// Validate the entire write set before changing any row. This catches edits
 	// from other devices and also a scheduler advancing a reminder cursor.
 	for _, c := range changes {
-		tbl := c.str("tbl")
+		tbl := c.Str("tbl")
 		fields := strings.Fields(undoFields[tbl])
-		require(q.currentTuple(tbl, fields, c.num("rid")) == c.str("applied"), 409, "conflict")
+		validation.Require(q.currentTuple(tbl, fields, c.Num("rid")) == c.Str("applied"), 409, "conflict")
 		if slices.Contains(fields, "project_id") {
 			var body []any
-			image := c.str("applied")
+			image := c.Str("applied")
 			if image == "" {
-				image = c.str("prior")
+				image = c.Str("prior")
 			}
-			check(json.Unmarshal([]byte(image), &body))
-			require(q.project(int64(body[1].(float64)))["status"] == "ACTIVE", 409, "archived")
+			storage.Must(json.Unmarshal([]byte(image), &body))
+			validation.Require(q.project(int64(body[1].(float64)))["status"] == "ACTIVE", 409, "archived")
 		}
 	}
 	for _, c := range changes {
@@ -143,64 +148,64 @@ func (q query) undo(session, key string) row {
 	for _, c := range changes {
 		if c["tbl"] == "rule" && c["prior"] != nil {
 			// Do not replay a past occurrence, or detach it from a newer deadline.
-			r := q.one("SELECT * FROM rule WHERE id=?", c["rid"])
-			if r.num("enabled") == 1 && r["nextAt"] != nil {
-				require(r.num("nextAt") > q.number("SELECT unixepoch()"), 409, "conflict")
-				s := decodeRule(r.str("spec"))
+			r := q.One("SELECT * FROM rule WHERE id=?", c["rid"])
+			if r.Num("enabled") == 1 && r["nextAt"] != nil {
+				validation.Require(r.Num("nextAt") > q.Number("SELECT unixepoch()"), 409, "conflict")
+				s := decodeRule(r.Str("spec"))
 				if s.TaskID != 0 {
-					t := q.one("SELECT * FROM task WHERE id=?", s.TaskID)
-					require(t.num("cancelled") == 0 && t["status"] != "DONE" && t.str("due") != "", 409, "conflict")
+					t := q.One("SELECT * FROM task WHERE id=?", s.TaskID)
+					validation.Require(t.Num("cancelled") == 0 && t["status"] != "DONE" && t.Str("due") != "", 409, "conflict")
 					original := s.FirstAt
-					s.Relative(t.str("due"))
-					require(original == s.FirstAt, 409, "conflict")
+					s.Relative(t.Str("due"))
+					validation.Require(original == s.FirstAt, 409, "conflict")
 				}
 			}
 		}
 		if c["tbl"] == "task_dependency" && c["prior"] != nil {
-			require(q.number(`WITH RECURSIVE upstream(id) AS (
+			validation.Require(q.Number(`WITH RECURSIVE upstream(id) AS (
  SELECT depends_on_task_id FROM task_dependency WHERE id=? UNION
  SELECT d.depends_on_task_id FROM task_dependency d JOIN upstream u ON d.task_id=u.id)
  SELECT count(*) FROM upstream u JOIN task t ON t.id=u.id WHERE t.cancelled=1 OR u.id=(SELECT task_id FROM task_dependency WHERE id=?)`, c["rid"], c["rid"]) == 0, 409, "conflict")
 		}
 	}
-	q.exec("DELETE FROM reversals WHERE ticket=?", hash(key))
-	return row{"ok": true}
+	q.Run("DELETE FROM reversals WHERE ticket=?", hash(key))
+	return storage.Row{"ok": true}
 }
 
-func (q query) reverseRow(c row) {
-	tbl, id := c.str("tbl"), c.num("rid")
+func (q query) reverseRow(c storage.Row) {
+	tbl, id := c.Str("tbl"), c.Num("rid")
 	fields := strings.Fields(undoFields[tbl])
-	prior := c.str("prior")
+	prior := c.Str("prior")
 	if prior == "" {
 		switch tbl {
 		case "task":
-			t := q.one("SELECT * FROM task WHERE id=?", id)
-			require(q.number("SELECT count(*) FROM rule WHERE archived=0 AND json_extract(spec,'$.taskId')=?", id) == 0, 409, "conflict")
-			q.taskAction(t.num("projectId"), t, "cancel_task", args{TaskID: id, Version: i64(t.num("version"))})
+			t := q.One("SELECT * FROM task WHERE id=?", id)
+			validation.Require(q.Number("SELECT count(*) FROM rule WHERE archived=0 AND json_extract(spec,'$.taskId')=?", id) == 0, 409, "conflict")
+			q.taskAction(t.Num("projectId"), t, "cancel_task", args{TaskID: id, Version: i64(t.Num("version"))})
 		case "project":
 			for _, child := range []string{"task", "rule", "project_knowledge", "experiment", "saved_view", "resource"} {
-				require(q.number("SELECT count(*) FROM "+child+" WHERE project_id=?", id) == 0, 409, "conflict")
+				validation.Require(q.Number("SELECT count(*) FROM "+child+" WHERE project_id=?", id) == 0, 409, "conflict")
 			}
-			q.exec("UPDATE project SET status='ARCHIVED',version=version+1 WHERE id=?", id)
+			q.Run("UPDATE project SET status='ARCHIVED',version=version+1 WHERE id=?", id)
 		case "rule":
-			q.exec("UPDATE rule SET enabled=0,archived=1,next_at=NULL,version=version+1 WHERE id=?", id)
+			q.Run("UPDATE rule SET enabled=0,archived=1,next_at=NULL,version=version+1 WHERE id=?", id)
 		case "experiment":
-			q.exec("UPDATE experiment SET archived=1,version=version+1 WHERE id=?", id)
+			q.Run("UPDATE experiment SET archived=1,version=version+1 WHERE id=?", id)
 		case "project_knowledge":
-			q.exec("UPDATE project_knowledge SET status='DEPRECATED',revision=revision+1 WHERE id=?", id)
+			q.Run("UPDATE project_knowledge SET status='DEPRECATED',revision=revision+1 WHERE id=?", id)
 		default:
-			q.exec("DELETE FROM "+tbl+" WHERE "+fields[0]+"=?", id)
+			q.Run("DELETE FROM "+tbl+" WHERE "+fields[0]+"=?", id)
 		}
 		return
 	}
 	if tbl == "experiment" {
-		latest := q.one("SELECT * FROM experiment WHERE id=?", id)
-		q.exec("INSERT INTO experiment_revision VALUES(?,?,?)", id, latest["version"], encode(latest))
+		latest := q.One("SELECT * FROM experiment WHERE id=?", id)
+		q.Run("INSERT INTO experiment_revision VALUES(?,?,?)", id, latest["version"], storage.JSON(latest))
 	}
 	if tbl == "task" {
 		// A later dependency or deadline reminder is outside the original edit.
-		require(q.number(`SELECT count(*) FROM task_dependency WHERE depends_on_task_id=? AND json_extract(?,'$[11]')=1`, id, prior) == 0, 409, "conflict")
-		require(q.number(`SELECT count(*) FROM rule WHERE archived=0 AND json_extract(spec,'$.taskId')=?
+		validation.Require(q.Number(`SELECT count(*) FROM task_dependency WHERE depends_on_task_id=? AND json_extract(?,'$[11]')=1`, id, prior) == 0, 409, "conflict")
+		validation.Require(q.Number(`SELECT count(*) FROM rule WHERE archived=0 AND json_extract(spec,'$.taskId')=?
    AND (json_extract(?,'$[8]') IS NOT (SELECT due FROM task WHERE id=?) OR json_extract(?,'$[11]')=1)
    AND id NOT IN (SELECT rid FROM reversals WHERE ticket=? AND tbl='rule')`, id, prior, id, prior, c["ticket"]) == 0, 409, "conflict")
 	}
@@ -224,17 +229,18 @@ func (q query) reverseRow(c row) {
 		}
 	}
 	if c["applied"] == nil {
-		q.exec("INSERT INTO "+tbl+"("+strings.Join(fields, ",")+") VALUES("+strings.Join(values, ",")+")", prior, now())
+		q.Run("INSERT INTO "+tbl+"("+strings.Join(fields, ",")+") VALUES("+strings.Join(values, ",")+")", prior, storage.Now())
 	} else {
-		q.exec("UPDATE "+tbl+" SET "+strings.Join(set, ",")+" WHERE "+fields[0]+"=?3", prior, now(), id)
+		q.Run("UPDATE "+tbl+" SET "+strings.Join(set, ",")+" WHERE "+fields[0]+"=?3", prior, storage.Now(), id)
 	}
 	if tbl == "task" {
-		t := q.one("SELECT project_id,status FROM task WHERE id=?", id)
-		q.audit(id, t.str("status"), t.str("status"), "undo")
-		q.bump(t.num("projectId"))
+		t := q.One("SELECT project_id,status FROM task WHERE id=?", id)
+		q.audit(id, t.Str("status"), t.Str("status"), "undo")
+		q.bump(t.Num("projectId"))
 	}
 	// Rebase only this tab's exact prior image, preserving monotonic versions.
-	q.exec(`UPDATE reversals SET applied=? WHERE seq=(SELECT max(seq) FROM reversals WHERE client=? AND tbl=? AND rid=? AND seq<? AND applied=?)`,
+	q.Run(`UPDATE reversals SET applied=? WHERE seq=(SELECT max(seq) FROM reversals WHERE client=? AND tbl=? AND rid=? AND seq<? AND applied=?)`,
 		q.currentTuple(tbl, fields, id), c["client"], tbl, id, c["seq"], prior)
 }
+
 func i64(v int64) *int64 { return &v }

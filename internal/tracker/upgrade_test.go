@@ -61,8 +61,8 @@ func TestReplayProjectDraftAndReminder(t *testing.T) {
 			}
 			first := cmd(t, db, test.op, test.request)
 			second := cmd(t, db, test.op, test.request)
-			want(t, encode(first), encode(second))
-			want(t, encode(first["id"]), "1")
+			want(t, storage.JSON(first), storage.JSON(second))
+			want(t, storage.JSON(first["id"]), "1")
 			count(t, db, "SELECT count(*) FROM "+test.table, 1)
 		})
 	}
@@ -98,9 +98,9 @@ func TestPlanningUpgradeKeepsClaimedTask(t *testing.T) {
 		for _, step := range upgrades[:5] {
 			step(q)
 		}
-		q.exec("PRAGMA user_version=5")
-		q.exec("INSERT INTO project(id,name,normalized_name,created_at,updated_at) VALUES(1,'Test','test','','')")
-		q.exec(`INSERT INTO task(id,project_id,title,description,status,category,sort_order,position,version,assignee,due,claim_hash,claimed_at,created_at,updated_at)
+		q.Run("PRAGMA user_version=5")
+		q.Run("INSERT INTO project(id,name,normalized_name,created_at,updated_at) VALUES(1,'Test','test','','')")
+		q.Run(`INSERT INTO task(id,project_id,title,description,status,category,sort_order,position,version,assignee,due,claim_hash,claimed_at,created_at,updated_at)
 		VALUES(1,1,'Review','Check results','IN_PROGRESS','TEST',3,4,8,'Kai','2099-01-01',?,'','','')`, hash(token))
 		return nil
 	})
@@ -129,8 +129,8 @@ func TestResearchUpgradePreservesPersonalWorkspace(t *testing.T) {
 		for _, step := range upgrades[:7] {
 			step(q)
 		}
-		q.exec("PRAGMA user_version=7")
-		q.exec(`INSERT INTO project(id,name,normalized_name,created_at,updated_at) VALUES(1,'Study','study','2027-01-01','2027-01-01');
+		q.Run("PRAGMA user_version=7")
+		q.Run(`INSERT INTO project(id,name,normalized_name,created_at,updated_at) VALUES(1,'Study','study','2027-01-01','2027-01-01');
   INSERT INTO task(id,project_id,title,status,category,sort_order,position,version,assignee,due,plan_date,day_pinned,day_order,created_at,updated_at)
   VALUES(1,1,'Review','TODO','TEST',1,2,4,'Jo','2099-02-07','2099-02-02',1,3,'','');
   INSERT INTO check_item(task_id,title,checked) VALUES(1,'Check data',1);
@@ -147,8 +147,8 @@ func TestResearchUpgradePreservesPersonalWorkspace(t *testing.T) {
 	count(t, db, "SELECT count(*) FROM check_item WHERE checked=1", 1)
 	count(t, db, "SELECT count(*) FROM rule WHERE enabled=1 AND next_at=unixepoch('2099-02-01 10:00')", 1)
 	_, err = transaction(db, func(q query) any {
-		want(t, q.followups(0)[0].str("person"), "Morgan")
-		want(t, q.timeline(1, viewerZone("UTC"))[0].str("day"), "2027-01-01")
+		want(t, q.followups(0)[0].Str("person"), "Morgan")
+		want(t, q.timeline(1, viewerZone("UTC"))[0].Str("day"), "2027-01-01")
 		want(t, len(q.experiments(1)), 0)
 		want(t, len(q.resources(1)), 0)
 		return nil
@@ -164,7 +164,7 @@ func TestUpgradeFromResearchBoard(t *testing.T) {
 		for _, step := range upgrades[:11] {
 			step(q)
 		}
-		q.exec("PRAGMA user_version=11")
+		q.Run("PRAGMA user_version=11")
 		q.command("create_project", args{Name: "Measurements"}, false)
 		q.command("save_experiment", args{ProjectID: 1, Title: "Repeat", Experiment: &experimentInput{Day: "2031-03-05", Hypothesis: "H"}}, false)
 		q.command("save_resource", args{ProjectID: 1, Name: "Dataset", Kind: "directory", URL: "compute:~/data", Pinned: new(true)}, false)

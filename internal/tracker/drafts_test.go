@@ -1,12 +1,14 @@
 package tracker
 
-import "testing"
+import (
+	"testing"
+)
 
 func TestDeviceDraftConflict(t *testing.T) {
 	db := fresh(t)
 	a := args{DraftKey: "task:2:4", Content: `{"title":"Test","description":"see appendix"}`, ExpectedVersion: i(0)}
 	r := cmd(t, db, "sync_draft", a)
-	want(t, r.num("version"), int64(1))
+	want(t, r.Num("version"), int64(1))
 	rejects(t, db, "sync_draft", a, "conflict")
 	a.Content = ""
 	a.ExpectedVersion = i(1)

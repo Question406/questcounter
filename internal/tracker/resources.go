@@ -5,47 +5,50 @@ import (
 	"slices"
 	"strings"
 	"unicode"
+
+	"github.com/Question406/questcounter/internal/storage"
+	"github.com/Question406/questcounter/internal/validation"
 )
 
 // The server stores references only. A directory is inert text, never a link
 // or a filesystem operation. HTTP links may not contain inline credentials.
 func reference(value string, directory bool) string {
-	s := text(value, 4096)
-	require(strings.IndexFunc(s, unicode.IsControl) < 0, 422, "badReference")
+	s := validation.Text(value, 4096)
+	validation.Require(strings.IndexFunc(s, unicode.IsControl) < 0, 422, "badReference")
 	if directory {
 		return s
 	}
 	u, err := url.Parse(s)
-	require(err == nil && (u.Scheme == "https" || u.Scheme == "http") && u.Hostname() != "" && u.User == nil && !strings.ContainsAny(s, " \\"), 422, "badReference")
+	validation.Require(err == nil && (u.Scheme == "https" || u.Scheme == "http") && u.Hostname() != "" && u.User == nil && !strings.ContainsAny(s, " \\"), 422, "badReference")
 	return s
 }
 
-func (q query) resource(pid int64, op string, a args) row {
+func (q query) resource(pid int64, op string, a args) storage.Row {
 	id := a.ResourceID
 	if id != 0 || op != "save_resource" {
-		r := q.one("SELECT * FROM resource WHERE id=? AND project_id=?", id, pid)
-		version(a.Version, r.num("version"))
+		r := q.One("SELECT * FROM resource WHERE id=? AND project_id=?", id, pid)
+		validation.Version(a.Version, r.Num("version"))
 		if op == "delete_resource" {
-			q.exec("DELETE FROM resource WHERE id=?", id)
-			return row{"id": id}
+			q.Run("DELETE FROM resource WHERE id=?", id)
+			return storage.Row{"id": id}
 		}
 		if a.Pinned == nil {
-			pinned := r.num("pinned") == 1
+			pinned := r.Num("pinned") == 1
 			a.Pinned = &pinned
 		}
 	}
-	require(slices.Contains([]string{"github", "overleaf", "drive", "paper", "directory", "link"}, a.Kind), 422, "kind")
-	name := text(a.Name, 160)
+	validation.Require(slices.Contains([]string{"github", "overleaf", "drive", "paper", "directory", "link"}, a.Kind), 422, "kind")
+	name := validation.Text(a.Name, 160)
 	addr := reference(a.URL, a.Kind == "directory")
 	pinned := a.Pinned != nil && *a.Pinned
 	if id == 0 {
-		id = q.exec("INSERT INTO resource(project_id,name,kind,url,pinned,updated_at) VALUES(?,?,?,?,?,?)", pid, name, a.Kind, addr, pinned, now())
+		id = q.Run("INSERT INTO resource(project_id,name,kind,url,pinned,updated_at) VALUES(?,?,?,?,?,?)", pid, name, a.Kind, addr, pinned, storage.Now())
 	} else {
-		q.exec("UPDATE resource SET name=?,kind=?,url=?,pinned=?,updated_at=?,version=version+1 WHERE id=?", name, a.Kind, addr, pinned, now(), id)
+		q.Run("UPDATE resource SET name=?,kind=?,url=?,pinned=?,updated_at=?,version=version+1 WHERE id=?", name, a.Kind, addr, pinned, storage.Now(), id)
 	}
-	return q.one("SELECT id,version FROM resource WHERE id=?", id)
+	return q.One("SELECT id,version FROM resource WHERE id=?", id)
 }
 
-func (q query) resources(pid int64) []row {
-	return q.rows("SELECT * FROM resource WHERE project_id=? ORDER BY pinned DESC,updated_at DESC,id DESC", pid)
+func (q query) resources(pid int64) []storage.Row {
+	return q.Rows("SELECT * FROM resource WHERE project_id=? ORDER BY pinned DESC,updated_at DESC,id DESC", pid)
 }

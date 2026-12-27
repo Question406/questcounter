@@ -1,18 +1,22 @@
 package tracker
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/Question406/questcounter/internal/storage"
+)
 
 func TestLatestProgressAcrossLanguages(t *testing.T) {
 	db := fresh(t)
 	cmd(t, db, "create_project", args{Name: "Research"})
 	add := func(title, kind string) {
 		note := cmd(t, db, "submit_knowledge_draft", args{ProjectID: 1, Title: title, Kind: kind, Content: "entry"})
-		cmd(t, db, "review_knowledge", args{ProjectID: 1, KnowledgeID: note.num("id"), Status: "ACTIVE", ExpectedRevision: 1})
+		cmd(t, db, "review_knowledge", args{ProjectID: 1, KnowledgeID: note.Num("id"), Status: "ACTIVE", ExpectedRevision: 1})
 	}
 	latest := func() string {
 		out, err := transaction(db, func(q query) any { return q.projects()[0]["latest"] })
 		must(t, err)
-		return out.(row).str("title")
+		return out.(storage.Row).Str("title")
 	}
 	add("项目进展 · 2027-02-01", "CONVENTION")
 	add("Project progress · 2027-02-08", "CONVENTION")

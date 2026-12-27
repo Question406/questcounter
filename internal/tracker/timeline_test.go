@@ -1,12 +1,14 @@
 package tracker
 
-import "testing"
+import (
+	"testing"
+)
 
 func TestTimelineSources(t *testing.T) {
 	db := fresh(t)
 	cmd(t, db, "create_project", args{Name: "Control"})
 	cmd(t, db, "create_tasks", args{ProjectID: 1, Tasks: []taskInput{{Title: "M1 · Pilot"}}})
-	token := cmd(t, db, "claim_task", args{TaskID: 1, ExpectedVersion: i(1), Assignee: str("A")}).str("claimToken")
+	token := cmd(t, db, "claim_task", args{TaskID: 1, ExpectedVersion: i(1), Assignee: str("A")}).Str("claimToken")
 	cmd(t, db, "complete_task", args{TaskID: 1, ClaimToken: token, Summary: "Verified", VerificationResults: []verification{{Name: "Check", Result: "PASSED"}}})
 	for _, name := range []string{"Published", "Unreviewed"} {
 		cmd(t, db, "submit_knowledge_draft", args{ProjectID: 1, Kind: "DECISION", Title: name, Content: "Choice"})
@@ -20,16 +22,16 @@ func TestTimelineSources(t *testing.T) {
 		want(t, len(events), 5)
 		done := 0
 		for _, r := range events {
-			if r.str("toStatus") == "DONE" {
+			if r.Str("toStatus") == "DONE" {
 				done++
-				want(t, r.str("kind"), "milestone")
-				want(t, r.str("detail"), "Verified")
+				want(t, r.Str("kind"), "milestone")
+				want(t, r.Str("detail"), "Verified")
 			}
-			if r.str("kind") == "decision" {
-				want(t, r.str("title"), "Published")
+			if r.Str("kind") == "decision" {
+				want(t, r.Str("title"), "Published")
 			}
-			if r.str("kind") == "experiment" {
-				want(t, r.str("day"), "2027-01-09")
+			if r.Str("kind") == "experiment" {
+				want(t, r.Str("day"), "2027-01-09")
 			}
 		}
 		want(t, done, 1)

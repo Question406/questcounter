@@ -1,6 +1,10 @@
 package tracker
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/Question406/questcounter/internal/storage"
+)
 
 func TestRevisionAndAgenda(t *testing.T) {
 	db := fresh(t)
@@ -24,8 +28,8 @@ func TestRevisionAndAgenda(t *testing.T) {
 	count(t, db, "SELECT count(*) FROM project_knowledge WHERE status='DEPRECATED' AND title='Updated'", 1)
 	cmd(t, db, "create_tasks", args{ProjectID: 1, Tasks: []taskInput{{Title: "A"}, {Title: "B", DependsOnIndexes: []int{1}}}})
 	_, err := transaction(db, func(q query) any {
-		want(t, q.projects()[0]["latest"].(row).str("title"), "Correction")
-		want(t, q.agenda()[0].num("dependents"), int64(1))
+		want(t, q.projects()[0]["latest"].(storage.Row).Str("title"), "Correction")
+		want(t, q.agenda()[0].Num("dependents"), int64(1))
 		return nil
 	})
 	must(t, err)

@@ -1,17 +1,22 @@
 package tracker
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/Question406/questcounter/internal/storage"
+	"github.com/Question406/questcounter/internal/validation"
+)
 
 // Limit each result type independently so a busy project cannot push out
 // decisions and task history. Never search credentials or channel targets.
-func (q query) search(term string) []row {
+func (q query) search(term string) []storage.Row {
 	term = strings.TrimSpace(term)
-	require(len([]rune(term)) <= 200, 422, "invalid_text")
-	out := []row{}
+	validation.Require(len([]rune(term)) <= 200, 422, "invalid_text")
+	out := []storage.Row{}
 	if term == "" {
 		return out
 	}
-	add := func(query string, args ...any) { out = append(out, q.rows(query, args...)...) }
+	add := func(query string, args ...any) { out = append(out, q.Rows(query, args...)...) }
 	add(`SELECT 'project' kind, id project_id, id, name title, '' context FROM project
  WHERE instr(lower(name||' '||coalesce(description,'')),lower(?)) ORDER BY status,updated_at DESC LIMIT 6`, term)
 	add(`SELECT 'task' kind,t.project_id,t.id,t.title,p.name context FROM task t JOIN project p ON p.id=t.project_id

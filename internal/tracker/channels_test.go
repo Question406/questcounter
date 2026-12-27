@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/Question406/questcounter/internal/schedule"
+	"github.com/Question406/questcounter/internal/storage"
 )
 
 func TestChannelUpgrade(t *testing.T) {
@@ -20,14 +21,14 @@ func TestChannelUpgrade(t *testing.T) {
 	must(t, e)
 	s := schedule.Spec{Title: "Review", FirstAt: "2024-01-01T09:00", Frequency: "once", Timezone: "UTC", Board: true, Webhooks: []string{"http://127.0.0.1/private-a", "http://127.0.0.1/private-b"}}
 	for j := 0; j < 2; j++ {
-		_, e = db.Exec("INSERT INTO rule(project_id,title,spec,enabled,next_at) VALUES(1,'Review',?,1,123)", encode(s))
+		_, e = db.Exec("INSERT INTO rule(project_id,title,spec,enabled,next_at) VALUES(1,'Review',?,1,123)", storage.JSON(s))
 		must(t, e)
 	}
 	must(t, db.Close())
 	db = database(t, path)
 	count(t, db, "SELECT count(*) FROM channel", 2)
 	count(t, db, "SELECT count(*) FROM rule WHERE enabled=1 AND next_at=123 AND instr(spec,'private')=0", 2)
-	out, e := transaction(db, func(q query) any { return encode([]row{q.channels(true), q.reminders(1)}) })
+	out, e := transaction(db, func(q query) any { return storage.JSON([]storage.Row{q.channels(true), q.reminders(1)}) })
 	must(t, e)
 	want(t, strings.Contains(out.(string), "private-"), false)
 	cmd(t, db, "save_defaults", args{ProjectID: 1, Version: i(1), Rule: &schedule.Spec{ChannelIDs: []int64{1}}})
@@ -39,6 +40,7 @@ func TestChannelUpgrade(t *testing.T) {
 	rejects(t, db, "save_channel", args{Name: "Again", URL: "http://127.0.0.1/replaced"}, "hookDuplicate")
 	rejects(t, db, "save_channel", args{Name: "No", URL: "https://example.invalid/test"}, "hookHost")
 }
+
 func TestInboxActions(t *testing.T) {
 	db := fresh(t)
 	cmd(t, db, "create_project", args{Name: "A"})

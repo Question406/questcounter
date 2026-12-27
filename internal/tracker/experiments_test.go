@@ -1,12 +1,14 @@
 package tracker
 
-import "testing"
+import (
+	"testing"
+)
 
 func TestExperimentVersions(t *testing.T) {
 	db := fresh(t)
 	for _, name := range []string{"Field", "Study"} {
 		p := cmd(t, db, "create_project", args{Name: name})
-		cmd(t, db, "create_tasks", args{ProjectID: p.num("id"), Tasks: []taskInput{{Title: name}}})
+		cmd(t, db, "create_tasks", args{ProjectID: p.Num("id"), Tasks: []taskInput{{Title: name}}})
 	}
 	hours := 2.5
 	x := experimentInput{Day: "2027-01-03", Hypothesis: "Faster", Baseline: "Control", GPUHours: &hours}
@@ -31,8 +33,8 @@ func TestExperimentVersions(t *testing.T) {
 	_, err := transaction(db, func(q query) any {
 		r := q.revisions(1, 1)
 		want(t, len(r), 2)
-		want(t, r[1].str("results"), "")
-		want(t, r[0].str("results"), "50ms")
+		want(t, r[1].Str("results"), "")
+		want(t, r[0].Str("results"), "50ms")
 		return nil
 	})
 	must(t, err)
