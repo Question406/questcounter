@@ -1,4 +1,4 @@
-package tracker
+package httpapi
 
 import (
 	"encoding/json"
@@ -8,10 +8,12 @@ import (
 	"testing"
 
 	"github.com/Question406/questcounter/internal/storage"
+	"github.com/Question406/questcounter/internal/testkit"
+	"github.com/Question406/questcounter/internal/tracker"
 )
 
 func TestAttachmentBoundary(t *testing.T) {
-	h := (&Server{db: fresh(t), token: "local-test"}).Handler()
+	h := NewHandler(tracker.New(testkit.Fresh(t), tracker.Policy{}), "local-test", new(Events))
 	request := func(path, body string, auth bool) *httptest.ResponseRecorder {
 		method := http.MethodPost
 		if body == "" {
@@ -28,17 +30,17 @@ func TestAttachmentBoundary(t *testing.T) {
 		return res
 	}
 	path := "/api/attachments?name=screen.png"
-	want(t, request(path, "private", false).Code, 401)
-	want(t, request(path+"%2fabc", "data", true).Code, 422)
-	want(t, request(path, strings.Repeat("a", maxFile+1), true).Code, 413)
+	testkit.Want(t, request(path, "private", false).Code, 401)
+	testkit.Want(t, request(path+"%2fabc", "data", true).Code, 422)
+	testkit.Want(t, request(path, strings.Repeat("a", maxFile+1), true).Code, 413)
 	for _, data := range []string{"<html>untrusted", "\x89PNG\r\n\x1a\n..."} {
 		res := request(path, data, true)
-		want(t, res.Code, 201)
+		testkit.Want(t, res.Code, 201)
 		var file storage.Row
-		must(t, json.Unmarshal(res.Body.Bytes(), &file))
-		want(t, request(file.Str("url"), "", false).Code, 401)
+		testkit.Must(t, json.Unmarshal(res.Body.Bytes(), &file))
+		testkit.Want(t, request(file.Str("url"), "", false).Code, 401)
 		get := request(file.Str("url"), "", true)
-		want(t, get.Body.String(), data)
-		want(t, strings.HasPrefix(get.Header().Get("Content-Disposition"), "inline"), data[0] != 60)
+		testkit.Want(t, get.Body.String(), data)
+		testkit.Want(t, strings.HasPrefix(get.Header().Get("Content-Disposition"), "inline"), data[0] != 60)
 	}
 }

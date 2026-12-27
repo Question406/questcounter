@@ -14,6 +14,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/Question406/questcounter/internal/httpapi"
 	"github.com/Question406/questcounter/internal/tracker"
 )
 
@@ -37,8 +38,9 @@ func run() error {
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	board := tracker.NewServer(db, tracker.Config{LocalHooks: true, SharedDetailsOwner: "Kai"})
-	host := httptest.NewUnstartedServer(board.Handler())
+	events := new(httpapi.Events)
+	board := tracker.New(db, tracker.Policy{LocalHooks: true, SharedDetailsOwner: "Kai"})
+	host := httptest.NewUnstartedServer(httpapi.NewHandler(board, "", events))
 	host.Config.BaseContext = func(net.Listener) context.Context { return ctx }
 	host.Start()
 	defer host.Close()
@@ -51,6 +53,6 @@ func run() error {
 	if err := json.NewEncoder(os.Stdout).Encode(map[string]string{"url": host.URL, "dir": dir}); err != nil {
 		return err
 	}
-	board.RunScheduler(ctx)
+	board.RunScheduler(ctx, events.Notify)
 	return nil
 }

@@ -10,7 +10,7 @@ import (
 // Policy is supplied by the host and never decoded from command JSON.
 type Policy struct {
 	DefaultAssignee, SharedDetailsOwner string
-	LocalHooks                          bool
+	Paused, LocalHooks                  bool
 }
 
 type query struct {

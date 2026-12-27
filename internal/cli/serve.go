@@ -62,8 +62,9 @@ func (cfg config) serve(db *sql.DB, assignee, sharedOwner string) error {
 			conn.Close()
 		}
 	}()
-	s := tracker.NewServer(db, tracker.Config{Token: cfg.token, LocalHooks: cfg.local, Paused: cfg.paused, DefaultAssignee: assignee, SharedDetailsOwner: sharedOwner})
-	srv := http.Server{Handler: s.Handler(), ReadHeaderTimeout: 5 * time.Second, BaseContext: func(net.Listener) context.Context { return ctx }}
+	events := new(httpapi.Events)
+	s := tracker.New(db, tracker.Policy{LocalHooks: cfg.local, Paused: cfg.paused, DefaultAssignee: assignee, SharedDetailsOwner: sharedOwner})
+	srv := http.Server{Handler: httpapi.NewHandler(s, cfg.token, events), ReadHeaderTimeout: 5 * time.Second, BaseContext: func(net.Listener) context.Context { return ctx }}
 	pidFile := filepath.Join(cfg.dir, "server.pid")
 	if err = os.WriteFile(pidFile, []byte(strconv.Itoa(os.Getpid())), 0600); err != nil {
 		return err
@@ -73,7 +74,7 @@ func (cfg config) serve(db *sql.DB, assignee, sharedOwner string) error {
 	go func() {
 		defer close(ended)
 		if !cfg.paused {
-			s.RunScheduler(ctx)
+			s.RunScheduler(ctx, events.Notify)
 		}
 	}()
 	shutdown := make(chan struct{})

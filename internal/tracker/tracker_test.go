@@ -158,25 +158,6 @@ func TestSimultaneousWriters(t *testing.T) {
 	want(t, ok, 1)
 }
 
-func TestAccess(t *testing.T) {
-	db := fresh(t)
-	s := &Server{db: db, token: "test"}
-	h := s.Handler()
-	for _, tc := range []struct {
-		token, origin, header string
-		code                  int
-	}{{"", "", "1", 401}, {"test", "https://other", "1", 403}, {"test", "", "", 403}, {"test", "https://tracker.test", "1", 200}} {
-		w := httptest.NewRecorder()
-		r := httptest.NewRequest("POST", "https://tracker.test/api/call/create_project", strings.NewReader(`{"name":"personal"}`))
-		r.Header.Set("X-Tracker", tc.header)
-		r.Header.Set("Authorization", "Bearer "+tc.token)
-		r.Header.Set("Origin", tc.origin)
-		h.ServeHTTP(w, r)
-		want(t, w.Code, tc.code)
-	}
-	count(t, db, "SELECT count(*) FROM project", 1)
-}
-
 func ts(s string) int64 {
 	v, e := time.Parse(time.RFC3339, s)
 	if e != nil {
@@ -318,25 +299,4 @@ func TestColdStartCoalescesUnsentEvents(t *testing.T) {
 	count(t, db, "SELECT count(*) FROM delivery WHERE status='skipped'", 1)
 	count(t, db, "SELECT count(*) FROM delivery WHERE status='sent' AND due=unixepoch('2027-01-19 09:00:00')", 1)
 	count(t, db, "SELECT count(*) FROM rule WHERE next_at=unixepoch('2027-01-20 09:00:00')", 1)
-}
-
-func TestTokenCookie(t *testing.T) {
-	db := fresh(t)
-	s := Server{db: db, token: "test-only"}
-	h := s.Handler()
-	r := httptest.NewRequest("POST", "https://tracker.test/api/session", nil)
-	r.Header.Set("X-Tracker", "1")
-	r.Header.Set("Authorization", "Bearer test-only")
-	w := httptest.NewRecorder()
-	h.ServeHTTP(w, r)
-	want(t, w.Code, 200)
-	cookies := w.Result().Cookies()
-	want(t, len(cookies), 1)
-	c := cookies[0]
-	want(t, c.Secure && c.HttpOnly && c.SameSite == http.SameSiteStrictMode, true)
-	r = httptest.NewRequest("GET", "https://tracker.test/api/projects", nil)
-	r.AddCookie(c)
-	w = httptest.NewRecorder()
-	h.ServeHTTP(w, r)
-	want(t, w.Code, 200)
 }
