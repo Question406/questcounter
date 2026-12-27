@@ -22,15 +22,22 @@ func printJSON(v any) error {
 	return e.Encode(v)
 }
 
+func validateBase(base string) error {
+	u, err := url.Parse(base)
+	if err != nil || u.Hostname() == "" || u.RawQuery != "" || u.Fragment != "" || u.User != nil || u.Scheme != "https" && !(u.Scheme == "http" && httpapi.Loopback(u.Hostname())) {
+		return errors.New("use HTTPS or loopback")
+	}
+	return nil
+}
 func (cfg config) client(a []string) error {
 	base := cfg.baseURL()
-	u, err := url.Parse(base)
-	if err != nil || u.User != nil || u.Scheme != "https" && !(u.Scheme == "http" && httpapi.Loopback(u.Hostname())) {
-		return errors.New("use HTTPS or loopback")
+	if err := validateBase(base); err != nil {
+		return err
 	}
 	path := "/api/health"
 	method := "GET"
 	var body []byte
+	var err error
 	var op string
 	claims := newClaims(cfg.dir, base)
 	switch a[0] {

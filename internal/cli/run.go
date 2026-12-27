@@ -19,6 +19,26 @@ func Run(a []string, site fs.FS) error {
 		a = []string{"serve"}
 	}
 	cmd := a[0]
+	if cmd == "help" || cmd == "-h" || cmd == "--help" {
+		if len(a) == 2 {
+			return help(a[1])
+		}
+		return help("")
+	}
+	if len(a) == 2 && (a[1] == "-h" || a[1] == "--help") {
+		return help(cmd)
+	}
+	if cmd == "version" || cmd == "--version" {
+		return version()
+	}
+	if cmd == "completion" {
+		if len(a) != 2 {
+			return errors.New("usage: board completion bash|zsh|fish")
+		}
+		script, err := completion(a[1])
+		fmt.Print(script)
+		return err
+	}
 	cfg := loadConfig()
 	cfg.site = site
 	switch cmd {
@@ -33,7 +53,7 @@ func Run(a []string, site fs.FS) error {
 			return nil
 		}
 		return errors.New("unknown tool")
-	case "get", "overview", "call", "status":
+	case "get", "overview", "call", "status", "doctor":
 		if cfg.url == "" {
 			var err error
 			cfg.addr, err = localAddress(cfg.dir)
@@ -41,10 +61,13 @@ func Run(a []string, site fs.FS) error {
 				return err
 			}
 		}
+		if cmd == "doctor" {
+			return cfg.doctor()
+		}
 		return cfg.client(a)
 	case "start", "serve", "stop", "backup", "restore", "import", "check":
 	default:
-		return errors.New("board serve|start|stop|status|overview|get|tools|call|backup|restore|import|check|licenses")
+		return errors.New("unknown command. Run board help")
 	}
 	flags := flag.NewFlagSet(cmd, flag.ContinueOnError)
 	flags.StringVar(&cfg.addr, "addr", "", "IP:port")
