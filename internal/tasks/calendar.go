@@ -10,7 +10,7 @@ import (
 	"github.com/Question406/questcounter/internal/validation"
 )
 
-// Expand the same recurrence as the scheduler, without moving its cursor.
+// Calendar expands the same recurrence as the scheduler without moving its cursor.
 // The visible range is half open in the viewer's zone. Civil task dates
 // stay on their assigned day, even if a reminder crosses midnight.
 func (q Board) Calendar(start, end string, zone *time.Location) []storage.Row {

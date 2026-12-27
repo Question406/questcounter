@@ -13,7 +13,10 @@ import (
 	"github.com/Question406/questcounter/internal/validation"
 )
 
+// Product is the application name reported by the CLI and health endpoint.
 const Product = "QuestCounter"
+
+// Release is the version returned to connected clients.
 const Release = "1.5.1"
 
 // Service executes commands and consistent reads against one board.

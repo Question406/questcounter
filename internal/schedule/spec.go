@@ -26,8 +26,10 @@ type Spec struct {
 	Webhooks   []string `json:"webhooks,omitempty"`
 }
 
+// Wall is the minute-precision layout used for local reminder times.
 const Wall = "2006-01-02T15:04"
 
+// First resolves the initial local time and applies the rule's alignment policy.
 func (s Spec) First() time.Time {
 	validation.Require(s.Timezone != "" && s.Timezone != "Local", 422, "timezone")
 	loc, e := time.LoadLocation(s.Timezone)
@@ -58,7 +60,7 @@ func (s Spec) First() time.Time {
 	return t
 }
 
-// Search calendar dates instead of adding 24h across DST. At most two weekly
+// Occurrence searches calendar dates to account for DST. At most two weekly
 // cycles or three interval boundaries are needed, even after years offline.
 func (s Spec) Occurrence(at int64, forward bool) *int64 {
 	first := s.First()
@@ -108,12 +110,18 @@ func (s Spec) Occurrence(at int64, forward bool) *int64 {
 	}
 	return nil
 }
+
+// Includes checks whether a resolved rule still delivers to a target.
 func (s Spec) Includes(target string) bool {
 	return target == "board" && s.Board || slices.Contains(s.Webhooks, target)
 }
+
+// SameSchedule compares occurrence times independently of the title and destinations.
 func (s Spec) SameSchedule(old Spec) bool {
 	return s.TaskID == old.TaskID && s.BeforeDays == old.BeforeDays && old.Align == s.Align && old.FirstAt == s.FirstAt && old.Timezone == s.Timezone && old.Frequency == s.Frequency && old.Interval == s.Interval && old.LocalTime == s.LocalTime && slices.Equal(old.Weekdays, s.Weekdays)
 }
+
+// ValidateTime normalizes optional clock fields and checks recurrence parameters.
 func (s *Spec) ValidateTime() {
 	if s.Frequency == "once" && s.LocalTime == "" {
 		s.LocalTime = s.First().Format("15:04")
@@ -128,6 +136,8 @@ func (s *Spec) ValidateTime() {
 		validation.Require(d >= 0 && d <= 6, 422, "frequency")
 	}
 }
+
+// Preview returns up to three future occurrences without advancing the stored cursor.
 func (s Spec) Preview(at int64) []int64 {
 	s.ValidateTime()
 	runs := []int64{}
@@ -142,7 +152,7 @@ func (s Spec) Preview(at int64) []int64 {
 	return runs
 }
 
-// Link to a civil deadline in the chosen zone. The server is authoritative
+// Relative links a rule to a deadline in the chosen zone. The server is authoritative
 // even if the form has been open while another client changed the deadline.
 func (s *Spec) Relative(due string) {
 	d, err := time.Parse(time.DateOnly, due)

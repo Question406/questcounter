@@ -12,6 +12,7 @@ func (q Board) views(pid int64) []storage.Row {
 	return q.Rows("SELECT id,name,filter,version FROM saved_view WHERE project_id=? ORDER BY name,id", pid)
 }
 
+// SaveView creates, changes or removes a saved filter on an active project.
 func (q Board) SaveView(op string, a command.Input) storage.Row {
 	id, pid := a.ViewID, a.ProjectID
 	validation.Require(q.One("SELECT status FROM project WHERE id=?", pid)["status"] == "ACTIVE", 403, "archived")

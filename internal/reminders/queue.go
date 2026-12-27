@@ -46,6 +46,7 @@ func cancelDelivery(q storage.Tx, id int64) {
 	q.Run("UPDATE delivery SET status='cancelled',retry_at=NULL,last_result='cancelled' WHERE id=?", id)
 }
 
+// DeliveryAction cancels or retries a pending send at its expected attempt count.
 func DeliveryAction(q storage.Tx, pid int64, a command.Input) storage.Row {
 	d := q.One("SELECT d.*,r.enabled FROM delivery d JOIN rule r ON r.id=d.rule_id WHERE d.id=? AND r.project_id=? AND d.status='pending' AND d.target<>'board'", a.DeliveryID, pid)
 	validation.Require(d.Num("attempts") == a.Attempts, 409, "conflict")

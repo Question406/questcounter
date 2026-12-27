@@ -1,9 +1,7 @@
 // Package command defines the shared CLI and HTTP command contract.
 package command
 
-import (
-	"maps"
-)
+import "maps"
 
 var operations = map[string]string{
 	"save_view":   "projectId, name, view: {search,status,category,owner,body,sort}, viewId and expectedVersion for edits",

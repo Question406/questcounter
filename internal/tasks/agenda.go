@@ -1,10 +1,8 @@
 package tasks
 
-import (
-	"github.com/Question406/questcounter/internal/storage"
-)
+import "github.com/Question406/questcounter/internal/storage"
 
-// Only send fields needed by the cross-project queue. Evidence stays on demand.
+// Agenda summarizes tasks across active projects. Evidence loads on demand.
 func (q Board) Agenda() []storage.Row {
 	return q.Rows(`SELECT t.id,t.project_id,t.title,t.status,t.due,t.assignee,t.version,t.plan_date,t.day_pinned,t.day_order,` + checkCounts + `,b.review_date,
  (SELECT count(DISTINCT child) FROM (

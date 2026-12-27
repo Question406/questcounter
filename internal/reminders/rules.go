@@ -12,12 +12,14 @@ import (
 	"github.com/Question406/questcounter/internal/validation"
 )
 
+// DecodeRule reads the schedule stored in a rule's spec column.
 func DecodeRule(raw string) schedule.Spec {
 	var s schedule.Spec
 	storage.Must(json.Unmarshal([]byte(raw), &s))
 	return s
 }
 
+// SaveRule updates the schedule and reconciles pending deliveries in one transaction.
 func SaveRule(q storage.Tx, pid int64, a command.Input, local bool) storage.Row {
 	validation.Require(a.Rule != nil, 422, "rule")
 	s := *a.Rule
@@ -69,6 +71,7 @@ func SaveRule(q storage.Tx, pid int64, a command.Input, local bool) storage.Row 
 	return storage.Row{"id": id, "nextAt": next}
 }
 
+// List returns project rules and recent deliveries, including older outstanding retries.
 func List(q storage.Tx, pid int64) storage.Row {
 	list := q.Rows(`SELECT r.*,a.task_id capture_id,a.closed capture_closed
  FROM rule r LEFT JOIN task_alert a ON a.rule_id=r.id
@@ -98,6 +101,7 @@ func List(q storage.Tx, pid int64) storage.Row {
 	return storage.Row{"rules": list, "deliveries": logs}
 }
 
+// SetRuleState pauses, resumes or archives a rule at its expected version.
 func SetRuleState(q storage.Tx, pid int64, a command.Input) storage.Row {
 	requireEditableAlert(q, a.RuleID)
 	r := q.One("SELECT * FROM rule WHERE project_id=? AND id=?", pid, a.RuleID)

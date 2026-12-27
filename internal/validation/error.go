@@ -7,6 +7,7 @@ type Error struct {
 	Code   string
 }
 
+// Error returns the machine-readable code used by clients.
 func (e Error) Error() string { return e.Code }
 
 // Require aborts the current transaction if a precondition fails.

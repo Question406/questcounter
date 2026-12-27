@@ -26,8 +26,8 @@ func Check(db *sql.DB) error {
 	return nil
 }
 
-// VACUUM INTO reads a consistent SQLite snapshot including committed WAL pages.
-// Publish by hard-link so an existing file can never be replaced.
+// Backup uses VACUUM INTO to include committed WAL pages in the snapshot.
+// A hard link publishes the copy without replacing an existing file.
 func (s Schema) Backup(src, dst string) error {
 	db, err := s.Open(src, false)
 	if err != nil {

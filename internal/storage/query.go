@@ -84,14 +84,21 @@ func (q Tx) Number(s string, args ...any) int64 {
 	return n
 }
 
-func (r Row) Num(k string) int64  { v, _ := r[k].(int64); return v }
+// Num reads an SQLite integer or returns zero for missing or non-integer values.
+func (r Row) Num(k string) int64 { v, _ := r[k].(int64); return v }
+
+// Str reads an SQLite string or returns an empty string for other values.
 func (r Row) Str(k string) string { v, _ := r[k].(string); return v }
 
 // Now returns the canonical timestamp for board records.
 func Now() string { return time.Now().UTC().Format(time.RFC3339Nano) }
 
 // JSON serializes a value for a JSON column in the current transaction.
-func JSON(v any) string { b, err := json.Marshal(v); Must(err); return string(b) }
+func JSON(v any) string {
+	b, err := json.Marshal(v)
+	Must(err)
+	return string(b)
+}
 
 // Fingerprint returns the lowercase SHA-256 encoding used for board keys
 // and creation receipts. Existing rows depend on this exact representation.

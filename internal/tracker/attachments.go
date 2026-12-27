@@ -24,6 +24,7 @@ func (s *Service) AddAttachment(ctx context.Context, name, media string, data []
 	})
 }
 
+// Attachment loads the media type, name and bytes for a single download.
 func (s *Service) Attachment(ctx context.Context, id string) (Attachment, error) {
 	return storage.Transact(ctx, s.db, func(tx storage.Tx) Attachment {
 		file := tx.One("SELECT name,media,data FROM attachment WHERE id=?", id)

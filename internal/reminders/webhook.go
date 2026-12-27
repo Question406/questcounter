@@ -67,6 +67,7 @@ func send(ctx context.Context, local bool, d storage.Row) (bool, string) {
 	return resp.StatusCode >= 200 && resp.StatusCode < 300, fmt.Sprintf("HTTP %d", resp.StatusCode)
 }
 
+// TestChannel validates a saved channel and sends a probe outside the transaction.
 func TestChannel(ctx context.Context, db *sql.DB, local bool, a command.Input) (storage.Row, error) {
 	target, err := storage.Transact(ctx, db, func(q storage.Tx) string {
 		channel := q.One("SELECT * FROM channel WHERE id=? AND enabled=1", a.ChannelID)

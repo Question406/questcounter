@@ -10,6 +10,7 @@ import (
 	"github.com/Question406/questcounter/internal/validation"
 )
 
+// SaveExperiment stores a run and keeps the previous observations on edits.
 func SaveExperiment(q storage.Tx, pid int64, op string, a command.Input) storage.Row {
 	id := a.ExperimentID
 	if id != 0 || op == "archive_experiment" {
@@ -50,10 +51,12 @@ func SaveExperiment(q storage.Tx, pid int64, op string, a command.Input) storage
 	return q.One("SELECT id,version FROM experiment WHERE id=?", id)
 }
 
+// Experiments lists active runs first, then archived runs, newest first in each group.
 func Experiments(q storage.Tx, pid int64) []storage.Row {
 	return q.Rows("SELECT * FROM experiment WHERE project_id=? ORDER BY archived,day DESC,id DESC", pid)
 }
 
+// Revisions returns the current experiment followed by its earlier versions.
 func Revisions(q storage.Tx, pid, id int64) []storage.Row {
 	result := []storage.Row{q.One("SELECT * FROM experiment WHERE project_id=? AND id=?", pid, id)}
 	for _, r := range q.Rows("SELECT record FROM experiment_revision WHERE experiment_id=? ORDER BY version DESC", id) {

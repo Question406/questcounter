@@ -24,6 +24,7 @@ func reference(value string, directory bool) string {
 	return s
 }
 
+// SaveResource applies a creation, edit or deletion to a project reference.
 func SaveResource(q storage.Tx, pid int64, op string, a command.Input) storage.Row {
 	id := a.ResourceID
 	if id != 0 || op != "save_resource" {
@@ -50,6 +51,7 @@ func SaveResource(q storage.Tx, pid int64, op string, a command.Input) storage.R
 	return q.One("SELECT id,version FROM resource WHERE id=?", id)
 }
 
+// Resources lists pinned references first, then orders by most recent edit.
 func Resources(q storage.Tx, pid int64) []storage.Row {
 	return q.Rows("SELECT * FROM resource WHERE project_id=? ORDER BY pinned DESC,updated_at DESC,id DESC", pid)
 }

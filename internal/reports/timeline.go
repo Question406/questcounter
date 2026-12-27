@@ -11,6 +11,7 @@ import (
 	"github.com/Question406/questcounter/internal/validation"
 )
 
+// ViewerZone defaults an omitted time zone to UTC and rejects server-local time.
 func ViewerZone(zone string) *time.Location {
 	if zone == "" {
 		return time.UTC
@@ -20,6 +21,7 @@ func ViewerZone(zone string) *time.Location {
 	return loc
 }
 
+// LocalDay converts a timestamp to a viewer date and preserves date-only records.
 func LocalDay(raw string, loc *time.Location) string {
 	ts, err := time.Parse(time.RFC3339Nano, raw)
 	if err == nil {
@@ -36,7 +38,7 @@ func LocalDay(raw string, loc *time.Location) string {
 
 var milestone = regexp.MustCompile(`(?i)^\s*M[0-9]+(?:\b|[·：])`)
 
-// A single source model for project history and review windows. The date of
+// Timeline supplies both project history and weekly reviews. The date of
 // a reported observation is independent of when its description was edited.
 func Timeline(q storage.Tx, pid int64, loc *time.Location) []storage.Row {
 	events := []storage.Row{}

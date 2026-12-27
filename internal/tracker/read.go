@@ -13,28 +13,41 @@ import (
 // response observe a single snapshot, including task and reminder details.
 type View struct{ q boardTx }
 
+// Read runs all queries in fn on one SQLite snapshot tied to ctx.
 func (s *Service) Read(ctx context.Context, fn func(View) any) (any, error) {
 	return storage.Transact(ctx, s.db, func(tx storage.Tx) any {
 		return fn(View{q: boardTx{Tx: tx, policy: s.policy}})
 	})
 }
 
+// Health describes the running build and whether delivery is paused.
 func (v View) Health() storage.Row {
 	return storage.Row{"name": Product, "version": Release, "paused": v.q.policy.Paused}
 }
 
-func (v View) Draft(key string) storage.Row     { return v.q.editorDraft(key) }
-func (v View) Channels() storage.Row            { return reminders.Channels(v.q.Tx, v.q.policy.LocalHooks) }
-func (v View) Projects() []storage.Row          { return v.q.projects() }
+// Draft reads an editor draft and its synchronization version.
+func (v View) Draft(key string) storage.Row { return v.q.editorDraft(key) }
+
+// Channels lists available destinations and their current use.
+func (v View) Channels() storage.Row { return reminders.Channels(v.q.Tx, v.q.policy.LocalHooks) }
+
+// Projects returns project counts and the latest published progress for each project.
+func (v View) Projects() []storage.Row { return v.q.projects() }
+
+// Search looks across projects with a separate limit for each result type.
 func (v View) Search(term string) []storage.Row { return v.q.search(term) }
+
+// Calendar returns tasks and reminders in a half-open range of local dates.
 func (v View) Calendar(start, end, zone string) []storage.Row {
 	return v.q.tasks().Calendar(start, end, reports.ViewerZone(zone))
 }
 
+// ProjectHealth evaluates project activity in the viewer's time zone.
 func (v View) ProjectHealth(zone string) []storage.Row {
 	return reports.Health(v.q.Tx, time.Now().In(reports.ViewerZone(zone)))
 }
 
+// Weekly loads a saved draft or generates the current report if draft is zero.
 func (v View) Weekly(scope, draft int64, zone string) storage.Row {
 	if draft != 0 {
 		return reports.WeeklyDraft(v.q.Tx, scope, draft)
@@ -42,6 +55,7 @@ func (v View) Weekly(scope, draft int64, zone string) storage.Row {
 	return reports.Weekly(v.q.Tx, scope, time.Now().In(reports.ViewerZone(zone)))
 }
 
+// Snapshot returns the global agenda for pid zero or a project board with optional task detail.
 func (v View) Snapshot(pid, taskID int64) storage.Row {
 	q := v.q
 	out := storage.Row{"projects": q.projects(), "paused": q.policy.Paused, "defaultAssignee": q.policy.DefaultAssignee,

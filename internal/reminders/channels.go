@@ -12,6 +12,7 @@ import (
 	"github.com/Question406/questcounter/internal/validation"
 )
 
+// MigrateChannelTargets replaces inline destinations with shared channels in schema step 3.
 func MigrateChannelTargets(q storage.Tx) {
 	for _, r := range q.Rows("SELECT id,spec FROM rule ORDER BY id") {
 		s := DecodeRule(r.Str("spec"))
@@ -34,6 +35,7 @@ func channelFor(q storage.Tx, target string) int64 {
 	return q.Run("INSERT INTO channel(name,target) VALUES(?,?)", u.Host+" · "+storage.Fingerprint(target)[:10], target)
 }
 
+// SaveChannel cancels outstanding sends when a destination changes or is disabled.
 func SaveChannel(q storage.Tx, a command.Input, local bool) storage.Row {
 	name := validation.Text(a.Name, 80)
 	target := strings.TrimSpace(a.URL)
@@ -98,6 +100,7 @@ func validateChannels(q storage.Tx, s *schedule.Spec, old schedule.Spec, local b
 	}
 }
 
+// Channels returns host names and rule references without exposing destination URLs.
 func Channels(q storage.Tx, local bool) storage.Row {
 	list := q.Rows("SELECT * FROM channel ORDER BY name")
 	for _, c := range list {
@@ -112,6 +115,7 @@ func Channels(q storage.Tx, local bool) storage.Row {
 	return storage.Row{"available": local || strings.TrimSpace(os.Getenv("TRACKER_WEBHOOK_HOSTS")) != "", "channels": list}
 }
 
+// SaveDefaults updates the channel selection for new reminders in a project.
 func SaveDefaults(q storage.Tx, p storage.Row, a command.Input, local bool) storage.Row {
 	pid := p.Num("id")
 	validation.Version(a.Version, p.Num("defaultsVersion"))

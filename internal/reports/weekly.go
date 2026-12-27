@@ -10,9 +10,7 @@ import (
 	"github.com/Question406/questcounter/internal/validation"
 )
 
-// Scope zero denotes a review of all active projects. Drafts are deliberately
-// separate from published progress, so saving a report cannot feed the next one.
-
+// SaveWeekly writes a versioned draft independently of published progress.
 func SaveWeekly(q storage.Tx, a command.Input) storage.Row {
 	if a.ProjectID != 0 {
 		validation.Require(q.One("SELECT status FROM project WHERE id=?", a.ProjectID).Str("status") == "ACTIVE", 403, "archived")
@@ -27,6 +25,7 @@ func SaveWeekly(q storage.Tx, a command.Input) storage.Row {
 	return q.One("SELECT id,version FROM weekly_draft WHERE scope=? AND end_day=?", a.ProjectID, day)
 }
 
+// Weekly groups the last seven days and upcoming work. Scope zero covers all active projects.
 func Weekly(q storage.Tx, scope int64, at time.Time) storage.Row {
 	end := at.Format(time.DateOnly)
 	start := at.AddDate(0, 0, -6).Format(time.DateOnly)
@@ -104,6 +103,7 @@ func Weekly(q storage.Tx, scope int64, at time.Time) storage.Row {
 	return result
 }
 
+// WeeklyDraft looks up a saved report within its original scope.
 func WeeklyDraft(q storage.Tx, scope, id int64) storage.Row {
 	return q.One("SELECT * FROM weekly_draft WHERE scope=? AND id=?", scope, id)
 }

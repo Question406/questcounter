@@ -45,7 +45,7 @@ func (q Board) taskAction(pid int64, t storage.Row, op string, a command.Input) 
 	return storage.Row{"id": id}
 }
 
-// Apply executes a task command after the caller has verified the project and version inputs.
+// Apply checks task and board versions for a command on an active project.
 func (q Board) Apply(p storage.Row, op string, a command.Input) storage.Row {
 	pid := p.Num("id")
 	switch op {

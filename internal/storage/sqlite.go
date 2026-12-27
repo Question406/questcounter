@@ -16,7 +16,8 @@ type Schema struct {
 	Upgrade func(db *sql.DB, current int) error
 }
 
-// One connection serializes short snapshots and commands. Network I/O runs outside transactions.
+// Open serializes snapshots and commands on one connection. With init enabled,
+// it also creates missing files and upgrades earlier versions.
 func (s Schema) Open(path string, init bool) (*sql.DB, error) {
 	path, err := filepath.Abs(path)
 	if err != nil {

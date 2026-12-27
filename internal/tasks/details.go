@@ -89,6 +89,7 @@ func (q Board) detail(pid, id int64) storage.Row {
 	return t
 }
 
+// Detail assembles task evidence, follow-ups and the shared editing flag.
 func (q Board) Detail(project storage.Row, id int64) storage.Row {
 	t := q.detail(project.Num("id"), id)
 	t["followups"] = reminders.Followups(q.Tx, id)

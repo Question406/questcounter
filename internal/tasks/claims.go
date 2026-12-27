@@ -1,8 +1,6 @@
 package tasks
 
-import (
-	"github.com/Question406/questcounter/internal/storage"
-)
+import "github.com/Question406/questcounter/internal/storage"
 
 func value(s *string) string {
 	if s != nil {

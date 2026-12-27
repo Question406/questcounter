@@ -1,9 +1,8 @@
 package command
 
-import (
-	"github.com/Question406/questcounter/internal/schedule"
-)
+import "github.com/Question406/questcounter/internal/schedule"
 
+// Task describes a new task. An omitted assignee inherits the board default.
 type Task struct {
 	Title            string
 	Description      string
@@ -14,6 +13,7 @@ type Task struct {
 	DependsOnIndexes []int
 }
 
+// Verification records one check submitted with task evidence.
 type Verification struct{ Name, Result, Detail string }
 
 // Input is the client wire format. Field order and JSON tags also determine
@@ -95,6 +95,7 @@ type Input struct {
 	Enabled bool
 }
 
+// BoardFilter stores a named set of project board filters.
 type BoardFilter struct {
 	Search   string `json:"search"`
 	Category string `json:"category"`
@@ -105,14 +106,17 @@ type BoardFilter struct {
 	Sort   string `json:"sort"`
 }
 
+// AlertVersion identifies a pending alert at the time of selection.
 type AlertVersion struct{ ID, Version int64 }
 
+// SelectedTask carries the task and reminder versions checked by a batch edit.
 type SelectedTask struct {
 	Alerts      []AlertVersion
 	ID, Version int64
 	ClaimToken  string
 }
 
+// Experiment holds the research protocol and observations for one run.
 type Experiment struct {
 	Day           string
 	Hypothesis    string

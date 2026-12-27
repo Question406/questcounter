@@ -18,8 +18,8 @@ func (q Board) deps(pid int64) []storage.Row {
 	return q.Rows("SELECT d.*,d.depends_on_task_id AS prerequisite_task_id,t.status AS prerequisite_status FROM task_dependency d JOIN task t ON t.id=d.depends_on_task_id WHERE t.project_id=? ORDER BY d.id", pid)
 }
 
+// Dependencies returns the project graph with claim eligibility for each node.
 func (q Board) Dependencies(pid int64) storage.Row {
-
 	nodes := q.Rows("SELECT id,title,status,category,assignee FROM task WHERE project_id=? AND cancelled=0", pid)
 	edges := q.deps(pid)
 	waiting := map[int64]bool{}
