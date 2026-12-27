@@ -99,7 +99,7 @@ export default function Timeline({ board }: { board: Board }) {
           Number.isFinite(Date.parse(r.at));
         return (
           <Fragment key={[r.kind, r.id, r.at, i].join("-")}>
-            {(!i || visible[i - 1].day !== r.day) && (
+            {(!i || visible[i - 1]?.day !== r.day) && (
               <h3 className="lineDay">
                 {r.day ? dueDate(r.day) : t("lineUndated")}
               </h3>

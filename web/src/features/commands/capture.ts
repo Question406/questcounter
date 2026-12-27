@@ -58,7 +58,7 @@ export function parseCapture(
         !/[a-z0-9]/i.test(title[i + p.name.length] || "")
       );
     });
-    if (matches.length === 1) projectId = matches[0].id;
+    if (matches.length === 1 && matches[0]) projectId = matches[0].id;
   }
   const relative =
     /\bin\s+(\d+)\s*(minutes?|mins?|hours?|hrs?)\b|(\d+)\s*(分钟|分鐘|小时|小時)[后後]/i.exec(
@@ -67,7 +67,7 @@ export function parseCapture(
   if (relative) {
     const minutes =
       Number(relative[1] || relative[3]) *
-      (/^(h|小)/i.test(relative[2] || relative[4]) ? 60 : 1);
+      (/^(h|小)/i.test(relative[2] ?? relative[4] ?? "") ? 60 : 1);
     const when = new Date(now.getTime() + minutes * 60000);
     invalid =
       minutes <= 0 ||
@@ -87,7 +87,7 @@ export function parseCapture(
       const v = date[0].toLowerCase();
       const nums = v.match(/\d+/g)?.map(Number);
       if (nums) {
-        const [year, month, d] =
+        const [year = 0, month = 0, d = 0] =
           nums.length === 3 ? nums : [now.getFullYear(), ...nums];
         const value = new Date(year, month - 1, d, 12);
         if (nums.length === 2 && civil(value) < civil(now))
@@ -128,7 +128,7 @@ export function parseCapture(
       /(?:\bat\s+)?(凌晨|早上|上午|中午|下午|晚上|傍晚)?\s*(\d{1,2}|[零一二两兩三四五六七八九十]{1,3})(?:[:：](\d{2})\s*(am|pm)?|[点點时時](半|一刻|三刻|\d{1,2}|[一二三四五六七八九十]{1,3})?分?|\s*(am|pm)\b)/i.exec(
         title,
       );
-    if (clock) {
+    if (clock?.[2]) {
       const part = (clock[1] || clock[4] || clock[6] || "").toLowerCase();
       let hour = numberCN(clock[2]);
       const fraction = clock[3] || clock[5] || "0";

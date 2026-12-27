@@ -39,14 +39,15 @@ export function Preview({
   function city(tz: string) {
     return cityNames[tz]
       ? t(cityNames[tz])
-      : tz.split("/").at(-1)!.replaceAll("_", " ");
+      : tz.slice(tz.lastIndexOf("/") + 1).replaceAll("_", " ");
   }
-  const next = runs.length > 0 && (
+  const [first] = runs;
+  const next = first !== undefined && (
     <>
       <CalendarClock />
       <span>{t("next")}</span>
-      <time dateTime={new Date(runs[0] * 1000).toISOString()}>
-        {when(runs[0], timezone)}
+      <time dateTime={new Date(first * 1000).toISOString()}>
+        {when(first, timezone)}
       </time>
     </>
   );

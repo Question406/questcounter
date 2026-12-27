@@ -68,7 +68,7 @@ export function TaskForm({
   const [custom, useCustom] = useState(false);
   async function save() {
     const { prerequisiteTaskIds, ...input } = values;
-    let created = 0;
+    let created: number | undefined;
     if (!task)
       created = (
         await create("create_tasks", {

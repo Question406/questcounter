@@ -51,7 +51,7 @@ export default function QuickAdd({
     chosen ??
     (parsed.projectId ||
       projects.find((p) => p.id === scope)?.id ||
-      (projects.length === 1 ? projects[0].id : 0));
+      (projects.length === 1 ? (projects[0]?.id ?? 0) : 0));
   const active = projects.some((p) => p.id === owner);
   const title = edited ?? parsed.title;
   const day =

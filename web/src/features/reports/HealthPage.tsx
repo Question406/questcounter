@@ -57,6 +57,10 @@ function issues(p: Health, today: string) {
   return signals.filter((k) => state[k]);
 }
 
+function priority([first]: ReturnType<typeof issues>) {
+  return first ? signals.indexOf(first) : signals.length;
+}
+
 export default function HealthPage() {
   const page = usePageQuery<Health[]>("project-health?" + zoneQuery(), true);
   const { value } = page;
@@ -76,8 +80,7 @@ export default function HealthPage() {
     )
     .sort(
       (a, b) =>
-        (a.flags.length ? signals.indexOf(a.flags[0]) : 99) -
-          (b.flags.length ? signals.indexOf(b.flags[0]) : 99) ||
+        priority(a.flags) - priority(b.flags) ||
         b.flags.length - a.flags.length,
     );
   return (

@@ -10,7 +10,8 @@ test("a lost creation response retries once with the same receipt and session", 
   const attempts: RequestInit[] = [];
   globalThis.fetch = async (url, init) => {
     expect(url).toBe("/api/call/create_project");
-    attempts.push(init!);
+    if (!init) throw new Error("Missing request details");
+    attempts.push(init);
     if (attempts.length === 1) throw new TypeError("offline");
     return Response.json({ id: 7 });
   };
@@ -20,12 +21,12 @@ test("a lost creation response retries once with the same receipt and session", 
   });
   expect(attempts).toHaveLength(2);
   expect(attempts[1]).toEqual(attempts[0]);
-  expect(attempts[0].headers).toMatchObject({
+  expect(attempts[0]?.headers).toMatchObject({
     "X-Tracker": "1",
     "X-Undo-Session": "tab",
     "Content-Type": "application/json",
   });
-  expect(JSON.parse(String(attempts[0].body))).toEqual(input);
+  expect(JSON.parse(String(attempts[0]?.body))).toEqual(input);
 });
 test("commands without receipts, rejected responses and aborted requests never replay", async () => {
   let attempts = 0;

@@ -33,7 +33,7 @@ test.describe("Research workspace", () => {
       ["Baseline", "Batch size 1"],
       ["Metrics", "Throughput and p95 latency"],
       ["Success criteria", "p95 under 50 ms"],
-    ])
+    ] as const)
       await page.getByLabel(label, { exact: true }).fill(text);
     await button(page, "Save").click();
     await expect(page.locator(".observation")).toContainText("Batch size 1");

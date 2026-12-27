@@ -59,12 +59,13 @@ export function Calendar({ value, onChange, today, marks = [] }: Dates) {
       Home: -weekday,
       End: 6 - weekday,
     };
+    const offset = delta[e.key];
     if (e.key === "PageUp" || e.key === "PageDown") {
       jump(
         shift(d, (e.key === "PageUp" ? -1 : 1) * (e.shiftKey ? 12 : 1)),
         true,
       );
-    } else if (Object.hasOwn(delta, e.key)) jump(plus(d, delta[e.key]), true);
+    } else if (typeof offset === "number") jump(plus(d, offset), true);
     else return;
     e.preventDefault();
     e.stopPropagation();

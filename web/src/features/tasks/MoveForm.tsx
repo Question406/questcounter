@@ -46,15 +46,17 @@ export function MoveForm({
     reminders: { rules },
   } = useProject();
   const [baseline, setBaseline] = useState(move);
-  const latest = allTasks(current).find((i) => i.id === task.id);
+  const tasks = allTasks(current);
+  const latest = tasks.find((i) => i.id === task.id);
   const stale =
     baseline.task.version !== latest?.version ||
     baseline.boardVersion !== current.boardVersion;
   const [error, setError] = useState("");
-  const action = stage ? "recordStage" : transitions[task.status][status]!;
+  const action = stage ? "recordStage" : transitions[task.status][status];
+  if (!action) return null;
   const proof = stage || status === "DONE";
   async function submit() {
-    if (proof && (!summary.trim() || !checks[0].name.trim()))
+    if (proof && (!summary.trim() || !checks[0]?.name.trim()))
       return setError("evidence");
     if (status === "BLOCKED" && !reason.trim()) return setError("reason");
     if (action === "claimAction" || action === "reopen") {
@@ -141,7 +143,7 @@ export function MoveForm({
           <PersonInput
             value={person}
             onChange={setPerson}
-            people={owners(current ? allTasks(current) : [], defaultAssignee)}
+            people={owners(tasks, defaultAssignee)}
           />
         )}
         {status === "TODO" && (
@@ -170,9 +172,9 @@ export function MoveForm({
                 onChange={review}
               />
             </div>
-            {reasonType === "DEPENDENCY" && current && (
+            {reasonType === "DEPENDENCY" && (
               <TaskPicker
-                tasks={allTasks(current).filter(
+                tasks={tasks.filter(
                   (i) => i.id !== task.id && i.status !== "DONE",
                 )}
                 ids={blockers}
@@ -213,7 +215,7 @@ export function MoveForm({
             {errorText(error)}
           </div>
         )}
-        {stale && latest && current && (
+        {stale && latest && (
           <div className="notice">
             {t("conflict")}
             <pre>

@@ -39,12 +39,13 @@ function Wheel({
             Home: 0,
             End: max - 1,
           };
-          if (!Object.hasOwn(next, e.key)) return;
+          const index = next[e.key];
+          if (typeof index !== "number") return;
           e.preventDefault();
-          set(pad(next[e.key]));
+          set(pad(index));
           column.current
             ?.querySelectorAll("button")
-            [next[e.key]]?.focus({ preventScroll: true });
+            [index]?.focus({ preventScroll: true });
         }}
       >
         {Array.from({ length: max }, (_, n) => (
@@ -68,7 +69,7 @@ function Wheel({
 function TimeMenu({ name, value, onChange }: TimeProps) {
   const [draft, write] = useState(value);
   const [text, edit] = useState<string>();
-  const [hour, minute] = draft.split(":");
+  const [hour = "00", minute = "00"] = draft.split(":");
   const valid = (v: string) => /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(v);
   const invalid = text !== undefined && !valid(text);
   function choose(v: string) {

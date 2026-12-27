@@ -159,7 +159,9 @@ test.describe("Touch selection", () => {
             .evaluateAll((nodes) =>
               nodes.map((n) => n.getBoundingClientRect().top),
             );
-          expect(Math.abs(positions[1] - positions[0])).toBeLessThan(2);
+          expect(positions).toHaveLength(2);
+          const [hour = NaN, minute = NaN] = positions;
+          expect(Math.abs(minute - hour)).toBeLessThan(2);
         }
         await shot(page, row === "開始日期" ? "touch-date" : "touch-time");
         await pane.getByRole("button", { name: "關閉" }).tap();

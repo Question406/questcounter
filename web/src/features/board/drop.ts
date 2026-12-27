@@ -24,12 +24,13 @@ export function dropMove(
   if (sorted && status === task.status) return "viewSorted";
   const move: Move = { task, status, boardVersion: version };
   const list = columns[status];
+  if (typeof over !== "number") return move;
   const there = list.findIndex((item) => item.id === over);
   if (there < 0) return move;
   const here = list.findIndex((item) => item.id === task.id);
   const after = here >= 0 ? here < there : below;
   return {
     ...move,
-    ...(after ? { afterId: list[there].id } : { beforeId: list[there].id }),
+    ...(after ? { afterId: over } : { beforeId: over }),
   };
 }

@@ -30,7 +30,7 @@ export function ZonePicker({
         value: z,
         label: cityNames[z]
           ? t(cityNames[z])
-          : z.split("/").at(-1)!.replaceAll("_", " "),
+          : z.slice(z.lastIndexOf("/") + 1).replaceAll("_", " "),
         keywords:
           z === "Asia/Shanghai"
             ? t("zoneBeijing")
