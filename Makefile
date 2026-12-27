@@ -54,7 +54,8 @@ coverage:
 	mkdir -p bin
 	$(GO) test -coverprofile=bin/coverage.out ./internal/...
 	$(GO) tool cover -html=bin/coverage.out -o bin/coverage.html
-	$(GO) tool cover -func=bin/coverage.out | tail -1
+	python3 scripts/report_coverage.py bin/coverage.out $(if $(COVERAGE_BASE),--base "$(COVERAGE_BASE)") > bin/coverage.md
+	cat bin/coverage.md
 
 bench:
 	$(GO) test -run='^$$' -bench=. -benchmem ./internal/tracker ./internal/schedule
