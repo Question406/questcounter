@@ -17,7 +17,7 @@ import (
 const Product = "QuestCounter"
 
 // Release is the version returned to connected clients.
-const Release = "1.5.1"
+const Release = "1.6.0"
 
 // Service executes commands and consistent reads against one board.
 type Service struct {

@@ -1,5 +1,9 @@
 # QuestCounter validation and resource measurements
 
+## Version 1.6.0 release checks
+
+Version 1.6.0 includes the Go, React and TypeScript refactors tested under 1.5.1. The SQLite schema remains at version 14. The [release test](web/tests/app/release.spec.ts) compares the running service's `/api/health` response with `web/package.json` and both root version fields in `web/package-lock.json`. It detected a deliberate mismatch between the 1.6.0 frontend and the 1.5.1 service.
+
 ## Version 1.5.1 React and TypeScript refactor
 
 A clean archive of [db52811](https://github.com/Question406/questcounter/commit/db528115366ef31588cd1e41059912506a0baf9f) passed `make browser` on macOS arm64 with Go 1.26.12, Node.js 26.15.1 and npm 11.21.3. All 40 Chrome scenarios and 25 unit tests passed. The production assets matched the development checkout's production build byte for byte. All 56 Go tests passed under the race detector. Module verification and `go vet` passed.
