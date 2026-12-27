@@ -6,6 +6,7 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/Question406/questcounter/internal/command"
 	"github.com/Question406/questcounter/internal/storage"
 	"github.com/Question406/questcounter/internal/validation"
 )
@@ -23,7 +24,7 @@ func reference(value string, directory bool) string {
 	return s
 }
 
-func (q query) resource(pid int64, op string, a args) storage.Row {
+func (q query) resource(pid int64, op string, a command.Input) storage.Row {
 	id := a.ResourceID
 	if id != 0 || op != "save_resource" {
 		r := q.One("SELECT * FROM resource WHERE id=? AND project_id=?", id, pid)

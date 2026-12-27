@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Question406/questcounter/internal/command"
 	"github.com/Question406/questcounter/internal/schedule"
 	"github.com/Question406/questcounter/internal/storage"
 	"github.com/Question406/questcounter/internal/validation"
@@ -42,16 +43,28 @@ func database(t *testing.T, path string) *sql.DB {
 }
 
 func fresh(t *testing.T) *sql.DB { return database(t, filepath.Join(t.TempDir(), "test.sqlite")) }
-func cmd(t *testing.T, db *sql.DB, op string, a args) storage.Row {
+func cmd(t *testing.T, db *sql.DB, op string, a command.Input, policy ...Policy) storage.Row {
 	t.Helper()
-	v, e := transaction(db, func(q query) any { return q.command(op, a, true) })
+	v, e := transaction(db, func(q query) any {
+		if len(policy) > 0 {
+			q.policy = policy[0]
+		}
+		q.policy.LocalHooks = true
+		return q.command(op, a)
+	})
 	must(t, e)
 	return v.(storage.Row)
 }
 
-func rejects(t *testing.T, db *sql.DB, op string, a args, code string) {
+func rejects(t *testing.T, db *sql.DB, op string, a command.Input, code string, policy ...Policy) {
 	t.Helper()
-	_, e := transaction(db, func(q query) any { return q.command(op, a, true) })
+	_, e := transaction(db, func(q query) any {
+		if len(policy) > 0 {
+			q.policy = policy[0]
+		}
+		q.policy.LocalHooks = true
+		return q.command(op, a)
+	})
 	var f validation.Error
 	if !errors.As(e, &f) || f.Code != code {
 		t.Fatalf("%s: got %v, want %s", op, e, code)
@@ -69,12 +82,12 @@ func i(v int64) *int64     { return &v }
 func str(v string) *string { return &v }
 func TestWorkflow(t *testing.T) {
 	db := fresh(t)
-	cmd(t, db, "create_project", args{Name: " A "})
-	rejects(t, db, "create_project", args{Name: "a"}, "duplicate")
-	rejects(t, db, "create_tasks", args{ProjectID: 1, Tasks: []taskInput{{Title: "a", DependsOnIndexes: []int{2}}, {Title: "b", DependsOnIndexes: []int{1}}}}, "cycle")
+	cmd(t, db, "create_project", command.Input{Name: " A "})
+	rejects(t, db, "create_project", command.Input{Name: "a"}, "duplicate")
+	rejects(t, db, "create_tasks", command.Input{ProjectID: 1, Tasks: []command.Task{{Title: "a", DependsOnIndexes: []int{2}}, {Title: "b", DependsOnIndexes: []int{1}}}}, "cycle")
 	count(t, db, "SELECT count(*) FROM task", 0)
-	cmd(t, db, "create_tasks", args{ProjectID: 1, Tasks: []taskInput{{Title: "a"}, {Title: "b", DependsOnIndexes: []int{1}}, {Title: "c"}}})
-	move := args{ProjectID: 1, TaskID: 3, Version: i(1), BoardVersion: i(2), BeforeID: i(1), Status: "TODO"}
+	cmd(t, db, "create_tasks", command.Input{ProjectID: 1, Tasks: []command.Task{{Title: "a"}, {Title: "b", DependsOnIndexes: []int{1}}, {Title: "c"}}})
+	move := command.Input{ProjectID: 1, TaskID: 3, Version: i(1), BoardVersion: i(2), BeforeID: i(1), Status: "TODO"}
 	cmd(t, db, "move_task", move)
 	count(t, db, "SELECT count(*) FROM task WHERE id=3 AND sort_order=3 AND position=0", 1)
 	rejects(t, db, "move_task", move, "conflict")
@@ -88,10 +101,10 @@ func TestWorkflow(t *testing.T) {
 	move.Status = "IN_PROGRESS"
 	move.Assignee = str("tester")
 	rejects(t, db, "move_task", move, "dependency")
-	claim := cmd(t, db, "claim_next_task", args{ProjectName: "a", Category: str("OTHER"), Assignee: str("A")})
+	claim := cmd(t, db, "claim_next_task", command.Input{ProjectName: "a", Category: str("OTHER"), Assignee: str("A")})
 	want(t, claim.Num("id"), int64(1))
-	rejects(t, db, "update_task_details", args{TaskID: 1, Title: "change", ExpectedVersion: i(2)}, "locked")
-	a := args{TaskID: 1, ClaimToken: "wrong"}
+	rejects(t, db, "update_task_details", command.Input{TaskID: 1, Title: "change", ExpectedVersion: i(2)}, "locked")
+	a := command.Input{TaskID: 1, ClaimToken: "wrong"}
 	rejects(t, db, "complete_task", a, "claim")
 	a.ClaimToken = claim.Str("claimToken")
 	rejects(t, db, "complete_task", a, "evidence")
@@ -102,7 +115,7 @@ func TestWorkflow(t *testing.T) {
 	a.Status = "IN_PROGRESS"
 	cmd(t, db, "update_task_status", a)
 	a.Summary = "results"
-	a.VerificationResults = []verification{{Name: "test", Result: "FAILED"}}
+	a.VerificationResults = []command.Verification{{Name: "test", Result: "FAILED"}}
 	cmd(t, db, "report_implementation", a)
 	rejects(t, db, "complete_task", a, "evidence")
 	count(t, db, "SELECT count(*) FROM task_completion_evidence", 1)
@@ -110,13 +123,13 @@ func TestWorkflow(t *testing.T) {
 	cmd(t, db, "complete_task", a)
 	count(t, db, "SELECT count(*) FROM task_block_event WHERE cleared_at IS NOT NULL", 1)
 	count(t, db, "SELECT count(*) FROM task_completion_evidence WHERE stage='completion'", 1)
-	cmd(t, db, "claim_task", args{TaskID: 2, ExpectedVersion: i(1), Assignee: str("S")})
-	rejects(t, db, "update_task_status", args{TaskID: 1, Status: "IN_PROGRESS", Assignee: str("S")}, "dependency")
-	cmd(t, db, "submit_knowledge_draft", args{ProjectID: 1, Title: "项目进展 · 2027-02-01", Kind: "CONVENTION", Content: "draft", SourceTaskID: i(1)})
-	review := args{ProjectName: "A", KnowledgeID: 1, Status: "ACTIVE", ExpectedRevision: 1}
+	cmd(t, db, "claim_task", command.Input{TaskID: 2, ExpectedVersion: i(1), Assignee: str("S")})
+	rejects(t, db, "update_task_status", command.Input{TaskID: 1, Status: "IN_PROGRESS", Assignee: str("S")}, "dependency")
+	cmd(t, db, "submit_knowledge_draft", command.Input{ProjectID: 1, Title: "项目进展 · 2027-02-01", Kind: "CONVENTION", Content: "draft", SourceTaskID: i(1)})
+	review := command.Input{ProjectName: "A", KnowledgeID: 1, Status: "ACTIVE", ExpectedRevision: 1}
 	cmd(t, db, "review_knowledge", review)
 	rejects(t, db, "review_knowledge", review, "conflict")
-	cmd(t, db, "submit_knowledge_draft", args{ProjectID: 1, Title: "项目进展 · 2027-02-02", Kind: "CONVENTION", Content: "unpublished"})
+	cmd(t, db, "submit_knowledge_draft", command.Input{ProjectID: 1, Title: "项目进展 · 2027-02-02", Kind: "CONVENTION", Content: "unpublished"})
 	out, err := transaction(db, func(q query) any { return q.projects()[0]["latest"] })
 	must(t, err)
 	want(t, out.(storage.Row).Str("content"), "draft")
@@ -124,12 +137,12 @@ func TestWorkflow(t *testing.T) {
 
 func TestSimultaneousWriters(t *testing.T) {
 	db := fresh(t)
-	cmd(t, db, "create_project", args{Name: "same"})
+	cmd(t, db, "create_project", command.Input{Name: "same"})
 	errs := make(chan error, 2)
 	for _, name := range []string{"left", "right"} {
 		go func() {
 			_, e := transaction(db, func(q query) any {
-				return q.command("update_project", args{ProjectID: 1, Version: i(1), Name: name}, false)
+				return q.command("update_project", command.Input{ProjectID: 1, Version: i(1), Name: name})
 			})
 			errs <- e
 		}()
@@ -194,17 +207,17 @@ func TestDurableDelivery(t *testing.T) {
 		w.WriteHeader(204)
 	}))
 	defer receiver.Close()
-	cmd(t, db, "create_project", args{Name: "First"})
-	cmd(t, db, "create_project", args{Name: "Second"})
+	cmd(t, db, "create_project", command.Input{Name: "First"})
+	cmd(t, db, "create_project", command.Input{Name: "Second"})
 	s := schedule.Spec{Title: "review", FirstAt: "2026-01-01T09:00", LocalTime: "10:00", Timezone: "UTC", Frequency: "days", Interval: 2, Board: true, Webhooks: []string{receiver.URL + "/ok", receiver.URL + "/retry"}}
-	cmd(t, db, "save_rule", args{ProjectID: 1, Enabled: true, Rule: &s})
+	cmd(t, db, "save_rule", command.Input{ProjectID: 1, Enabled: true, Rule: &s})
 	s.Frequency = "weekly"
 	s.Weekdays = []int{1}
 	s.Timezone = "Asia/Tokyo"
 	s.Webhooks = nil
-	cmd(t, db, "save_rule", args{ProjectID: 2, Enabled: true, Rule: &s})
+	cmd(t, db, "save_rule", command.Input{ProjectID: 2, Enabled: true, Rule: &s})
 	s.Frequency = "once"
-	cmd(t, db, "save_rule", args{ProjectID: 2, Enabled: false, Rule: &s})
+	cmd(t, db, "save_rule", command.Input{ProjectID: 2, Enabled: false, Rule: &s})
 	tick := ts("2026-01-10T10:01:00Z")
 	// Simulate a process crash after enqueue but before sending.
 	_, err := transaction(db, func(q query) any { return q.enqueue(tick) })
@@ -245,14 +258,14 @@ func TestDurableDelivery(t *testing.T) {
 
 func TestImportRoundTrip(t *testing.T) {
 	source := fresh(t)
-	cmd(t, source, "create_project", args{Name: "synthetic"})
-	cmd(t, source, "create_tasks", args{ProjectID: 1, Tasks: []taskInput{{Title: "before"}, {Title: "after", DependsOnIndexes: []int{1}}}})
-	claim := cmd(t, source, "claim_task", args{TaskID: 1, Version: i(1), Assignee: str("tester")})
-	a := args{TaskID: 1, ClaimToken: claim.Str("claimToken"), Detail: "review", BlockingTaskIDs: []int64{2}, Status: "IN_PROGRESS", Summary: "summary", CommitRef: "example", VerificationResults: []verification{{Name: "smoke", Result: "PASSED"}}}
+	cmd(t, source, "create_project", command.Input{Name: "synthetic"})
+	cmd(t, source, "create_tasks", command.Input{ProjectID: 1, Tasks: []command.Task{{Title: "before"}, {Title: "after", DependsOnIndexes: []int{1}}}})
+	claim := cmd(t, source, "claim_task", command.Input{TaskID: 1, Version: i(1), Assignee: str("tester")})
+	a := command.Input{TaskID: 1, ClaimToken: claim.Str("claimToken"), Detail: "review", BlockingTaskIDs: []int64{2}, Status: "IN_PROGRESS", Summary: "summary", CommitRef: "example", VerificationResults: []command.Verification{{Name: "smoke", Result: "PASSED"}}}
 	cmd(t, source, "block_task", a)
 	cmd(t, source, "update_task_status", a)
 	cmd(t, source, "complete_task", a)
-	cmd(t, source, "submit_knowledge_draft", args{ProjectID: 1, Title: "Decision", Kind: "DECISION", Content: "Result", SourceTaskID: i(1)})
+	cmd(t, source, "submit_knowledge_draft", command.Input{ProjectID: 1, Title: "Decision", Kind: "DECISION", Content: "Result", SourceTaskID: i(1)})
 	snap := snapshot{Format: "tracker-h2-v1", Tables: map[string][]storage.Row{}}
 	_, err := transaction(source, func(q query) any {
 		for _, spec := range strings.Split(strings.TrimSpace(columns), "\n") {
@@ -293,9 +306,9 @@ func TestImportRoundTrip(t *testing.T) {
 func TestColdStartCoalescesUnsentEvents(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "cold.sqlite")
 	db := database(t, path)
-	cmd(t, db, "create_project", args{Name: "personal"})
+	cmd(t, db, "create_project", command.Input{Name: "personal"})
 	spec := schedule.Spec{FirstAt: "2026-01-01T09:00", Frequency: "days", LocalTime: "09:00", Timezone: "UTC", Interval: 1, Board: true, Title: "Daily"}
-	cmd(t, db, "save_rule", args{ProjectID: 1, Enabled: true, Rule: &spec})
+	cmd(t, db, "save_rule", command.Input{ProjectID: 1, Enabled: true, Rule: &spec})
 	_, err := transaction(db, func(q query) any { return q.enqueue(spec.First().Unix()) })
 	must(t, err)
 	must(t, db.Close())

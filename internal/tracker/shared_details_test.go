@@ -6,14 +6,15 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Question406/questcounter/internal/command"
 	"github.com/Question406/questcounter/internal/storage"
 )
 
 func TestSharedDetailsKeepOriginalClaim(t *testing.T) {
 	db := fresh(t)
-	cmd(t, db, "create_project", args{Name: "Task details"})
-	cmd(t, db, "create_tasks", args{ProjectID: 1, Tasks: []taskInput{{Title: "Review"}}})
-	original := cmd(t, db, "claim_task", args{TaskID: 1, ExpectedVersion: i(1), Assignee: str("Jo")})
+	cmd(t, db, "create_project", command.Input{Name: "Task details"})
+	cmd(t, db, "create_tasks", command.Input{ProjectID: 1, Tasks: []command.Task{{Title: "Review"}}})
+	original := cmd(t, db, "claim_task", command.Input{TaskID: 1, ExpectedVersion: i(1), Assignee: str("Jo")})
 	token := original.Str("claimToken")
 	s := &Server{db: db, token: "test", defaultAssignee: "Jo"}
 	handler := s.Handler()
@@ -58,28 +59,29 @@ func TestSharedDetailsKeepOriginalClaim(t *testing.T) {
 	count(t, db, "SELECT count(*) FROM task_log WHERE task_id=1 AND from_status='IN_PROGRESS' AND to_status='IN_PROGRESS' AND note='update_task_details'", 1)
 	// The original credential still works. The claim can move to blocked and
 	// resume after another client changes the description a second time.
-	cmd(t, db, "block_task", args{TaskID: 1, ClaimToken: token, Detail: "Awaiting review"})
+	cmd(t, db, "block_task", command.Input{TaskID: 1, ClaimToken: token, Detail: "Awaiting review"})
 	request(path, `{"taskId":1,"expectedVersion":4,"description":"Revised again"}`, 200)
 	request(path, `{"taskId":1,"expectedVersion":5,"title":"Replacement"}`, 409)
-	cmd(t, db, "update_task_status", args{TaskID: 1, ClaimToken: token, Status: "IN_PROGRESS"})
+	cmd(t, db, "update_task_status", command.Input{TaskID: 1, ClaimToken: token, Status: "IN_PROGRESS"})
 	count(t, db, "SELECT count(*) FROM task WHERE id=1 AND description='Revised again' AND due='2099-05-08' AND title='Review' AND status='IN_PROGRESS'", 1)
 }
 
 func TestSharedDetailsAreLimited(t *testing.T) {
 	db := fresh(t)
-	cmd(t, db, "create_project", args{Name: "Access"})
-	cmd(t, db, "create_tasks", args{ProjectID: 1, Tasks: []taskInput{{Title: "Check"}}})
-	cmd(t, db, "claim_task", args{TaskID: 1, ExpectedVersion: i(1), Assignee: str("Jo")})
-	for _, change := range []args{{Title: "Retitle"}, {Assignee: str("Sam")}, {Category: str("DOC")}, {PrerequisiteTaskIDs: []int64{}}} {
+	cmd(t, db, "create_project", command.Input{Name: "Access"})
+	cmd(t, db, "create_tasks", command.Input{ProjectID: 1, Tasks: []command.Task{{Title: "Check"}}})
+	cmd(t, db, "claim_task", command.Input{TaskID: 1, ExpectedVersion: i(1), Assignee: str("Jo")})
+	policy := Policy{SharedDetailsOwner: "Jo"}
+	for _, change := range []command.Input{{Title: "Retitle"}, {Assignee: str("Sam")}, {Category: str("DOC")}, {PrerequisiteTaskIDs: []int64{}}} {
 		change.TaskID = 1
 		change.ExpectedVersion = i(2)
-		change.sharedDetailsOwner = "Jo"
-		rejects(t, db, "update_task_details", change, "locked")
+
+		rejects(t, db, "update_task_details", change, "locked", policy)
 	}
-	a := args{TaskID: 1, ExpectedVersion: i(2), sharedDetailsOwner: "Jo", Status: "TODO", ClaimToken: "stale"}
-	rejects(t, db, "set_task_dependencies", a, "locked")
+	a := command.Input{TaskID: 1, ExpectedVersion: i(2), Status: "TODO", ClaimToken: "stale"}
+	rejects(t, db, "set_task_dependencies", a, "locked", policy)
 	for _, op := range []string{"block_task", "report_implementation", "complete_task", "update_task_status"} {
-		rejects(t, db, op, a, "claim")
+		rejects(t, db, op, a, "claim", policy)
 	}
 	count(t, db, "SELECT count(*) FROM task WHERE id=1 AND version=2 AND assignee='Jo' AND status='IN_PROGRESS'", 1)
 }

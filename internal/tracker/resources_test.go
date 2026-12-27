@@ -1,13 +1,17 @@
 package tracker
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/Question406/questcounter/internal/command"
+)
 
 func TestProjectResources(t *testing.T) {
 	db := fresh(t)
 	for _, name := range []string{"Study", "Lab"} {
-		cmd(t, db, "create_project", args{Name: name})
+		cmd(t, db, "create_project", command.Input{Name: name})
 	}
-	a := args{ProjectID: 1, Kind: "paper", Name: "References", URL: "https://example.org/paper", RequestID: "paper"}
+	a := command.Input{ProjectID: 1, Kind: "paper", Name: "References", URL: "https://example.org/paper", RequestID: "paper"}
 	cmd(t, db, "save_resource", a)
 	cmd(t, db, "save_resource", a)
 	count(t, db, "SELECT count(*) FROM resource", 1)

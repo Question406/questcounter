@@ -1,21 +1,14 @@
 package tracker
 
 import (
+	"github.com/Question406/questcounter/internal/command"
 	"github.com/Question406/questcounter/internal/storage"
 	"github.com/Question406/questcounter/internal/validation"
 )
 
-type alertVersion struct{ ID, Version int64 }
-
-type selectedTask struct {
-	Alerts      []alertVersion
-	ID, Version int64
-	ClaimToken  string
-}
-
 // All cards must still match the selection made by the user. Each field
 // obeys the same claim and deadline rules as the single-card editor.
-func (q query) batch(pid int64, a args) storage.Row {
+func (q query) batch(pid int64, a command.Input) storage.Row {
 	validation.Require(len(a.Selection) > 0 && len(a.Selection) <= 200, 422, "batchLimit")
 	validation.Require(a.Plan != nil || a.Due != nil || a.Category != nil || a.FirstAt != "" || a.ReplaceAlerts, 422, "invalid_text")
 	seen := map[int64]bool{}
@@ -26,13 +19,13 @@ func (q query) batch(pid int64, a args) storage.Row {
 		validation.Version(&v.Version, t.Num("version"))
 		validation.Require(t["status"] != "DONE", 409, "locked")
 		if a.Due != nil || a.Category != nil {
-			q.execute("update_task_details", args{TaskID: v.ID, ExpectedVersion: &v.Version, Due: a.Due, Category: a.Category, ClaimToken: v.ClaimToken, sharedDetailsOwner: a.sharedDetailsOwner}, false)
+			q.execute("update_task_details", command.Input{TaskID: v.ID, ExpectedVersion: &v.Version, Due: a.Due, Category: a.Category, ClaimToken: v.ClaimToken})
 		} else {
 			q.Run("UPDATE task SET version=version+1,updated_at=? WHERE id=?", storage.Now(), v.ID)
 			q.audit(v.ID, t.Str("status"), t.Str("status"), "batch_tasks")
 		}
 		if a.Plan != nil {
-			q.plan(t, args{PlanDate: *a.Plan})
+			q.plan(t, command.Input{PlanDate: *a.Plan})
 		}
 		if a.ReplaceAlerts {
 			// Only fixed, pending inbox alerts are bulk-editable. Preserve relative

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"regexp"
 
+	"github.com/Question406/questcounter/internal/command"
 	"github.com/Question406/questcounter/internal/storage"
 	"github.com/Question406/questcounter/internal/validation"
 )
@@ -21,7 +22,7 @@ func (q query) editorDraft(key string) storage.Row {
 	return r[0]
 }
 
-func (q query) syncDraft(a args) storage.Row {
+func (q query) syncDraft(a command.Input) storage.Row {
 	d := q.editorDraft(a.DraftKey)
 	validation.Version(a.ExpectedVersion, d.Num("version"))
 	if a.Content != "" {

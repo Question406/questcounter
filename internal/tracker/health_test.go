@@ -4,18 +4,19 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Question406/questcounter/internal/command"
 	"github.com/Question406/questcounter/internal/storage"
 )
 
 func TestHealthSignals(t *testing.T) {
 	db := fresh(t)
-	cmd(t, db, "create_project", args{Name: "Waiting"})
-	cmd(t, db, "create_project", args{Name: "On track"})
-	cmd(t, db, "create_project", args{Name: "Archive"})
-	cmd(t, db, "project_state", args{ProjectID: 3, Version: i(1), Status: "ARCHIVED"})
-	cmd(t, db, "create_tasks", args{ProjectID: 1, Tasks: []taskInput{{Title: "Paper", Due: "2099-01-16"}}})
-	cmd(t, db, "save_followup", args{TaskID: 1, ExpectedVersion: i(1), Person: "L", Title: "Answer", FirstAt: "2099-01-15T08:00", Timezone: "UTC"})
-	cmd(t, db, "save_experiment", args{ProjectID: 2, Title: "Run", Experiment: &experimentInput{Day: "2099-01-14", Hypothesis: "Why", Results: "Pass", NextStep: "Retest"}})
+	cmd(t, db, "create_project", command.Input{Name: "Waiting"})
+	cmd(t, db, "create_project", command.Input{Name: "On track"})
+	cmd(t, db, "create_project", command.Input{Name: "Archive"})
+	cmd(t, db, "project_state", command.Input{ProjectID: 3, Version: i(1), Status: "ARCHIVED"})
+	cmd(t, db, "create_tasks", command.Input{ProjectID: 1, Tasks: []command.Task{{Title: "Paper", Due: "2099-01-16"}}})
+	cmd(t, db, "save_followup", command.Input{TaskID: 1, ExpectedVersion: i(1), Person: "L", Title: "Answer", FirstAt: "2099-01-15T08:00", Timezone: "UTC"})
+	cmd(t, db, "save_experiment", command.Input{ProjectID: 2, Title: "Run", Experiment: &command.Experiment{Day: "2099-01-14", Hypothesis: "Why", Results: "Pass", NextStep: "Retest"}})
 	_, err := transaction(db, func(q query) any {
 		q.Run("UPDATE project SET created_at='2099-01-01',updated_at='2099-01-15'")
 		q.Run("UPDATE task_log SET created_at='2099-01-15'")

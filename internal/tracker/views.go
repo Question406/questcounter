@@ -3,24 +3,16 @@ package tracker
 import (
 	"slices"
 
+	"github.com/Question406/questcounter/internal/command"
 	"github.com/Question406/questcounter/internal/storage"
 	"github.com/Question406/questcounter/internal/validation"
 )
-
-type boardFilter struct {
-	Search   string `json:"search"`
-	Category string `json:"category"`
-	Owner    string `json:"owner"`
-	Status   string `json:"status"`
-	Body     bool   `json:"body"`
-	Sort     string `json:"sort"`
-}
 
 func (q query) views(pid int64) []storage.Row {
 	return q.Rows("SELECT id,name,filter,version FROM saved_view WHERE project_id=? ORDER BY name,id", pid)
 }
 
-func (q query) saveView(op string, a args) storage.Row {
+func (q query) saveView(op string, a command.Input) storage.Row {
 	id, pid := a.ViewID, a.ProjectID
 	validation.Require(q.project(pid)["status"] == "ACTIVE", 403, "archived")
 	if id != 0 || op == "delete_view" {

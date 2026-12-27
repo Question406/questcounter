@@ -5,6 +5,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/Question406/questcounter/internal/command"
 	"github.com/Question406/questcounter/internal/storage"
 	"github.com/Question406/questcounter/internal/validation"
 )
@@ -12,7 +13,7 @@ import (
 // Scope zero denotes a review of all active projects. Drafts are deliberately
 // separate from published progress, so saving a report cannot feed the next one.
 
-func (q query) saveWeekly(a args) storage.Row {
+func (q query) saveWeekly(a command.Input) storage.Row {
 	if a.ProjectID != 0 {
 		validation.Require(q.project(a.ProjectID).Str("status") == "ACTIVE", 403, "archived")
 	}

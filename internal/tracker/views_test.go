@@ -1,12 +1,16 @@
 package tracker
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/Question406/questcounter/internal/command"
+)
 
 func TestSavedFilters(t *testing.T) {
 	db := fresh(t)
-	cmd(t, db, "create_project", args{Name: "North"})
-	cmd(t, db, "create_project", args{Name: "South"})
-	a := args{ProjectID: 1, Name: "Open", View: &boardFilter{Sort: "due", Body: true, Status: "TODO"}}
+	cmd(t, db, "create_project", command.Input{Name: "North"})
+	cmd(t, db, "create_project", command.Input{Name: "South"})
+	a := command.Input{ProjectID: 1, Name: "Open", View: &command.BoardFilter{Sort: "due", Body: true, Status: "TODO"}}
 	cmd(t, db, "save_view", a)
 	rejects(t, db, "save_view", a, "duplicate")
 	a.ExpectedVersion = i(1)

@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Question406/questcounter/internal/command"
 	"github.com/Question406/questcounter/internal/schedule"
 	"github.com/Question406/questcounter/internal/storage"
 )
@@ -31,26 +32,26 @@ func TestChannelUpgrade(t *testing.T) {
 	out, e := transaction(db, func(q query) any { return storage.JSON([]storage.Row{q.channels(true), q.reminders(1)}) })
 	must(t, e)
 	want(t, strings.Contains(out.(string), "private-"), false)
-	cmd(t, db, "save_defaults", args{ProjectID: 1, Version: i(1), Rule: &schedule.Spec{ChannelIDs: []int64{1}}})
+	cmd(t, db, "save_defaults", command.Input{ProjectID: 1, Version: i(1), Rule: &schedule.Spec{ChannelIDs: []int64{1}}})
 	_, e = transaction(db, func(q query) any { return q.enqueue(1705000000) })
 	must(t, e)
-	cmd(t, db, "save_channel", args{ChannelID: 1, Version: i(1), Name: "Team", Enabled: true, URL: "http://127.0.0.1/replaced"})
+	cmd(t, db, "save_channel", command.Input{ChannelID: 1, Version: i(1), Name: "Team", Enabled: true, URL: "http://127.0.0.1/replaced"})
 	count(t, db, "SELECT count(*) FROM delivery WHERE status='cancelled'", 2)
 	count(t, db, "SELECT count(*) FROM delivery WHERE target LIKE '%replaced'", 0)
-	rejects(t, db, "save_channel", args{Name: "Again", URL: "http://127.0.0.1/replaced"}, "hookDuplicate")
-	rejects(t, db, "save_channel", args{Name: "No", URL: "https://example.invalid/test"}, "hookHost")
+	rejects(t, db, "save_channel", command.Input{Name: "Again", URL: "http://127.0.0.1/replaced"}, "hookDuplicate")
+	rejects(t, db, "save_channel", command.Input{Name: "No", URL: "https://example.invalid/test"}, "hookHost")
 }
 
 func TestInboxActions(t *testing.T) {
 	db := fresh(t)
-	cmd(t, db, "create_project", args{Name: "A"})
+	cmd(t, db, "create_project", command.Input{Name: "A"})
 	s := schedule.Spec{Board: true, Title: "Observe", Frequency: "once", FirstAt: "2024-01-01T09:00", Timezone: "UTC"}
-	cmd(t, db, "save_rule", args{ProjectID: 1, Enabled: true, Rule: &s})
+	cmd(t, db, "save_rule", command.Input{ProjectID: 1, Enabled: true, Rule: &s})
 	eng := scheduler{db, false, func() {}}
 	must(t, eng.tick(context.Background(), 1800000000))
-	cmd(t, db, "snooze", args{DeliveryID: 1, Minutes: 15})
+	cmd(t, db, "snooze", command.Input{DeliveryID: 1, Minutes: 15})
 	count(t, db, "SELECT count(*) FROM delivery WHERE snooze_until IS NOT NULL", 1)
 	must(t, eng.prepare(2500000000))
-	cmd(t, db, "read_all", args{DeliveryIDs: []int64{1}})
+	cmd(t, db, "read_all", command.Input{DeliveryIDs: []int64{1}})
 	count(t, db, "SELECT count(*) FROM delivery WHERE seen=1", 1)
 }

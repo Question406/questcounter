@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Question406/questcounter/internal/command"
 	"github.com/Question406/questcounter/internal/httpapi"
-	"github.com/Question406/questcounter/internal/tracker"
 )
 
 func printJSON(v any) error {
@@ -42,7 +42,7 @@ func (cfg config) client(a []string) error {
 		}
 		path = a[1]
 	case "call":
-		if len(a) < 2 || tracker.Tools()[a[1]] == "" {
+		if len(a) < 2 || command.Lookup(a[1]) == "" {
 			return errors.New("see board tools")
 		}
 		op = a[1]

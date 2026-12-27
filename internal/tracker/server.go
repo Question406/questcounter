@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Question406/questcounter/internal/command"
 	"github.com/Question406/questcounter/internal/httpapi"
 	"github.com/Question406/questcounter/internal/storage"
 	"github.com/Question406/questcounter/internal/validation"
@@ -49,7 +50,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/call/{op}", func(w http.ResponseWriter, r *http.Request) {
 		dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 2<<20))
 		dec.DisallowUnknownFields()
-		var a args
+		var a command.Input
 		if dec.Decode(&a) != nil || dec.Decode(new(any)) != io.EOF {
 			httpapi.Respond(w, 400, storage.Row{"error": "json"})
 			return
@@ -89,14 +90,13 @@ func (s *Server) Handler() http.Handler {
 			}
 			return
 		}
-		a.defaultAssignee = s.defaultAssignee
-		a.sharedDetailsOwner = s.sharedDetailsOwner
 		result, e := transaction(s.db, func(q query) any {
+			q.policy = Policy{DefaultAssignee: s.defaultAssignee, SharedDetailsOwner: s.sharedDetailsOwner, LocalHooks: s.localHooks}
 			client := r.Header.Get("X-Undo-Session")
 			if r.PathValue("op") == "undo" {
 				return q.undo(client, a.UndoKey)
 			}
-			return q.withUndo(r.PathValue("op"), a, s.localHooks, client)
+			return q.withUndo(r.PathValue("op"), a, client)
 		})
 		if e != nil {
 			failure(w, e)

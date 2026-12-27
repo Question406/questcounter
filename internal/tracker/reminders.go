@@ -15,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Question406/questcounter/internal/command"
 	"github.com/Question406/questcounter/internal/schedule"
 	"github.com/Question406/questcounter/internal/storage"
 	"github.com/Question406/questcounter/internal/validation"
@@ -37,7 +38,7 @@ func decodeRule(raw string) schedule.Spec {
 	return s
 }
 
-func (q query) saveRule(pid int64, a args, local bool) storage.Row {
+func (q query) saveRule(pid int64, a command.Input, local bool) storage.Row {
 	validation.Require(a.Rule != nil, 422, "rule")
 	s := *a.Rule
 	s.Title = validation.Text(s.Title, 200)

@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Question406/questcounter/internal/command"
 	"github.com/Question406/questcounter/internal/storage"
 	"github.com/Question406/questcounter/internal/validation"
 	"github.com/Question406/questcounter/web"
@@ -49,7 +50,7 @@ func originalTemplate(body, assignee string) bool {
 	return false
 }
 
-func (q query) progressFields(pid, id int64, a args) {
+func (q query) progressFields(pid, id int64, a command.Input) {
 	d := ""
 	if a.Kind == "CONVENTION" {
 		d = validation.Date(a.ProgressDate)
@@ -63,7 +64,7 @@ func (q query) progressFields(pid, id int64, a args) {
 	q.Run("UPDATE project_knowledge SET progress_date=?,review_date=?,supersedes=? WHERE id=?", d, validation.Date(a.ReviewDate), a.Supersedes, id)
 }
 
-func (q query) projectState(a args) storage.Row {
+func (q query) projectState(a command.Input) storage.Row {
 	p := q.project(a.ProjectID)
 	validation.Version(a.Version, p.Num("version"))
 	validation.Require(a.Status == "ARCHIVED" || a.Status == "ACTIVE", 422, "transition")

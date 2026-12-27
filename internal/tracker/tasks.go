@@ -4,11 +4,12 @@ import (
 	"crypto/rand"
 	"time"
 
+	"github.com/Question406/questcounter/internal/command"
 	"github.com/Question406/questcounter/internal/storage"
 	"github.com/Question406/questcounter/internal/validation"
 )
 
-func (q query) taskAction(pid int64, t storage.Row, op string, a args) storage.Row {
+func (q query) taskAction(pid int64, t storage.Row, op string, a command.Input) storage.Row {
 	validation.Version(a.Version, t.Num("version"))
 	id := a.TaskID
 	if op == "handoff_task" {

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/Question406/questcounter/internal/command"
 	"github.com/Question406/questcounter/internal/tracker"
 	"github.com/Question406/questcounter/licenses"
 )
@@ -23,9 +24,9 @@ func Run(a []string) error {
 		return printLicenses()
 	case "tools":
 		if len(a) == 1 {
-			return printJSON(tracker.Tools())
+			return printJSON(command.Tools())
 		}
-		if spec, ok := tracker.Tools()[a[1]]; ok {
+		if spec := command.Lookup(a[1]); spec != "" {
 			fmt.Println(spec)
 			return nil
 		}

@@ -7,120 +7,11 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/Question406/questcounter/internal/command"
 	"github.com/Question406/questcounter/internal/schedule"
 	"github.com/Question406/questcounter/internal/storage"
 	"github.com/Question406/questcounter/internal/validation"
 )
-
-type taskInput struct {
-	Title, Description, Category string
-	Assignee                     *string
-	Due                          string
-	DependsOnTaskIds             []int64
-	DependsOnIndexes             []int
-}
-
-type verification struct{ Name, Result, Detail string }
-type args struct {
-	ReplaceAlerts bool         `json:",omitempty"`
-	UndoKey       string       `json:",omitempty"`
-	ViewID        int64        `json:",omitempty"`
-	View          *boardFilter `json:",omitempty"`
-
-	DraftKey string `json:",omitempty"`
-
-	Selection    []selectedTask   `json:",omitempty"`
-	Plan         *string          `json:",omitempty"`
-	ExperimentID int64            `json:",omitempty"`
-	Experiment   *experimentInput `json:",omitempty"`
-	ResourceID   int64            `json:",omitempty"`
-	PlanDate     string           `json:",omitempty"`
-	Pinned       *bool            `json:",omitempty"`
-	ItemID       int64            `json:",omitempty"`
-	Checked      *bool            `json:",omitempty"`
-	Person       string           `json:",omitempty"`
-	FirstAt      string           `json:",omitempty"`
-	Timezone     string           `json:",omitempty"`
-	// Server policy is not part of the client request or creation receipt.
-	defaultAssignee                                                                string
-	sharedDetailsOwner                                                             string
-	FutureOnly                                                                     bool
-	ProgressDate                                                                   string
-	Supersedes                                                                     *int64
-	RestoreRules                                                                   bool
-	TaskVersion                                                                    *int64
-	ReviewDate                                                                     string
-	ChannelID, Attempts                                                            int64
-	URL                                                                            string
-	Archived                                                                       bool
-	Minutes                                                                        int
-	DeliveryIDs                                                                    []int64
-	RequestID                                                                      string
-	ProjectID, TaskID, KnowledgeID, ExpectedRevision, RuleID, DeliveryID           int64
-	ProjectName, Name, Title, Kind, Content, CreatedBy, SourceCommit               string
-	Description, Category, Assignee, Due                                           *string
-	SourceTaskID                                                                   *int64
-	Tags                                                                           []string
-	Tasks                                                                          []taskInput
-	PrerequisiteTaskIDs, BlockingTaskIDs                                           []int64
-	Status, Note, ClaimToken, Detail, ReasonType, Summary, ChangedFiles, CommitRef string
-	VerificationResults                                                            []verification
-	ExpectedVersion, Version, BoardVersion, BeforeID, AfterID                      *int64
-	Rule                                                                           *schedule.Spec
-	Enabled                                                                        bool
-}
-
-var operations = map[string]string{
-	"save_view":   "projectId, name, view: {search,status,category,owner,body,sort}, viewId and expectedVersion for edits",
-	"delete_view": "projectId, viewId, expectedVersion",
-
-	"sync_draft": "draftKey, content (editor JSON, empty to discard), expectedVersion",
-
-	"batch_tasks":            "projectId, selection: [{id,version,claimToken?}], plan?, due?, category?, firstAt? with timezone (add an inbox reminder to each task), replaceAlerts? with each selected task’s pending alerts: [{id,version}] in ascending ID order",
-	"save_weekly":            "projectId? (omit for all), progressDate (end day), content, expectedVersion (0 for a new draft)",
-	"save_experiment":        "projectId, title, sourceTaskId?, experiment: {day, hypothesis, configuration?, baseline?, metrics?, criteria?, results?, gpu?, gpuHours?, wandb?, conclusion?, nextStep?}, experimentId + expectedVersion for edits, requestId? for creation",
-	"archive_experiment":     "projectId, experimentId, expectedVersion, archived",
-	"save_resource":          "projectId, name, kind (github, overleaf, drive, paper, directory, link), url, pinned?, resourceId + expectedVersion for edits, requestId? for creation",
-	"delete_resource":        "projectId, resourceId, expectedVersion",
-	"create_project":         "name, description?",
-	"update_project":         "projectId, version, name, description",
-	"create_tasks":           "projectId, tasks: [{title, description?, category?, due?, assignee?, dependsOnIndexes?: [1-based], dependsOnTaskIds?: [id]}]",
-	"quick_add":              "projectId, title, planDate?, firstAt? (local YYYY-MM-DDTHH:mm with timezone), requestId?",
-	"save_followup":          "taskId, expectedVersion, person, title, firstAt (local YYYY-MM-DDTHH:mm), timezone, ruleId? to replace",
-	"resolve_followup":       "taskId, expectedVersion, ruleId",
-	"plan_task":              "taskId, expectedVersion, planDate (YYYY-MM-DD or empty), pinned?, beforeId? or afterId?",
-	"save_check_item":        "taskId, expectedVersion, title for a new item, itemId? with checked? or title?",
-	"delete_check_item":      "taskId, expectedVersion, itemId",
-	"prioritize_task":        "taskId, expectedVersion",
-	"check_claim":            "taskId (claim auto)",
-	"handoff_task":           "taskId, expectedVersion, assignee, note",
-	"cancel_task":            "taskId, expectedVersion",
-	"restore_task":           "taskId, expectedVersion, restoreRules?",
-	"claim_next_task":        "projectName or projectId, category, assignee (optional with a server default)",
-	"claim_task":             "taskId, expectedVersion, assignee (optional with a matching server default)",
-	"update_task_details":    "taskId, expectedVersion, title?, description?, category?, assignee?, due?, prerequisiteTaskIds?",
-	"set_task_dependencies":  "taskId, expectedVersion, prerequisiteTaskIds",
-	"move_task":              "projectId, taskId, version, boardVersion, status, beforeId? or afterId?, assignee? (claim), detail? (block), summary? + verificationResults? (finish)",
-	"update_task_status":     "taskId, status, note?, expectedVersion?, restoreRules? (claim auto)",
-	"reset_task_claim":       "taskId, note, expectedVersion?",
-	"block_task":             "taskId, reasonType, detail, blockingTaskIds?, reviewDate?, expectedVersion?",
-	"report_implementation":  "taskId, summary, verificationResults: [{name,result,detail?}], changedFiles?, commitRef?, expectedVersion?",
-	"complete_task":          "taskId, summary, verificationResults: [{name,result,detail?}], changedFiles?, commitRef?, expectedVersion?",
-	"project_state":          "projectId, version, status: ACTIVE or ARCHIVED",
-	"update_draft":           "projectId, knowledgeId, expectedRevision, kind, title, content, progressDate?, reviewDate?, sourceTaskId?, supersedes?",
-	"submit_knowledge_draft": "projectName or projectId, kind, title, content, progressDate?, reviewDate?, supersedes?, tags?, sourceTaskId?, sourceCommit?, createdBy?",
-	"review_knowledge":       "projectName or projectId, knowledgeId, expectedRevision, status: ACTIVE or DEPRECATED",
-	"save_rule":              "projectId, ruleId? + version?, enabled, taskVersion?, futureOnly?, rule: {title,firstAt,frequency,interval,weekdays,localTime,timezone,align,board,channelIds?,webhooks?,taskId?,beforeDays?}",
-	"save_channel":           "name, url?, enabled, channelId? + version?",
-	"test_channel":           "channelId, version",
-	"save_defaults":          "projectId, version, rule: {board,channelIds}",
-	"rule_state":             "projectId, ruleId, version, enabled, archived",
-	"delivery_action":        "projectId, deliveryId, attempts, status: retry or cancel",
-	"snooze":                 "deliveryId, minutes",
-	"read_all":               "deliveryIds",
-	"preview_rule":           "rule: {firstAt,frequency,localTime,interval,weekdays,timezone,align}",
-	"read_delivery":          "projectId, deliveryId",
-}
 
 func ptr(s *string) string {
 	if s != nil {
@@ -148,9 +39,8 @@ func sharesTaskDetails(t storage.Row, owner string) bool {
 		(t["status"] == "IN_PROGRESS" || t["status"] == "BLOCKED")
 }
 
-func (q query) execute(op string, a args, localHooks bool) storage.Row {
-	_, ok := operations[op]
-	validation.Require(ok, 404, "tool")
+func (q query) execute(op string, a command.Input) storage.Row {
+	validation.Require(command.Lookup(op) != "", 404, "tool")
 	switch op {
 	case "sync_draft":
 		return q.syncDraft(a)
@@ -161,7 +51,7 @@ func (q query) execute(op string, a args, localHooks bool) storage.Row {
 	case "project_state":
 		return q.projectState(a)
 	case "save_channel":
-		return q.saveChannel(a, localHooks)
+		return q.saveChannel(a, q.policy.LocalHooks)
 	case "read_all":
 		for _, id := range a.DeliveryIDs {
 			q.Run("UPDATE delivery SET seen=1 WHERE id=? AND target='board' AND status='sent' AND snooze_until IS NULL", id)
@@ -225,7 +115,7 @@ func (q query) execute(op string, a args, localHooks bool) storage.Row {
 		pos := q.Number("SELECT coalesce(max(position),0) FROM task WHERE project_id=? AND status='TODO'", pid)
 		ids := make([]int64, len(a.Tasks))
 		for i, t := range a.Tasks {
-			owner := a.defaultAssignee
+			owner := q.policy.DefaultAssignee
 			if t.Assignee != nil {
 				owner = *t.Assignee
 			}
@@ -266,7 +156,7 @@ func (q query) execute(op string, a args, localHooks bool) storage.Row {
 		validation.Require(a.Status == "ACTIVE" && k["status"] == "DRAFT" || a.Status == "DEPRECATED" && k["status"] != "DEPRECATED", 422, "transition")
 		if a.Status == "ACTIVE" {
 			q.Run("UPDATE project_knowledge SET published_at=? WHERE id=?", storage.Now(), a.KnowledgeID)
-			validation.Require(!originalTemplate(k.Str("content"), a.defaultAssignee), 422, "emptyTemplate")
+			validation.Require(!originalTemplate(k.Str("content"), q.policy.DefaultAssignee), 422, "emptyTemplate")
 			if k["supersedes"] != nil {
 				n := q.Affected("UPDATE project_knowledge SET status='DEPRECATED',revision=revision+1 WHERE id=? AND project_id=? AND status='ACTIVE'", k["supersedes"], pid)
 				validation.Require(n == 1, 409, "conflict")
@@ -275,12 +165,12 @@ func (q query) execute(op string, a args, localHooks bool) storage.Row {
 		q.Run("UPDATE project_knowledge SET status=?,revision=revision+1 WHERE id=?", a.Status, a.KnowledgeID)
 		return q.One("SELECT * FROM project_knowledge WHERE id=?", a.KnowledgeID)
 	case "save_rule":
-		return q.saveRule(pid, a, localHooks)
+		return q.saveRule(pid, a, q.policy.LocalHooks)
 	case "save_defaults":
 		validation.Version(a.Version, p.Num("defaultsVersion"))
 		validation.Require(a.Rule != nil, 422, "rule")
 		targets := schedule.Spec{Board: a.Rule.Board, ChannelIDs: a.Rule.ChannelIDs}
-		q.validateChannels(&targets, schedule.Spec{}, localHooks)
+		q.validateChannels(&targets, schedule.Spec{}, q.policy.LocalHooks)
 		q.Run("UPDATE project SET defaults=?,defaults_version=defaults_version+1 WHERE id=?", storage.JSON(storage.Row{"board": targets.Board, "channelIds": targets.ChannelIDs}), pid)
 		return storage.Row{"ok": true}
 	case "rule_state":
@@ -289,7 +179,7 @@ func (q query) execute(op string, a args, localHooks bool) storage.Row {
 		return q.deliveryAction(pid, a)
 	case "claim_next_task":
 		if a.Assignee == nil {
-			a.Assignee = &a.defaultAssignee
+			a.Assignee = &q.policy.DefaultAssignee
 		}
 		candidates := q.Rows("SELECT id FROM task t WHERE project_id=? AND status='TODO' AND cancelled=0 AND category=? AND (planned_owner='' OR planned_owner=?) AND NOT EXISTS(SELECT 1 FROM task_dependency d JOIN task p ON p.id=d.depends_on_task_id WHERE d.task_id=t.id AND p.status<>'DONE') ORDER BY sort_order,id LIMIT 1", pid, validation.Text(ptr(a.Category), 30), validation.Text(ptr(a.Assignee), 60))
 		validation.Require(len(candidates) > 0, 409, "no_candidate")
@@ -313,10 +203,10 @@ func (q query) execute(op string, a args, localHooks bool) storage.Row {
 		oldDue := t.Str("due")
 		claimed := a.ClaimToken != "" && t.Str("claimHash") == hash(a.ClaimToken)
 		// The holder of a blocked task keeps the full editor.
-		limited := t["status"] == "BLOCKED" && a.sharedDetailsOwner != "" && !claimed
+		limited := t["status"] == "BLOCKED" && q.policy.SharedDetailsOwner != "" && !claimed
 		if t["status"] == "IN_PROGRESS" || limited {
 			validation.Require(op == "update_task_details" && a.Title == "" && a.Assignee == nil && a.Category == nil && a.PrerequisiteTaskIDs == nil, 409, "locked")
-			validation.Require(claimed || sharesTaskDetails(t, a.sharedDetailsOwner), 403, "claim")
+			validation.Require(claimed || sharesTaskDetails(t, q.policy.SharedDetailsOwner), 403, "claim")
 		} else {
 			validation.Require(t["status"] == "TODO" || t["status"] == "BLOCKED", 409, "locked")
 		}
@@ -370,7 +260,7 @@ func (q query) dependencies(pid, id int64, deps []int64) {
 
 // The anchor is a visible neighbor. Remove only the dragged row from the full
 // order, then splice next to the anchor. No filtered-out pair can be inverted.
-func (q query) place(pid, id int64, target string, a args) {
+func (q query) place(pid, id int64, target string, a command.Input) {
 	validation.Require(a.BeforeID == nil || a.AfterID == nil, 422, "anchor")
 	list := q.Rows("SELECT id FROM task WHERE project_id=? AND status=? AND id<>? ORDER BY position,id", pid, target, id)
 	index := len(list)
@@ -392,7 +282,7 @@ func (q query) place(pid, id int64, target string, a args) {
 	q.bump(pid)
 }
 
-func (q query) move(pid int64, t storage.Row, op string, a args) storage.Row {
+func (q query) move(pid int64, t storage.Row, op string, a command.Input) storage.Row {
 	id := a.TaskID
 	from, to := t.Str("status"), a.Status
 	owner := t.Str("assignee")
@@ -441,8 +331,8 @@ func (q query) move(pid int64, t storage.Row, op string, a args) storage.Row {
 	}
 	if to == "IN_PROGRESS" && (from == "TODO" || from == "DONE") {
 		// An implicit claim must not silently take a task assigned to someone else.
-		if a.Assignee == nil && (owner == "" || owner == a.defaultAssignee) {
-			a.Assignee = &a.defaultAssignee
+		if a.Assignee == nil && (owner == "" || owner == q.policy.DefaultAssignee) {
+			a.Assignee = &q.policy.DefaultAssignee
 		}
 		owner = validation.Text(ptr(a.Assignee), 60)
 		token := rand.Text()
@@ -455,8 +345,8 @@ func (q query) move(pid int64, t storage.Row, op string, a args) storage.Row {
 		claimed = nil
 		if to == "TODO" {
 			owner = t.Str("plannedOwner")
-			if owner == "" && a.defaultAssignee != "" {
-				owner = a.defaultAssignee
+			if owner == "" && q.policy.DefaultAssignee != "" {
+				owner = q.policy.DefaultAssignee
 				q.Run("UPDATE task SET planned_owner=? WHERE id=?", owner, id)
 			}
 		}

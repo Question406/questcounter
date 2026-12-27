@@ -4,23 +4,24 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Question406/questcounter/internal/command"
 	"github.com/Question406/questcounter/internal/storage"
 )
 
 func TestWeeklyWindowsAndSavedDrafts(t *testing.T) {
 	db := fresh(t)
 	for _, name := range []string{"A", "B"} {
-		cmd(t, db, "create_project", args{Name: name})
+		cmd(t, db, "create_project", command.Input{Name: name})
 	}
-	cmd(t, db, "create_tasks", args{ProjectID: 1, Tasks: []taskInput{{Title: "One", Due: "2027-03-22"}, {Title: "Two", Due: "2027-03-23"}}})
-	token := cmd(t, db, "claim_task", args{TaskID: 1, ExpectedVersion: i(1), Assignee: str("A")}).Str("claimToken")
-	cmd(t, db, "block_task", args{TaskID: 1, ClaimToken: token, Detail: "Awaiting hardware"})
-	token = cmd(t, db, "claim_task", args{TaskID: 2, ExpectedVersion: i(1), Assignee: str("A")}).Str("claimToken")
-	cmd(t, db, "complete_task", args{TaskID: 2, ClaimToken: token, Summary: "Verified", VerificationResults: []verification{{Name: "Check", Result: "PASSED"}}})
+	cmd(t, db, "create_tasks", command.Input{ProjectID: 1, Tasks: []command.Task{{Title: "One", Due: "2027-03-22"}, {Title: "Two", Due: "2027-03-23"}}})
+	token := cmd(t, db, "claim_task", command.Input{TaskID: 1, ExpectedVersion: i(1), Assignee: str("A")}).Str("claimToken")
+	cmd(t, db, "block_task", command.Input{TaskID: 1, ClaimToken: token, Detail: "Awaiting hardware"})
+	token = cmd(t, db, "claim_task", command.Input{TaskID: 2, ExpectedVersion: i(1), Assignee: str("A")}).Str("claimToken")
+	cmd(t, db, "complete_task", command.Input{TaskID: 2, ClaimToken: token, Summary: "Verified", VerificationResults: []command.Verification{{Name: "Check", Result: "PASSED"}}})
 	for _, day := range []string{"2027-03-08", "2027-03-09", "2027-03-15", "2027-03-16"} {
-		cmd(t, db, "save_experiment", args{ProjectID: 1, Title: "Run", Experiment: &experimentInput{Day: day, Hypothesis: "Observe", Results: "5", Conclusion: "Unclear"}})
+		cmd(t, db, "save_experiment", command.Input{ProjectID: 1, Title: "Run", Experiment: &command.Experiment{Day: day, Hypothesis: "Observe", Results: "5", Conclusion: "Unclear"}})
 	}
-	a := args{Content: "Reviewed draft", ProgressDate: "2027-03-15", ExpectedVersion: i(0)}
+	a := command.Input{Content: "Reviewed draft", ProgressDate: "2027-03-15", ExpectedVersion: i(0)}
 	cmd(t, db, "save_weekly", a)
 	rejects(t, db, "save_weekly", a, "conflict")
 	a.ExpectedVersion = i(1)
@@ -45,11 +46,11 @@ func TestWeeklyWindowsAndSavedDrafts(t *testing.T) {
 
 func TestPublishedNextStep(t *testing.T) {
 	db := fresh(t)
-	cmd(t, db, "create_project", args{Name: "Study"})
+	cmd(t, db, "create_project", command.Input{Name: "Study"})
 	at := time.Date(2027, 4, 4, 12, 0, 0, 0, time.UTC)
 	for ix, body := range []string{"- 下一步：重复实验", "**Next step** · Read results", "下一步 · 待定"} {
-		r := cmd(t, db, "submit_knowledge_draft", args{ProjectID: 1, Kind: "CONVENTION", Title: "Update", ProgressDate: "2027-04-02", Content: body})
-		cmd(t, db, "review_knowledge", args{ProjectID: 1, KnowledgeID: r.Num("id"), ExpectedRevision: 1, Status: "ACTIVE"})
+		r := cmd(t, db, "submit_knowledge_draft", command.Input{ProjectID: 1, Kind: "CONVENTION", Title: "Update", ProgressDate: "2027-04-02", Content: body})
+		cmd(t, db, "review_knowledge", command.Input{ProjectID: 1, KnowledgeID: r.Num("id"), ExpectedRevision: 1, Status: "ACTIVE"})
 		_, err := transaction(db, func(q query) any {
 			want(t, q.projectHealth(at)[0]["missing"], any(ix == 2))
 			list := q.weekly(1, at)["groups"].(map[string][]storage.Row)["upcoming"]

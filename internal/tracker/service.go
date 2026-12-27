@@ -4,7 +4,6 @@ package tracker
 import (
 	"context"
 	"database/sql"
-	"maps"
 )
 
 const Product = "QuestCounter"
@@ -24,6 +23,3 @@ func NewServer(db *sql.DB, cfg Config) *Server {
 func (s *Server) RunScheduler(ctx context.Context) {
 	scheduler{s.db, s.localHooks, s.events.Notify}.run(ctx)
 }
-
-// Tools provides a copy of the command catalog for CLI discovery.
-func Tools() map[string]string { return maps.Clone(operations) }

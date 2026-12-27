@@ -1,6 +1,7 @@
 package tracker
 
 import (
+	"github.com/Question406/questcounter/internal/command"
 	"github.com/Question406/questcounter/internal/schedule"
 	"github.com/Question406/questcounter/internal/storage"
 	"github.com/Question406/questcounter/internal/validation"
@@ -8,13 +9,13 @@ import (
 
 // Fixed-time alerts are independent of hard deadlines. A named contact
 // identifies a follow-up managed through the task, never a delivery target.
-func (q query) taskAlert(pid, id int64, person, subject string, a args) int64 {
+func (q query) taskAlert(pid, id int64, person, subject string, a command.Input) int64 {
 	title := subject
 	if person != "" {
 		title = person + " · " + subject
 	}
 	s := schedule.Spec{Title: title, Frequency: "once", FirstAt: a.FirstAt, Timezone: a.Timezone, Board: true}
-	r := q.saveRule(pid, args{Rule: &s, Enabled: true, FutureOnly: true}, false)
+	r := q.saveRule(pid, command.Input{Rule: &s, Enabled: true, FutureOnly: true}, false)
 	rule := r.Num("id")
 	q.Run("INSERT INTO task_alert(rule_id,task_id,person,subject,follow_at) VALUES(?,?,?,?,?)", rule, id, person, subject, r["nextAt"])
 	return rule
@@ -43,12 +44,12 @@ func (q query) followups(taskID int64) []storage.Row {
 }
 
 // Use one transaction and one receipt for capture, scheduling and delivery.
-func (q query) quickAdd(pid int64, a args) storage.Row {
+func (q query) quickAdd(pid int64, a command.Input) storage.Row {
 	title := validation.Text(a.Title, 200)
-	batch := q.execute("create_tasks", args{defaultAssignee: a.defaultAssignee, ProjectID: pid, Tasks: []taskInput{{Title: title}}}, false)
+	batch := q.execute("create_tasks", command.Input{ProjectID: pid, Tasks: []command.Task{{Title: title}}})
 	id := batch["ids"].([]int64)[0]
 	if a.PlanDate != "" {
-		q.plan(storage.Row{"id": id}, args{PlanDate: a.PlanDate})
+		q.plan(storage.Row{"id": id}, command.Input{PlanDate: a.PlanDate})
 	}
 	out := storage.Row{"id": id, "version": int64(1)}
 	if a.FirstAt != "" {

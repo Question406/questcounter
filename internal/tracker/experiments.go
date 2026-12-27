@@ -4,16 +4,12 @@ import (
 	"encoding/json"
 	"strings"
 
+	"github.com/Question406/questcounter/internal/command"
 	"github.com/Question406/questcounter/internal/storage"
 	"github.com/Question406/questcounter/internal/validation"
 )
 
-type experimentInput struct {
-	Day, Hypothesis, Configuration, Baseline, Metrics, Criteria, Results, GPU, Wandb, Conclusion, NextStep string
-	GPUHours                                                                                               *float64
-}
-
-func (q query) saveExperiment(pid int64, op string, a args) storage.Row {
+func (q query) saveExperiment(pid int64, op string, a command.Input) storage.Row {
 	id := a.ExperimentID
 	if id != 0 || op == "archive_experiment" {
 		old := q.One("SELECT * FROM experiment WHERE project_id=? AND id=?", pid, id)

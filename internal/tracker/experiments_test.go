@@ -2,17 +2,19 @@ package tracker
 
 import (
 	"testing"
+
+	"github.com/Question406/questcounter/internal/command"
 )
 
 func TestExperimentVersions(t *testing.T) {
 	db := fresh(t)
 	for _, name := range []string{"Field", "Study"} {
-		p := cmd(t, db, "create_project", args{Name: name})
-		cmd(t, db, "create_tasks", args{ProjectID: p.Num("id"), Tasks: []taskInput{{Title: name}}})
+		p := cmd(t, db, "create_project", command.Input{Name: name})
+		cmd(t, db, "create_tasks", command.Input{ProjectID: p.Num("id"), Tasks: []command.Task{{Title: name}}})
 	}
 	hours := 2.5
-	x := experimentInput{Day: "2027-01-03", Hypothesis: "Faster", Baseline: "Control", GPUHours: &hours}
-	a := args{ProjectID: 1, Title: "Latency", SourceTaskID: i(2), Experiment: &x, RequestID: "latency"}
+	x := command.Experiment{Day: "2027-01-03", Hypothesis: "Faster", Baseline: "Control", GPUHours: &hours}
+	a := command.Input{ProjectID: 1, Title: "Latency", SourceTaskID: i(2), Experiment: &x, RequestID: "latency"}
 	rejects(t, db, "save_experiment", a, "not_found")
 	a.SourceTaskID = i(1)
 	cmd(t, db, "save_experiment", a)
@@ -45,6 +47,6 @@ func TestExperimentVersions(t *testing.T) {
 	rejects(t, db, "save_experiment", a, "archived")
 	a.Archived = false
 	cmd(t, db, "archive_experiment", a)
-	cmd(t, db, "project_state", args{ProjectID: 1, Version: i(1), Status: "ARCHIVED"})
+	cmd(t, db, "project_state", command.Input{ProjectID: 1, Version: i(1), Status: "ARCHIVED"})
 	rejects(t, db, "save_experiment", a, "archived")
 }

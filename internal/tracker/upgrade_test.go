@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/Question406/questcounter/internal/command"
 	"github.com/Question406/questcounter/internal/schedule"
 	"github.com/Question406/questcounter/internal/storage"
 )
@@ -28,7 +29,7 @@ func TestUpgradeAndCreationReceipts(t *testing.T) {
 	must(t, e)
 	must(t, old.Close())
 	db := database(t, path)
-	a := args{ProjectID: 7, RequestID: "fixed", Tasks: []taskInput{{Title: "intentional"}}}
+	a := command.Input{ProjectID: 7, RequestID: "fixed", Tasks: []command.Task{{Title: "intentional"}}}
 	first, _ := json.Marshal(cmd(t, db, "create_tasks", a))
 	must(t, db.Close())
 	db = database(t, path)
@@ -47,17 +48,17 @@ func TestUpgradeAndCreationReceipts(t *testing.T) {
 func TestReplayProjectDraftAndReminder(t *testing.T) {
 	for _, test := range []struct {
 		op      string
-		request args
+		request command.Input
 		table   string
 	}{
-		{"create_project", args{RequestID: "project", Name: "Test"}, "project"},
-		{"submit_knowledge_draft", args{RequestID: "draft", ProjectID: 1, Kind: "CONVENTION", Title: "Review", Content: "Check the sample"}, "project_knowledge"},
-		{"save_rule", args{RequestID: "reminder", ProjectID: 1, Enabled: true, Rule: &schedule.Spec{Title: "Review", Board: true, Frequency: "once", Timezone: "UTC", FirstAt: "2099-01-01T12:00"}}, "rule"},
+		{"create_project", command.Input{RequestID: "project", Name: "Test"}, "project"},
+		{"submit_knowledge_draft", command.Input{RequestID: "draft", ProjectID: 1, Kind: "CONVENTION", Title: "Review", Content: "Check the sample"}, "project_knowledge"},
+		{"save_rule", command.Input{RequestID: "reminder", ProjectID: 1, Enabled: true, Rule: &schedule.Spec{Title: "Review", Board: true, Frequency: "once", Timezone: "UTC", FirstAt: "2099-01-01T12:00"}}, "rule"},
 	} {
 		t.Run(test.op, func(t *testing.T) {
 			db := fresh(t)
 			if test.op != "create_project" {
-				cmd(t, db, "create_project", args{Name: "Test"})
+				cmd(t, db, "create_project", command.Input{Name: "Test"})
 			}
 			first := cmd(t, db, test.op, test.request)
 			second := cmd(t, db, test.op, test.request)
@@ -113,11 +114,11 @@ func TestPlanningUpgradeKeepsClaimedTask(t *testing.T) {
 	count(t, db, "SELECT count(*) FROM task WHERE plan_date='' AND day_pinned=0 AND day_order=0 AND version=8", 1)
 	count(t, db, "SELECT count(*) FROM check_item", 0)
 	count(t, db, "SELECT count(*) FROM task_alert", 0)
-	cmd(t, db, "plan_task", args{TaskID: 1, ExpectedVersion: i(8), PlanDate: "2098-12-28"})
-	cmd(t, db, "save_check_item", args{TaskID: 1, ExpectedVersion: i(9), Title: "Read report"})
+	cmd(t, db, "plan_task", command.Input{TaskID: 1, ExpectedVersion: i(8), PlanDate: "2098-12-28"})
+	cmd(t, db, "save_check_item", command.Input{TaskID: 1, ExpectedVersion: i(9), Title: "Read report"})
 	count(t, db, `SELECT count(*) FROM task WHERE title='Review' AND description='Check results' AND status='IN_PROGRESS'
 	 AND sort_order=3 AND position=4 AND assignee='Kai' AND due='2099-01-01' AND plan_date='2098-12-28'`, 1)
-	cmd(t, db, "block_task", args{TaskID: 1, ClaimToken: token, Detail: "Awaiting review"})
+	cmd(t, db, "block_task", command.Input{TaskID: 1, ClaimToken: token, Detail: "Awaiting review"})
 	count(t, db, "SELECT count(*) FROM task WHERE id=1 AND status='BLOCKED' AND assignee='Kai'", 1)
 }
 
@@ -135,7 +136,7 @@ func TestResearchUpgradePreservesPersonalWorkspace(t *testing.T) {
   VALUES(1,1,'Review','TODO','TEST',1,2,4,'Jo','2099-02-07','2099-02-02',1,3,'','');
   INSERT INTO check_item(task_id,title,checked) VALUES(1,'Check data',1);
   INSERT INTO project_knowledge(project_id,kind,title,content,created_by,created_at,status) VALUES(1,'DECISION','Sampling','Reduce noise','Jo','2027-01-01T03:00:00Z','ACTIVE')`)
-		q.taskAlert(1, 1, "Morgan", "Data quality", args{FirstAt: "2099-02-01T10:00", Timezone: "UTC"})
+		q.taskAlert(1, 1, "Morgan", "Data quality", command.Input{FirstAt: "2099-02-01T10:00", Timezone: "UTC"})
 		return nil
 	})
 	must(t, err)
@@ -165,10 +166,10 @@ func TestUpgradeFromResearchBoard(t *testing.T) {
 			step(q)
 		}
 		q.Run("PRAGMA user_version=11")
-		q.command("create_project", args{Name: "Measurements"}, false)
-		q.command("save_experiment", args{ProjectID: 1, Title: "Repeat", Experiment: &experimentInput{Day: "2031-03-05", Hypothesis: "H"}}, false)
-		q.command("save_resource", args{ProjectID: 1, Name: "Dataset", Kind: "directory", URL: "compute:~/data", Pinned: new(true)}, false)
-		q.command("save_weekly", args{ProjectID: 1, Content: "Original draft", ProgressDate: "2031-03-07", ExpectedVersion: i(0)}, false)
+		q.command("create_project", command.Input{Name: "Measurements"})
+		q.command("save_experiment", command.Input{ProjectID: 1, Title: "Repeat", Experiment: &command.Experiment{Day: "2031-03-05", Hypothesis: "H"}})
+		q.command("save_resource", command.Input{ProjectID: 1, Name: "Dataset", Kind: "directory", URL: "compute:~/data", Pinned: new(true)})
+		q.command("save_weekly", command.Input{ProjectID: 1, Content: "Original draft", ProgressDate: "2031-03-07", ExpectedVersion: i(0)})
 		return nil
 	})
 	must(t, err)
@@ -179,8 +180,8 @@ func TestUpgradeFromResearchBoard(t *testing.T) {
 	count(t, db, "SELECT count(*) FROM experiment WHERE hypothesis='H'", 1)
 	count(t, db, "SELECT count(*) FROM resource WHERE pinned=1", 1)
 	count(t, db, "SELECT count(*) FROM weekly_draft WHERE content='Original draft' AND version=1", 1)
-	cmd(t, db, "sync_draft", args{DraftKey: "task:1:0", Content: `{"values":{"title":"Next step"}}`, ExpectedVersion: i(0)})
-	cmd(t, db, "save_view", args{Name: "Plan", ProjectID: 1, View: &boardFilter{Sort: "planDate"}})
+	cmd(t, db, "sync_draft", command.Input{DraftKey: "task:1:0", Content: `{"values":{"title":"Next step"}}`, ExpectedVersion: i(0)})
+	cmd(t, db, "save_view", command.Input{Name: "Plan", ProjectID: 1, View: &command.BoardFilter{Sort: "planDate"}})
 	_, err = db.Exec("INSERT INTO attachment VALUES('test','memo','application/octet-stream',X'00415AFF','')")
 	must(t, err)
 	snapshot := filepath.Join(t.TempDir(), "snapshot.sqlite")

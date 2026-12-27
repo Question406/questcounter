@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/Question406/questcounter/internal/command"
 	"github.com/Question406/questcounter/internal/storage"
 	"github.com/Question406/questcounter/internal/validation"
 )
@@ -65,13 +66,13 @@ func tuple(fields []string, prefix string) string {
 	return "json_array(" + prefix + strings.Join(fields, ","+prefix) + ")"
 }
 
-func (q query) withUndo(op string, a args, local bool, session string) storage.Row {
+func (q query) withUndo(op string, a command.Input, session string) storage.Row {
 	tables := undoTables(op)
 	if session == "" || len(session) > 100 || tables == "" {
-		return q.command(op, a, local)
+		return q.command(op, a)
 	}
 	if op == "move_task" && q.One("SELECT status FROM task WHERE id=?", a.TaskID)["status"] != a.Status {
-		return q.command(op, a, local)
+		return q.command(op, a)
 	}
 	q.Run(`CREATE TEMP TABLE IF NOT EXISTS reversals(
  seq INTEGER PRIMARY KEY, client TEXT, ticket TEXT, tbl TEXT, rid INTEGER, prior TEXT, applied TEXT, created INTEGER DEFAULT(unixepoch()),
@@ -95,7 +96,7 @@ func (q query) withUndo(op string, a args, local bool, session string) storage.R
    ON CONFLICT(ticket,tbl,rid) DO UPDATE SET applied=excluded.applied; END`, table, event, event, table, client, ticket, table, id, old, next))
 		}
 	}
-	out := q.command(op, a, local)
+	out := q.command(op, a)
 	for _, table := range strings.Fields(tables) {
 		for _, event := range []string{"INSERT", "UPDATE", "DELETE"} {
 			q.Run("DROP TRIGGER temp.watch_" + table + "_" + event)
@@ -181,7 +182,7 @@ func (q query) reverseRow(c storage.Row) {
 		case "task":
 			t := q.One("SELECT * FROM task WHERE id=?", id)
 			validation.Require(q.Number("SELECT count(*) FROM rule WHERE archived=0 AND json_extract(spec,'$.taskId')=?", id) == 0, 409, "conflict")
-			q.taskAction(t.Num("projectId"), t, "cancel_task", args{TaskID: id, Version: i64(t.Num("version"))})
+			q.taskAction(t.Num("projectId"), t, "cancel_task", command.Input{TaskID: id, Version: i64(t.Num("version"))})
 		case "project":
 			for _, child := range []string{"task", "rule", "project_knowledge", "experiment", "saved_view", "resource"} {
 				validation.Require(q.Number("SELECT count(*) FROM "+child+" WHERE project_id=?", id) == 0, 409, "conflict")

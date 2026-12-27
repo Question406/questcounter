@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Question406/questcounter/internal/command"
 	"github.com/Question406/questcounter/internal/schedule"
 	"github.com/Question406/questcounter/internal/storage"
 	"github.com/Question406/questcounter/internal/validation"
@@ -40,7 +41,7 @@ func validateHook(target string, local bool) {
 	validation.Require(validTarget(target, local), 422, "hookHost")
 }
 
-func (q query) saveChannel(a args, local bool) storage.Row {
+func (q query) saveChannel(a command.Input, local bool) storage.Row {
 	name := validation.Text(a.Name, 80)
 	target := strings.TrimSpace(a.URL)
 	if a.ChannelID != 0 {
@@ -118,7 +119,7 @@ func (q query) channels(local bool) storage.Row {
 	return storage.Row{"available": local || strings.TrimSpace(os.Getenv("TRACKER_WEBHOOK_HOSTS")) != "", "channels": list}
 }
 
-func (q query) ruleState(pid int64, a args) storage.Row {
+func (q query) ruleState(pid int64, a command.Input) storage.Row {
 	q.requireEditableAlert(a.RuleID)
 	r := q.One("SELECT * FROM rule WHERE project_id=? AND id=?", pid, a.RuleID)
 	validation.Version(a.Version, r.Num("version"))
@@ -138,7 +139,7 @@ func (q query) ruleState(pid int64, a args) storage.Row {
 	return storage.Row{"id": a.RuleID}
 }
 
-func (q query) deliveryAction(pid int64, a args) storage.Row {
+func (q query) deliveryAction(pid int64, a command.Input) storage.Row {
 	d := q.One("SELECT d.*,r.enabled FROM delivery d JOIN rule r ON r.id=d.rule_id WHERE d.id=? AND r.project_id=? AND d.status='pending' AND d.target<>'board'", a.DeliveryID, pid)
 	validation.Require(d.Num("attempts") == a.Attempts, 409, "conflict")
 	if a.Status == "cancel" {

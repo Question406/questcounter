@@ -7,8 +7,17 @@ import (
 	"github.com/Question406/questcounter/internal/storage"
 )
 
-type query struct{ storage.Tx }
+// Policy is supplied by the host and never decoded from command JSON.
+type Policy struct {
+	DefaultAssignee, SharedDetailsOwner string
+	LocalHooks                          bool
+}
+
+type query struct {
+	storage.Tx
+	policy Policy
+}
 
 func transaction(db *sql.DB, fn func(query) any) (any, error) {
-	return storage.Transact(context.Background(), db, func(tx storage.Tx) any { return fn(query{tx}) })
+	return storage.Transact(context.Background(), db, func(tx storage.Tx) any { return fn(query{Tx: tx}) })
 }

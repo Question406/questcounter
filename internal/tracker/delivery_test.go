@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Question406/questcounter/internal/command"
 	"github.com/Question406/questcounter/internal/schedule"
 )
 
@@ -23,11 +24,11 @@ func TestAlignedClockAndEditedSchedule(t *testing.T) {
 	s.Weekdays = []int{0}
 	want(t, s.First().Format(schedule.Wall), "2026-03-15T02:30")
 	db := fresh(t)
-	cmd(t, db, "create_project", args{Name: "A"})
+	cmd(t, db, "create_project", command.Input{Name: "A"})
 	s.Align = false
 	s.FirstAt = "2020-01-01T09:00"
 	s.Timezone = "UTC"
-	a := args{ProjectID: 1, Enabled: true, Rule: &s}
+	a := command.Input{ProjectID: 1, Enabled: true, Rule: &s}
 	cmd(t, db, "save_rule", a)
 	a.RuleID = 1
 	a.Version = i(1)
@@ -38,7 +39,7 @@ func TestAlignedClockAndEditedSchedule(t *testing.T) {
 
 func TestRemovedTargetAndPauseDuringDispatch(t *testing.T) {
 	db := fresh(t)
-	cmd(t, db, "create_project", args{Name: "A"})
+	cmd(t, db, "create_project", command.Input{Name: "A"})
 	var requests atomic.Int32
 	started, release := make(chan struct{}), make(chan struct{})
 	receiver := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -50,7 +51,7 @@ func TestRemovedTargetAndPauseDuringDispatch(t *testing.T) {
 	}))
 	defer receiver.Close()
 	s := schedule.Spec{Title: "Send", Frequency: "once", Timezone: "UTC", FirstAt: "2020-01-01T09:00", Webhooks: []string{receiver.URL + "/first", receiver.URL + "/second"}}
-	a := args{ProjectID: 1, Enabled: true, Rule: &s}
+	a := command.Input{ProjectID: 1, Enabled: true, Rule: &s}
 	cmd(t, db, "save_rule", a)
 	engine := scheduler{db, true, func() {}}
 	at := time.Now().Unix()
@@ -64,7 +65,7 @@ func TestRemovedTargetAndPauseDuringDispatch(t *testing.T) {
 	board := s
 	board.Webhooks = nil
 	board.Board = true
-	cmd(t, db, "save_rule", args{ProjectID: 1, Enabled: true, Rule: &board})
+	cmd(t, db, "save_rule", command.Input{ProjectID: 1, Enabled: true, Rule: &board})
 	must(t, engine.prepare(at+1))
 	close(release)
 	must(t, <-end)
@@ -83,10 +84,10 @@ func TestRemovedTargetAndPauseDuringDispatch(t *testing.T) {
 // editor must use the same future occurrence shown by preview_rule.
 func TestPreviewMatchesNewScheduleWithFirstException(t *testing.T) {
 	db := fresh(t)
-	cmd(t, db, "create_project", args{Name: "Test"})
+	cmd(t, db, "create_project", command.Input{Name: "Test"})
 	s := schedule.Spec{Title: "Monday", Frequency: "weekly", FirstAt: "2020-01-01T14:00", LocalTime: "09:00", Timezone: "UTC", Weekdays: []int{1}, Board: true}
 	runs := s.Preview(time.Now().Unix())
-	cmd(t, db, "save_rule", args{ProjectID: 1, Enabled: true, Rule: &s, FutureOnly: true})
+	cmd(t, db, "save_rule", command.Input{ProjectID: 1, Enabled: true, Rule: &s, FutureOnly: true})
 	var at int64
 	must(t, db.QueryRow("SELECT next_at FROM rule").Scan(&at))
 	want(t, at, runs[0])
