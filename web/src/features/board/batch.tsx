@@ -1,3 +1,4 @@
+import { readClaim } from "@/state/claims";
 import { useProject } from "@/state/project";
 import { localDate, plus } from "@/lib/dates";
 import { createContext, useContext, useState, type ReactNode } from "react";
@@ -179,7 +180,7 @@ function BatchEditor({
         alerts: existing
           .filter((r) => r.captureId === id)
           .map(({ id, version }) => ({ id, version })),
-        claimToken: localStorage.getItem("claim-" + id) || undefined,
+        claimToken: readClaim(id),
       })),
       plan,
       due,

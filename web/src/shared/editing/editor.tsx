@@ -11,12 +11,12 @@ export function canClose(container: Element | null) {
     window.confirm(t("discard"))
   );
 }
-window.addEventListener("beforeunload", (e) => {
+export function protectEdits(e: BeforeUnloadEvent) {
   if (document.querySelector('[data-unsaved="true"]')) {
     e.preventDefault();
     e.returnValue = true;
   }
-});
+}
 function show(value: unknown): string {
   if (typeof value === "boolean") return t(value ? "yes" : "no");
   if (Array.isArray(value)) return value.join(", ") || "—";

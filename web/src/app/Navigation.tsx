@@ -1,4 +1,5 @@
-import { undo, useUndo } from "@/state/mutations";
+import { undo } from "@/state/mutations";
+import { useUndo } from "@/state/undoTickets";
 import {
   Undo2,
   CalendarRange,
@@ -30,7 +31,11 @@ export function Navigation({
   create: () => void;
   hide: () => void;
 }) {
-  const { data, projectId, view, pending, online } = useApp();
+  const data = useApp((s) => s.data);
+  const projectId = useApp((s) => s.projectId);
+  const view = useApp((s) => s.view);
+  const pending = useApp((s) => s.pending);
+  const online = useApp((s) => s.online);
   const canUndo = useUndo((s) => s.length > 0);
   function open(id = 0) {
     go({ projectId: id });

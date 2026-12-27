@@ -23,7 +23,11 @@ export default function QuickAdd({
   seed: string;
   createProject: () => void;
 }) {
-  const { projectId, view, planDay, data, pending } = useApp();
+  const projectId = useApp((s) => s.projectId);
+  const view = useApp((s) => s.view);
+  const planDay = useApp((s) => s.planDay);
+  const data = useApp((s) => s.data);
+  const pending = useApp((s) => s.pending);
   const projects = data!.projects.filter((p) => p.status === "ACTIVE");
   const [raw, write] = useState(seed);
   const [now, reset] = useState(() => new Date());

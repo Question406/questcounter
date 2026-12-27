@@ -1,3 +1,4 @@
+import { useBrowser } from "./useBrowser";
 import { isProjectSnapshot } from "@/api/snapshot";
 import { ProjectContext } from "@/state/project";
 import { lazy, Suspense, useLayoutEffect, useState } from "react";
@@ -24,10 +25,16 @@ const HealthPage = lazy(() => import("@/features/reports/HealthPage"));
 const Daily = lazy(() => import("@/features/planning/Daily"));
 
 export function App() {
-  const { data, projectId, view, prefs, auth, error } = useApp();
+  const data = useApp((s) => s.data);
+  const projectId = useApp((s) => s.projectId);
+  const view = useApp((s) => s.view);
+  const prefs = useApp((s) => s.prefs);
+  const auth = useApp((s) => s.auth);
+  const error = useApp((s) => s.error);
   const daily = view === "today" || view === "waiting";
   const seed = useLauncher((s) => s.capture);
   const menu = useLauncher((s) => s.commands);
+  useBrowser();
   useShortcuts();
   const lang = useLocale();
   const [show, create] = useState(false),

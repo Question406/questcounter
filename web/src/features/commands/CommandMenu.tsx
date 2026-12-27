@@ -25,7 +25,8 @@ import {
 import { Dialog, DialogContent, DialogTitle } from "@/ui/dialog";
 import { t, historyNote } from "@/locales/strings";
 import { Undo2 } from "lucide-react";
-import { undo, useUndo } from "@/state/mutations";
+import { undo } from "@/state/mutations";
+import { useUndo } from "@/state/undoTickets";
 import { go } from "@/state/navigation";
 import { useApp } from "@/state/store";
 import { capture, commands, startReminder } from "@/state/launcher";
@@ -64,7 +65,8 @@ const icons = {
 };
 
 export default function CommandMenu({ create }: { create: () => void }) {
-  const { projectId, data } = useApp();
+  const projectId = useApp((s) => s.projectId);
+  const data = useApp((s) => s.data);
   const [query, search] = useState("");
   const [choosing, pick] = useState<View | "">("");
   const [active, select] = useState(0);

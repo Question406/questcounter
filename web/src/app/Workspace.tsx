@@ -59,7 +59,11 @@ const projectViews = [
   ["resources", Library],
 ] as const;
 export function Workspace({ board }: { board: Board }) {
-  const { taskId, view, data, entryId, ruleId } = useApp();
+  const taskId = useApp((s) => s.taskId);
+  const view = useApp((s) => s.view);
+  const data = useApp((s) => s.data);
+  const entryId = useApp((s) => s.entryId);
+  const ruleId = useApp((s) => s.ruleId);
   const [dialog, show] = useState(""),
     [expanded, expand] = useState(false),
     [move, ask] = useState<Move>();

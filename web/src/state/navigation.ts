@@ -35,4 +35,3 @@ export function navigate() {
   });
   void refresh();
 }
-window.addEventListener("popstate", navigate);

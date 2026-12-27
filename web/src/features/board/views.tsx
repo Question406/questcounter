@@ -39,7 +39,8 @@ export function viewName(board: Board, f: Filters) {
   )?.name;
 }
 export function SavedViews({ board }: { board: Board }) {
-  const { filter, pending } = useApp();
+  const filter = useApp((s) => s.filter);
+  const pending = useApp((s) => s.pending);
   const [editor, edit] = useState<{ base?: SavedView; name: string }>();
   const active = viewName(board, filter),
     writable = board.status === "ACTIVE";

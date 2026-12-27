@@ -35,7 +35,8 @@ export function Filters({
   board: Board;
   create: () => void;
 }) {
-  const { filter, prefs } = useApp();
+  const filter = useApp((s) => s.filter);
+  const prefs = useApp((s) => s.prefs);
   const tasks = allTasks(board);
   const widthLabel = prefs.width ? prefs.width + "px" : t("autoWidth");
   const controls = {

@@ -41,7 +41,10 @@ export function QuestBoard({
   create: () => void;
   request: (move: Move) => void;
 }) {
-  const { prefs, filter: f, optimistic, pending } = useApp();
+  const prefs = useApp((s) => s.prefs);
+  const f = useApp((s) => s.filter);
+  const optimistic = useApp((s) => s.optimistic);
+  const pending = useApp((s) => s.pending);
   const [hover, setHover] = useState<Status>();
   const origin = useRef<Pickup | null>(null);
   const visible = useMemo(() => {

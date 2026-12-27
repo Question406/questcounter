@@ -35,10 +35,9 @@ export function language(locale: Locale) {
   localStorage.setItem("lang", locale);
   useLocale.setState(locale);
 }
-window.addEventListener("storage", (e) => {
+export function syncLanguage(e: StorageEvent) {
   if (e.key === "lang") useLocale.setState(resolveLocale(e.newValue));
-});
-
+}
 /** Replace named tokens in one pass, leaving user-supplied text intact. */
 export function t(key: MessageKey, values?: Record<string, string | number>) {
   const text = catalogs[useLocale.getState()][key] ?? en[key];

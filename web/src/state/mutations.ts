@@ -1,6 +1,7 @@
 import type { Command, Params, Result } from "@/api/commands";
 import { post } from "@/api/http";
-import { create } from "zustand";
+import { recordTicket, rememberUndo, useUndo, session } from "./undoTickets";
+import { applyClaim, readClaim } from "./claims";
 import { toast } from "sonner";
 import { t, errorText } from "@/locales/strings";
 import { type Move } from "@/domain/board";
@@ -8,19 +9,6 @@ import { get, set } from "./store";
 import { go } from "./navigation";
 import { refresh } from "./connection";
 
-// Only the opaque session and tickets live in the tab. Never put a
-// claim, a description or a webhook address in the undo stack.
-const session =
-  sessionStorage.getItem("undo-session") ||
-  Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-");
-sessionStorage.setItem("undo-session", session);
-export const useUndo = create<string[]>(() =>
-  (sessionStorage.getItem("undo-tickets") || "").split(",").filter(Boolean),
-);
-function rememberUndo(stack: string[]) {
-  sessionStorage.setItem("undo-tickets", stack.join(","));
-  useUndo.setState(stack, true);
-}
 export async function undo() {
   const stack = useUndo.getState();
   const undoKey = stack.at(-1);
@@ -51,8 +39,7 @@ export async function call<K extends Command>(
   move?: Move,
 ) {
   if (get().pending) throw new Error("saving");
-  const key = "claim-" + ("taskId" in params ? params.taskId : ""),
-    claimToken = localStorage.getItem(key) || undefined;
+  const claimToken = "taskId" in params ? readClaim(params.taskId) : undefined;
   set({ pending: true, optimistic: move });
   try {
     const out = await post<Result<K>>(
@@ -60,14 +47,8 @@ export async function call<K extends Command>(
       { ...params, claimToken },
       { session },
     );
-    if (out.undoKey)
-      rememberUndo([...useUndo.getState().slice(-29), out.undoKey]);
-    // Do not let a shortcut skip over an irreversible action and undo an unrelated earlier edit.
-    else if (op !== "undo" && op !== "test_channel") rememberUndo([]);
-    if (out.claimToken)
-      localStorage.setItem("claim-" + out.taskId, out.claimToken);
-    if (out.taskId && ["DONE", "TODO"].includes(out.status ?? ""))
-      localStorage.removeItem(key);
+    recordTicket(op, out.undoKey);
+    applyClaim(out);
     return out;
   } catch (e) {
     const code = e instanceof Error ? e.message : "server";

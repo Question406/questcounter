@@ -48,7 +48,8 @@ export function QuestDetail({
   const active = board.status === "ACTIVE";
   const sheet = useRef<HTMLDivElement>(null);
   const [editing, edit] = useState(false);
-  const { data, view } = useApp();
+  const data = useApp((s) => s.data);
+  const view = useApp((s) => s.view);
   const detail = data?.detail;
   const shared = detail?.sharedDetails && !valid;
   const tasks = allTasks(board);
