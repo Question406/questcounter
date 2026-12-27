@@ -4,6 +4,26 @@ import { card } from "../../support/controls";
 export const lane = (page: Page, name: string) =>
   page.locator('[data-lane="' + name + '"]');
 
+export async function pickUpTodo(page: Page, id: number) {
+  await card(page, id).press("Space");
+  const overlay = page.locator(".lifted");
+  await expect(overlay).toBeVisible();
+  await expect(lane(page, "TODO")).toHaveClass(/hovering/);
+  // Wait for stable overlay geometry before dnd-kit computes the next target.
+  await overlay.scrollIntoViewIfNeeded();
+}
+
+export async function reorder(page: Page, drop: () => Promise<void>) {
+  const [saved] = await Promise.all([
+    page.waitForResponse("**/api/call/move_task"),
+    drop(),
+  ]);
+  expect(saved.status()).toBe(200);
+  // The visible order is optimistic. Dragging stays disabled through the
+  // snapshot refresh that follows the write.
+  await expect(page.locator("aside .connection")).toContainText("已连接");
+}
+
 export async function drag(
   page: Page,
   id: number,

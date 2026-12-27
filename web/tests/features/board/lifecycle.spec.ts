@@ -1,7 +1,7 @@
 import { expect, test } from "../../support/fixtures";
 import { button, card } from "../../support/controls";
 import { shot } from "../../support/screenshots";
-import { drag, order } from "./lanes";
+import { drag, order, pickUpTodo, reorder } from "./lanes";
 
 test("web creation, editing, drag, keyboard, filters, validation and evidence", async ({
   page,
@@ -68,24 +68,21 @@ test("web creation, editing, drag, keyboard, filters, validation and evidence", 
   await shot(page, "board");
   await drag(page, 1, 3, true);
   await order(page, [1, 2, 3, 4, 5]);
-  await drag(page, 1, 3);
+  await reorder(page, () => drag(page, 1, 3));
   await order(page, [2, 3, 1, 4, 5]);
   await page.reload();
   await order(page, [2, 3, 1, 4, 5]);
   const search = page.getByPlaceholder("搜索标题或编号");
   await search.fill("M");
   await order(page, [3, 1, 5]);
-  await drag(page, 5, 3);
+  await reorder(page, () => drag(page, 5, 3));
   await order(page, [5, 3, 1]);
   await search.fill("");
   await order(page, [2, 5, 3, 1, 4]);
-  await page.waitForTimeout(400);
-  await card(page, 2).focus();
-  await page.keyboard.press("Space");
-  await page.waitForTimeout(100);
+  await pickUpTodo(page, 2);
   await page.keyboard.press("ArrowDown");
-  await page.waitForTimeout(200);
-  await page.keyboard.press("Space");
+  await expect(page.getByRole("status")).toContainText("第 2 项");
+  await reorder(page, () => page.keyboard.press("Space"));
   await order(page, [5, 2, 3, 1, 4]);
   await drag(page, 5, "IN_PROGRESS");
   await expect(page.getByText(/前置任务未完成/)).toBeVisible();

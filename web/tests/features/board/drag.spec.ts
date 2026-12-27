@@ -1,6 +1,6 @@
 import { expect, test } from "../../support/fixtures";
 import { button, card } from "../../support/controls";
-import { drag, lane, order } from "./lanes";
+import { drag, lane, order, pickUpTodo, reorder } from "./lanes";
 
 test("keyboard crosses empty lanes and Escape cancels; filters and layout persist", async ({
   page,
@@ -24,7 +24,7 @@ test("keyboard crosses empty lanes and Escape cancels; filters and layout persis
   await page.getByRole("option", { name: "A", exact: true }).click();
   await page.keyboard.press("Escape");
   await order(page, [one, three]);
-  await drag(page, one, three);
+  await reorder(page, () => drag(page, one, three));
   await order(page, [three, one]);
   await button(page, "清除筛选").click();
   await order(page, [two, three, one]);
@@ -39,11 +39,7 @@ test("keyboard crosses empty lanes and Escape cancels; filters and layout persis
   await expect(card(page, one).locator(".avatar")).toHaveCount(0);
   await expect(page.locator(".lanes")).toHaveCSS("--lane", "270px");
   async function keyMove(end: string) {
-    await card(page, two).focus();
-    await page.keyboard.press("Space");
-    await expect(page.locator(".lifted")).toBeVisible();
-    await expect(lane(page, "TODO")).toHaveClass(/hovering/);
-    await page.waitForTimeout(100);
+    await pickUpTodo(page, two);
     await page.keyboard.press("ArrowRight");
     await expect(lane(page, "IN_PROGRESS")).toHaveClass(/hovering/);
     await page.keyboard.press(end);
