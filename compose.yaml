@@ -1,0 +1,22 @@
+services:
+  board:
+    build: .
+    restart: unless-stopped
+    environment:
+      TRACKER_TOKEN: ${TRACKER_TOKEN:?Set a private TRACKER_TOKEN with at least 24 characters}
+      TRACKER_LOG_FORMAT: json
+      TRACKER_BACKUP_EVERY: ${TRACKER_BACKUP_EVERY:-0}
+      TRACKER_BACKUP_KEEP: ${TRACKER_BACKUP_KEEP:-7}
+      TRACKER_BACKUP_DIR: /data/backups
+    ports:
+      - "127.0.0.1:${QUESTCOUNTER_PORT:-18728}:18728"
+    volumes:
+      - board-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    stop_grace_period: 30s
+volumes:
+  board-data:

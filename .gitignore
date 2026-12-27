@@ -31,3 +31,5 @@ logs/
 *.bak
 *.backup
 coverage*
+/release/
+__pycache__/

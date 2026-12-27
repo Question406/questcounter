@@ -1,0 +1,1 @@
+QuestCounter writes board data in the board subdirectory. Mount a persistent volume here.
