@@ -1,4 +1,4 @@
-import type { MoveDetails } from "@/api/taskCommands";
+import { moveTask, transitions } from "./transitions";
 import { useProject } from "@/state/project";
 import { TaskPicker } from "./TaskPicker";
 import { Checks, emptyCheck } from "./Checks";
@@ -12,37 +12,13 @@ import { Button } from "@/ui/button";
 import { Input } from "@/ui/input";
 import { MarkdownInput } from "@/shared/markdown/markdown";
 import { type Move, allTasks } from "@/domain/board";
-import { type Status } from "@/domain/tasks";
 import { call } from "@/state/mutations";
 import { useApp, useDefaultAssignee } from "@/state/store";
-import { t, errorText, type MessageKey } from "@/locales/strings";
+import { t, errorText } from "@/locales/strings";
 import { QuestMark } from "@/ui/brand";
 import { Modal, Field, Actions } from "@/shared/editing/fields";
 import { owners } from "./owners";
 
-export const transitions: Record<
-  Status,
-  Partial<Record<Status, MessageKey>>
-> = {
-  TODO: { IN_PROGRESS: "claimAction" },
-  IN_PROGRESS: { DONE: "finish", BLOCKED: "block", TODO: "release" },
-  BLOCKED: { IN_PROGRESS: "resume", TODO: "release" },
-  DONE: { IN_PROGRESS: "reopen" },
-};
-export async function moveTask(move: Move, extra: MoveDetails = {}) {
-  const { task, ...destination } = move;
-  await call(
-    "move_task",
-    {
-      taskId: task.id,
-      projectId: task.projectId,
-      version: task.version,
-      ...destination,
-      ...extra,
-    },
-    move,
-  );
-}
 export function MoveForm({
   move,
   close,

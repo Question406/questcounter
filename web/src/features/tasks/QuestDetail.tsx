@@ -31,7 +31,8 @@ import {
   historyNote,
 } from "@/locales/strings";
 import { TaskForm } from "./TaskForm";
-import { MoveForm, transitions } from "./MoveForm";
+import { MoveForm } from "./MoveForm";
+import { transitions } from "./transitions";
 
 const TaskPlan = lazy(() => import("@/features/planning/TaskPlan"));
 export function QuestDetail({
