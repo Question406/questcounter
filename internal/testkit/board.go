@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/Question406/questcounter/internal/command"
+	"github.com/Question406/questcounter/internal/schema"
 	"github.com/Question406/questcounter/internal/storage"
 	"github.com/Question406/questcounter/internal/tracker"
 	"github.com/Question406/questcounter/internal/validation"
@@ -30,7 +31,7 @@ func Want[T comparable](t *testing.T, got, expected T) {
 
 func Open(t *testing.T, path string) *sql.DB {
 	t.Helper()
-	db, e := tracker.Database.Open(path, true)
+	db, e := schema.Board.Open(path, true)
 	Must(t, e)
 	t.Cleanup(func() { db.Close() })
 	return db

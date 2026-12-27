@@ -295,7 +295,7 @@ Each webhook POST sends JSON with `eventId`, `projectId`, `ruleId`, `title` and 
 | [cmd/board](cmd/board/) | Executable entry point for the server and command line. |
 | [internal/cli](internal/cli/) | Flags, environment settings, process lifecycle, HTTP client and localized summaries. |
 | [internal/tracker](internal/tracker/) | Board operations, transactions, API routes and reminder delivery. |
-| [internal/tracker/schema](internal/tracker/schema/) | Numbered SQL migrations. Append the next version here and keep any required data backfill in [upgrade.go](internal/tracker/upgrade.go). |
+| [internal/schema/migrations](internal/schema/migrations/) | Numbered SQL migrations. Append the next version here and keep any required data backfill in [upgrade.go](internal/schema/upgrade.go). |
 | [internal/storage](internal/storage/) | SQLite connections, integrity checks, backups and restores. |
 | [internal/schedule](internal/schedule/) | Recurrence calculations, time zones and previews shared by reminders and the calendar. |
 | [internal/httpapi](internal/httpapi/) | Host and origin checks, authentication, JSON responses and event streams. |

@@ -26,3 +26,16 @@ func Date(s string) string {
 
 // Version rejects missing or stale write preconditions.
 func Version(v *int64, n int64) { Require(v != nil && *v == n, 409, "conflict") }
+
+// ProgressDate recognizes dated progress titles in each supported language.
+func ProgressDate(title string) string {
+	for _, prefix := range []string{"Project progress · ", "项目进展 · ", "專案進展 · "} {
+		if strings.HasPrefix(title, prefix) && len(title) >= len(prefix)+10 {
+			d := title[len(prefix) : len(prefix)+10]
+			if _, err := time.Parse(time.DateOnly, d); err == nil {
+				return d
+			}
+		}
+	}
+	return ""
+}

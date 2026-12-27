@@ -3,33 +3,12 @@ package tracker
 import (
 	"encoding/json"
 	"strings"
-	"time"
 
 	"github.com/Question406/questcounter/internal/command"
 	"github.com/Question406/questcounter/internal/storage"
 	"github.com/Question406/questcounter/internal/validation"
 	"github.com/Question406/questcounter/web"
 )
-
-func legacyDate(title string) string {
-	for _, prefix := range []string{"Project progress · ", "项目进展 · ", "專案進展 · "} {
-		if strings.HasPrefix(title, prefix) && len(title) >= len(prefix)+10 {
-			d := title[len(prefix) : len(prefix)+10]
-			if _, err := time.Parse(time.DateOnly, d); err == nil {
-				return d
-			}
-		}
-	}
-	return ""
-}
-
-func (q query) backfill() {
-	for _, n := range q.Rows("SELECT id,title FROM project_knowledge WHERE kind='CONVENTION' AND progress_date=''") {
-		if d := legacyDate(n.Str("title")); d != "" {
-			q.Run("UPDATE project_knowledge SET progress_date=? WHERE id=?", d, n["id"])
-		}
-	}
-}
 
 func originalTemplate(body, assignee string) bool {
 	content := strings.Join(strings.Fields(body), " ")
@@ -54,7 +33,7 @@ func (q query) progressFields(pid, id int64, a command.Input) {
 	if a.Kind == "CONVENTION" {
 		d = validation.Date(a.ProgressDate)
 		if d == "" {
-			d = legacyDate(a.Title)
+			d = validation.ProgressDate(a.Title)
 		}
 	}
 	if a.Supersedes != nil {

@@ -12,9 +12,9 @@ import (
 	"github.com/Question406/questcounter/internal/command"
 	"github.com/Question406/questcounter/internal/reminders"
 	"github.com/Question406/questcounter/internal/schedule"
+	"github.com/Question406/questcounter/internal/schema"
 	"github.com/Question406/questcounter/internal/storage"
 	"github.com/Question406/questcounter/internal/testkit"
-	"github.com/Question406/questcounter/internal/tracker"
 )
 
 func TestDurableDelivery(t *testing.T) {
@@ -66,12 +66,12 @@ func TestDurableDelivery(t *testing.T) {
 	// Online backup while a single failed target has a pending retry.
 	backup := filepath.Join(dir, "snapshot.sqlite")
 	restored := filepath.Join(dir, "restored.sqlite")
-	testkit.Must(t, tracker.Database.Backup(path, backup))
-	if tracker.Database.Backup(path, backup) == nil {
+	testkit.Must(t, schema.Board.Backup(path, backup))
+	if schema.Board.Backup(path, backup) == nil {
 		t.Fatal("overwrote backup")
 	}
 	testkit.Must(t, db.Close())
-	testkit.Must(t, tracker.Database.Backup(backup, restored))
+	testkit.Must(t, schema.Board.Backup(backup, restored))
 	db = testkit.Open(t, restored)
 	engine = reminders.NewWorker(db, true, func() {})
 	testkit.Must(t, engine.Tick(context.Background(), tick+3))

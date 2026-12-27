@@ -1,16 +1,13 @@
 package tracker
 
 import (
-	"bytes"
 	"database/sql"
-	"encoding/json"
 	"errors"
 	"path/filepath"
-	"strings"
 	"testing"
-	"time"
 
 	"github.com/Question406/questcounter/internal/command"
+	"github.com/Question406/questcounter/internal/schema"
 	"github.com/Question406/questcounter/internal/storage"
 	"github.com/Question406/questcounter/internal/validation"
 )
@@ -31,7 +28,7 @@ func want[T comparable](t *testing.T, got, expected T) {
 
 func database(t *testing.T, path string) *sql.DB {
 	t.Helper()
-	db, e := Database.Open(path, true)
+	db, e := schema.Board.Open(path, true)
 	must(t, e)
 	t.Cleanup(func() { db.Close() })
 	return db
@@ -151,59 +148,4 @@ func TestSimultaneousWriters(t *testing.T) {
 		}
 	}
 	want(t, ok, 1)
-}
-
-func ts(s string) int64 {
-	v, e := time.Parse(time.RFC3339, s)
-	if e != nil {
-		panic(e)
-	}
-	return v.Unix()
-}
-
-func TestImportRoundTrip(t *testing.T) {
-	source := fresh(t)
-	cmd(t, source, "create_project", command.Input{Name: "synthetic"})
-	cmd(t, source, "create_tasks", command.Input{ProjectID: 1, Tasks: []command.Task{{Title: "before"}, {Title: "after", DependsOnIndexes: []int{1}}}})
-	claim := cmd(t, source, "claim_task", command.Input{TaskID: 1, Version: i(1), Assignee: str("tester")})
-	a := command.Input{TaskID: 1, ClaimToken: claim.Str("claimToken"), Detail: "review", BlockingTaskIDs: []int64{2}, Status: "IN_PROGRESS", Summary: "summary", CommitRef: "example", VerificationResults: []command.Verification{{Name: "smoke", Result: "PASSED"}}}
-	cmd(t, source, "block_task", a)
-	cmd(t, source, "update_task_status", a)
-	cmd(t, source, "complete_task", a)
-	cmd(t, source, "submit_knowledge_draft", command.Input{ProjectID: 1, Title: "Decision", Kind: "DECISION", Content: "Result", SourceTaskID: i(1)})
-	snap := snapshot{Format: "tracker-h2-v1", Tables: map[string][]storage.Row{}}
-	_, err := transaction(source, func(q query) any {
-		for _, spec := range strings.Split(strings.TrimSpace(columns), "\n") {
-			table, names, _ := strings.Cut(spec, " ")
-			items := []storage.Row{}
-			for _, r := range q.Rows("SELECT " + names + " FROM " + table) {
-				v := storage.Row{}
-				for _, k := range strings.Split(names, ",") {
-					v[k] = r[storage.ColumnName(k)]
-				}
-				items = append(items, v)
-			}
-			snap.Tables[table] = items
-		}
-		return nil
-	})
-	must(t, err)
-	data, err := json.Marshal(snap)
-	must(t, err)
-	target := fresh(t)
-	_, err = Import(target, bytes.NewReader(data))
-	must(t, err)
-	count(t, target, "SELECT count(*) FROM task_completion_verification v JOIN task_completion_evidence e ON e.id=v.evidence_id JOIN project_knowledge k ON e.task_id=k.source_task_id WHERE v.result='PASSED' AND k.kind='DECISION'", 1)
-	count(t, target, "SELECT count(*) FROM task_block_dependency WHERE blocking_task_id=2", 1)
-	if _, err = Import(target, bytes.NewReader(data)); err == nil {
-		t.Fatal("second import accepted")
-	}
-	broken := fresh(t)
-	snap.Tables["task_log"][0]["task_id"] = 999
-	data, err = json.Marshal(snap)
-	must(t, err)
-	if _, err = Import(broken, bytes.NewReader(data)); err == nil {
-		t.Fatal("orphan imported")
-	}
-	count(t, broken, "SELECT count(*) FROM project", 0)
 }

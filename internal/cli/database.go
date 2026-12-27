@@ -8,8 +8,8 @@ import (
 	"strings"
 	"syscall"
 
+	"github.com/Question406/questcounter/internal/schema"
 	"github.com/Question406/questcounter/internal/storage"
-	"github.com/Question406/questcounter/internal/tracker"
 )
 
 func (cfg config) databasePath() string {
@@ -36,7 +36,7 @@ func (cfg config) database(cmd, file string) error {
 			return errors.New("data directory in use")
 		}
 	}
-	db, err := tracker.Database.Open(cfg.databasePath(), cmd != "check")
+	db, err := schema.Board.Open(cfg.databasePath(), cmd != "check")
 	if err != nil {
 		return err
 	}
@@ -53,7 +53,7 @@ func (cfg config) database(cmd, file string) error {
 			return err
 		}
 		defer f.Close()
-		result, err := tracker.Import(db, f)
+		result, err := schema.Import(db, f)
 		if err != nil {
 			return err
 		}

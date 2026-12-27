@@ -32,7 +32,7 @@ The browser imports the JSON files through [strings.ts](../web/src/locales/strin
 
 The new-entry form uses `progressPrefix` and a local ISO date for the title. The editor stores a separate `progressDate` for each progress entry. The overview orders published `CONVENTION` entries by this date, then ID. Upgrades and undated CLI submissions can infer the date from the original English and Chinese title formats. Drafts and decisions do not enter the progress summary.
 
-The prefixes appear in persisted data. If a prefix changes, keep the old form in [the date parser](../internal/tracker/progress.go) and extend [the mixed-language tests](../internal/tracker/locale_test.go). Changing the display language does not rewrite existing entries.
+The prefixes appear in persisted data. If a prefix changes, keep the old form in [the date parser](../internal/validation/fields.go) and extend [the mixed-language tests](../internal/tracker/locale_test.go). Changing the display language does not rewrite existing entries.
 
 ## Appearance settings
 

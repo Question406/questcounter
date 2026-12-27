@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 
 	"github.com/Question406/questcounter/internal/httpapi"
+	"github.com/Question406/questcounter/internal/schema"
 	"github.com/Question406/questcounter/internal/tracker"
 )
 
@@ -30,7 +31,7 @@ func run() error {
 		return err
 	}
 	defer os.RemoveAll(dir)
-	db, err := tracker.Database.Open(filepath.Join(dir, "tracker.sqlite"), true)
+	db, err := schema.Board.Open(filepath.Join(dir, "tracker.sqlite"), true)
 	if err != nil {
 		return err
 	}

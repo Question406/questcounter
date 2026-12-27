@@ -8,7 +8,7 @@ import (
 	"os"
 
 	"github.com/Question406/questcounter/internal/command"
-	"github.com/Question406/questcounter/internal/tracker"
+	"github.com/Question406/questcounter/internal/schema"
 	"github.com/Question406/questcounter/licenses"
 )
 
@@ -68,14 +68,14 @@ func Run(a []string) error {
 	}
 	switch cmd {
 	case "backup":
-		return tracker.Database.Backup(dbpath, flags.Arg(0))
+		return schema.Board.Backup(dbpath, flags.Arg(0))
 	case "restore":
 		for _, ext := range []string{"", "-shm", "-wal", "-journal"} {
 			if _, err := os.Lstat(dbpath + ext); !os.IsNotExist(err) {
 				return errors.New("restore requires a fresh data directory")
 			}
 		}
-		return tracker.Database.Backup(flags.Arg(0), dbpath)
+		return schema.Board.Backup(flags.Arg(0), dbpath)
 	case "start":
 		return cfg.start(a[1:])
 	case "stop":
