@@ -60,7 +60,7 @@ export function Pages({ create }: { create: () => void }) {
       return (
         data.agenda && (
           <Suspense fallback={<div className="welcome">…</div>}>
-            <Daily key={view} waiting={view === "waiting"} />
+            <Daily data={data} key={view} waiting={view === "waiting"} />
           </Suspense>
         )
       );
