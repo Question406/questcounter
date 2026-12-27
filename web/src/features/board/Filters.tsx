@@ -1,5 +1,6 @@
-import { SelectButton } from "./batch";
-import { SavedViews, viewName } from "./views";
+import { SelectButton } from "./Selection";
+import { SavedViews } from "./SavedViews";
+import { viewName } from "./columns";
 import { type CSSProperties } from "react";
 import {
   Tag,

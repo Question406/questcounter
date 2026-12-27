@@ -1,3 +1,4 @@
+import { viewName } from "./columns";
 import { useState } from "react";
 import {
   ArrowDownWideNarrow,
@@ -11,33 +12,12 @@ import {
 import { Popover } from "radix-ui";
 import { useApp, set } from "@/state/store";
 import { call } from "@/state/mutations";
-import { type SavedView, type Board, type Filters } from "@/domain/board";
-import { type Task } from "@/domain/tasks";
+import { type SavedView, type Board } from "@/domain/board";
 import { t } from "@/locales/strings";
 import { Choice } from "@/ui/choices";
 import { Input } from "@/ui/input";
 import "./views.css";
-export function sortCards(list: Task[], sort: string) {
-  list.sort((a, b) => {
-    if (sort === "priority") return a.sortOrder - b.sortOrder;
-    if (sort === "recent") return b.id - a.id;
-    if (sort === "title")
-      return a.title.localeCompare(b.title, undefined, { numeric: true });
-    const key = sort === "due" ? "due" : "planDate";
-    return (a[key] || "~") < (b[key] || "~")
-      ? -1
-      : (a[key] || "~") > (b[key] || "~")
-        ? 1
-        : 0;
-  });
-}
-export function viewName(board: Board, f: Filters) {
-  return board.views.find((v) =>
-    Object.entries(JSON.parse(v.filter)).every(
-      ([key, value]) => (value || "") === (f[key as keyof Filters] || ""),
-    ),
-  )?.name;
-}
+
 export function SavedViews({ board }: { board: Board }) {
   const filter = useApp((s) => s.filter);
   const pending = useApp((s) => s.pending);
