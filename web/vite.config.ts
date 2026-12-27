@@ -15,5 +15,9 @@ export default defineConfig({
       },
     },
   },
-  server: { proxy: { "/api": "http://127.0.0.1:18728" } },
+  server: {
+    proxy: {
+      "/api": process.env.TRACKER_DEV_PROXY || "http://127.0.0.1:18728",
+    },
+  },
 });
