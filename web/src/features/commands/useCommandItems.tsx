@@ -23,7 +23,7 @@ import { Undo2 } from "lucide-react";
 import { undo } from "@/state/mutations";
 import { useUndo } from "@/state/undoTickets";
 import { go } from "@/state/navigation";
-import { useApp } from "@/state/store";
+import { useApp, useActiveProjects } from "@/state/store";
 import { capture, commands, startReminder } from "@/state/launcher";
 
 type Item = {
@@ -52,8 +52,7 @@ export function useCommandItems(
 ) {
   const results = useSearch(choosing ? "" : q);
   const projectId = useApp((s) => s.projectId);
-  const data = useApp((s) => s.data);
-  const projects = data?.projects.filter((p) => p.status === "ACTIVE") ?? [];
+  const projects = useActiveProjects();
   function close() {
     commands(false);
   }

@@ -1,3 +1,4 @@
+import { useProject } from "@/state/project";
 import { TaskHistory } from "./TaskHistory";
 import { useClaim } from "./claims";
 import { TaskActions } from "./TaskActions";
@@ -41,9 +42,8 @@ export function QuestDetail({
   const active = board.status === "ACTIVE";
   const sheet = useRef<HTMLDivElement>(null);
   const [editing, edit] = useState(false);
-  const data = useApp((s) => s.data);
+  const { detail } = useProject();
   const view = useApp((s) => s.view);
-  const detail = data?.detail;
   const shared = detail?.sharedDetails && !valid;
   const tasks = allTasks(board);
   const downstream = tasks.filter((i) => i.prerequisites.includes(task.id));

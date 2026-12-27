@@ -4,7 +4,7 @@ import { Checklist } from "./Checklist";
 import { useState } from "react";
 import { MessagesSquare, Plus } from "lucide-react";
 import { type Task } from "@/domain/tasks";
-import { useApp } from "@/state/store";
+import { useProject } from "@/state/project";
 import { t, stamp } from "@/locales/strings";
 import { DateField } from "@/ui/calendar";
 import "./taskPlan.css";
@@ -16,7 +16,7 @@ export default function TaskPlan({
   task: Task;
   active: boolean;
 }) {
-  const detail = useApp((s) => s.data?.detail);
+  const { detail } = useProject();
   const [adding, add] = useState(false);
   if (!detail || detail.id !== task.id) return null;
   const editable = active && task.status !== "DONE";

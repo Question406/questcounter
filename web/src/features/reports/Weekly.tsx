@@ -3,7 +3,7 @@ import { PageStatus } from "@/shared/pages/PageStatus";
 import { setReportScope } from "@/state/navigation";
 import { useState } from "react";
 import { CalendarRange, Folder, History, Pencil } from "lucide-react";
-import { useApp } from "@/state/store";
+import { useApp, useActiveProjects } from "@/state/store";
 import { Choice } from "@/ui/choice";
 import { Button } from "@/ui/button";
 import { Markdown } from "@/shared/markdown/markdown";
@@ -34,9 +34,7 @@ function Review({
   const [saved, select] = useState(0);
   const [editor, edit] = useState<ReportVersion>();
   const [generated, show] = useState(false);
-  const projects = useApp((s) => s.data!.projects).filter(
-    (p) => p.status === "ACTIVE",
-  );
+  const projects = useActiveProjects();
   const archive = report.drafts.find((d) => d.id === saved);
   const historical = archive && archive.endDay !== report.end;
   const activeDraft = historical ? undefined : report.draft;
@@ -200,7 +198,7 @@ function PriorDraft({
 export default function Weekly() {
   const selected = useApp((s) => s.scope);
   const project = useApp((s) =>
-    s.data!.projects.find((x) => x.id === selected && x.status === "ACTIVE"),
+    s.data?.projects.find((x) => x.id === selected && x.status === "ACTIVE"),
   );
   const scope = project?.id ?? 0;
   const historyPage = usePageQuery<Report>(

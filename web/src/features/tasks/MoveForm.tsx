@@ -14,7 +14,7 @@ import { Input } from "@/ui/input";
 import { MarkdownInput } from "@/shared/markdown/markdown";
 import { type Move, allTasks } from "@/domain/board";
 import { call } from "@/state/mutations";
-import { useApp, useDefaultAssignee } from "@/state/store";
+import { useDefaultAssignee } from "@/state/store";
 import { t, errorText } from "@/locales/strings";
 import { QuestMark } from "@/ui/brand";
 import { Modal, Field, Actions } from "@/shared/editing/fields";
@@ -41,15 +41,17 @@ export function MoveForm({
     [reviewDate, review] = useState(""),
     [files, changes] = useState(""),
     [link, setLink] = useState("");
-  const current = useApp((s) => s.data?.board);
+  const {
+    board: current,
+    reminders: { rules },
+  } = useProject();
   const [baseline, setBaseline] = useState(move);
-  const latest = current && allTasks(current).find((i) => i.id === task.id);
+  const latest = allTasks(current).find((i) => i.id === task.id);
   const stale =
     baseline.task.version !== latest?.version ||
-    baseline.boardVersion !== current?.boardVersion;
+    baseline.boardVersion !== current.boardVersion;
   const [error, setError] = useState("");
   const action = stage ? "recordStage" : transitions[task.status][status]!;
-  const rules = useProject().reminders.rules;
   const proof = stage || status === "DONE";
   async function submit() {
     if (proof && (!summary.trim() || !checks[0].name.trim()))

@@ -16,7 +16,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { setPlanningDay } from "@/state/navigation";
-import { useApp } from "@/state/store";
+import { useApp, useActiveProjects } from "@/state/store";
 import { DataPage, IconAction } from "@/shared/pages/DataPage";
 import { usePageQuery } from "@/shared/pages/usePageQuery";
 import { zoneQuery } from "@/lib/zoneQuery";
@@ -30,9 +30,7 @@ export default function CalendarPage() {
   const locale = useLocale(),
     today = localDate().slice(0, 10);
   const day = useApp((s) => s.planDay) || today,
-    projects = useApp((s) => s.data!.projects).filter(
-      (p) => p.status === "ACTIVE",
-    );
+    projects = useActiveProjects();
   const [mode, change] = useState(
     () =>
       modes.find((x) => x === sessionStorage.getItem("calendar-view")) ||

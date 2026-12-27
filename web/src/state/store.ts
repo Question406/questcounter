@@ -40,3 +40,8 @@ export function syncLayout(event: StorageEvent) {
 
 export const useDefaultAssignee = () =>
   useApp((s) => s.data?.defaultAssignee ?? "");
+
+export function useActiveProjects() {
+  const projects = useApp((s) => s.data?.projects);
+  return projects?.filter((project) => project.status === "ACTIVE") ?? [];
+}

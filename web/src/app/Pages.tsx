@@ -65,8 +65,6 @@ export function Pages({ create }: { create: () => void }) {
         )
       );
     default:
-      return (
-        data.agenda && <Overview projects={data.projects} create={create} />
-      );
+      return data.agenda && <Overview data={data} create={create} />;
   }
 }

@@ -1,3 +1,4 @@
+import type { AgendaSnapshot } from "@/api/snapshot";
 import { statusIcons } from "@/ui/statusIcons";
 import { ChevronRight, Folder, Plus, Search } from "lucide-react";
 import { type Group } from "./Agenda";
@@ -39,12 +40,13 @@ function Progress({ p }: { p: Project }) {
   );
 }
 export function Overview({
-  projects,
+  data,
   create,
 }: {
-  projects: Project[];
+  data: AgendaSnapshot;
   create: () => void;
 }) {
+  const { projects } = data;
   const [search, setSearch] = useState("");
   const [group, choose] = useState<Group>("");
   const active = projects.filter((p) => p.status === "ACTIVE");
@@ -106,7 +108,7 @@ export function Overview({
             })}
           </div>
           <Suspense fallback={<div className="agenda" aria-busy="true" />}>
-            <Agenda key={group} filter={group} choose={choose} />
+            <Agenda data={data} key={group} filter={group} choose={choose} />
           </Suspense>
           <div className="row">
             <h2>{t(group === "active" ? "active" : "overviewAll")}</h2>

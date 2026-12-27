@@ -10,7 +10,7 @@ import {
   ListTodo,
   CalendarRange,
 } from "lucide-react";
-import { useApp } from "@/state/store";
+import type { AgendaSnapshot } from "@/api/snapshot";
 import { go } from "@/state/navigation";
 import { type Status, type AgendaTask } from "@/domain/tasks";
 import { type Review } from "@/domain/projects";
@@ -35,13 +35,15 @@ const groupIcons = {
   allActive: ListTodo,
 };
 export function Agenda({
+  data,
   filter,
   choose,
 }: {
+  data: AgendaSnapshot;
   filter: Group;
   choose: (value: Group) => void;
 }) {
-  const { agenda = [], reviews = [], projects } = useApp((s) => s.data!);
+  const { agenda = [], reviews = [], projects } = data;
   const [search, find] = useState("");
   const today = localDate().slice(0, 10),
     limit = plus(today, 7);
