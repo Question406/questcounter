@@ -1,3 +1,4 @@
+import { read as readDraft, post } from "@/api/http";
 import { useEffect, useRef, useState } from "react";
 import { CloudCheck, CloudOff, Trash2, Cloud } from "lucide-react";
 import { toast } from "sonner";
@@ -6,14 +7,11 @@ import "./drafts.css";
 type Entry = { version: number; content: string; updatedAt?: string };
 const empty: Entry = { version: 0, content: "" };
 async function sync(key: string, version: number, content: string) {
-  const response = await fetch("/api/call/sync_draft", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "X-Tracker": "1" },
-    body: JSON.stringify({ draftKey: key, expectedVersion: version, content }),
+  return post<Entry>("sync_draft", {
+    draftKey: key,
+    expectedVersion: version,
+    content,
   });
-  if (!response.ok)
-    throw Error(response.status === 409 ? "conflict" : "server");
-  return (await response.json()) as Entry;
 }
 
 // Editors opt in with just their editable fields. Credentials, transport
@@ -36,17 +34,16 @@ export function useDraft<T extends object>(
   const current = useRef(empty),
     saving = useRef<Promise<void> | undefined>(undefined),
     finished = useRef(false);
-  const path = "/api/draft?key=" + encodeURIComponent(key);
+  const path = "draft?key=" + encodeURIComponent(key);
   const [epoch, retry] = useState(0);
   const loaded = useRef(false);
   useEffect(() => {
     let active = true;
+    const controller = new AbortController();
     async function load() {
       if (saving.current || finished.current) return;
       try {
-        const res = await fetch(path);
-        if (!res.ok) throw Error();
-        const next: Entry = await res.json();
+        const next = await readDraft<Entry>(path, controller.signal);
         if (
           !active ||
           finished.current ||
@@ -70,6 +67,7 @@ export function useDraft<T extends object>(
     window.addEventListener("focus", refresh);
     return () => {
       active = false;
+      controller.abort();
       clearInterval(timer);
       window.removeEventListener("focus", refresh);
     };

@@ -1,3 +1,4 @@
+import type { MoveDetails } from "@/api/taskCommands";
 import { useProject } from "@/state/project";
 import { TaskPicker } from "./TaskPicker";
 import { Checks, emptyCheck } from "./Checks";
@@ -28,10 +29,7 @@ export const transitions: Record<
   BLOCKED: { IN_PROGRESS: "resume", TODO: "release" },
   DONE: { IN_PROGRESS: "reopen" },
 };
-export async function moveTask(
-  move: Move,
-  extra: Record<string, unknown> = {},
-) {
+export async function moveTask(move: Move, extra: MoveDetails = {}) {
   const { task, ...destination } = move;
   await call(
     "move_task",

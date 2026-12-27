@@ -1,3 +1,5 @@
+import { ApiError, read } from "@/api/http";
+import type { Snapshot } from "@/api/snapshot";
 import { get, set } from "./store";
 
 let seq = 0,
@@ -6,27 +8,22 @@ export async function refresh() {
   const n = ++seq,
     { pid, tid } = get();
   try {
-    const resp = await fetch(
-      "/api/snapshot?" +
+    const data = await read<Snapshot>(
+      "snapshot?" +
         new URLSearchParams({
           project: pid ? String(pid) : "",
           task: tid ? String(tid) : "",
         }),
     );
-    const data = await resp.json();
+    if (n === seq) set({ data, auth: false, error: "" });
+  } catch (err) {
     if (n !== seq) return;
-    if (resp.status === 401) {
-      stream?.close();
-      set({ auth: true });
-      return;
-    }
-    if (!resp.ok) {
-      set({ error: data.error });
-      return;
-    }
-    set({ data, auth: false, error: "" });
-  } catch {
-    if (n === seq) set({ online: false, error: get().data ? "" : "server" });
+    if (err instanceof ApiError) {
+      if (err.status === 401) {
+        stream?.close();
+        set({ auth: true });
+      } else set({ error: err.message });
+    } else set({ online: false, error: get().data ? "" : "server" });
   }
 }
 export function connect() {

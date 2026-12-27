@@ -1,5 +1,6 @@
 import { useDraft } from "@/shared/editing/drafts";
-import { Merge, useCreate } from "@/shared/editing/editor";
+import { Merge } from "@/shared/editing/editor";
+import { useCreate } from "@/state/useCreate";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Input } from "@/ui/input";

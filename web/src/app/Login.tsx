@@ -1,3 +1,4 @@
+import { login, ApiError } from "@/api/http";
 import { toast } from "sonner";
 import { Button } from "@/ui/button";
 import { Input } from "@/ui/input";
@@ -13,12 +14,18 @@ export function Login() {
       onSubmit={async (e) => {
         e.preventDefault();
         const token = new FormData(e.currentTarget).get("token");
-        const res = await fetch("/api/session", {
-          method: "POST",
-          headers: { Authorization: "Bearer " + token, "X-Tracker": "1" },
-        }).catch(() => null);
-        if (res?.ok) connect();
-        else toast.error(t(res?.status === 401 ? "invalidToken" : "server"));
+        try {
+          await login(String(token));
+          connect();
+        } catch (error) {
+          toast.error(
+            t(
+              error instanceof ApiError && error.status === 401
+                ? "invalidToken"
+                : "server",
+            ),
+          );
+        }
       }}
     >
       <div className="row controls">

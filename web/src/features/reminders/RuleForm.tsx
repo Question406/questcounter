@@ -12,7 +12,8 @@ import { allTasks } from "@/domain/board";
 
 import { call } from "@/state/mutations";
 import { t, weekdays, errorText } from "@/locales/strings";
-import { Merge, same, useCreate } from "@/shared/editing/editor";
+import { Merge, same } from "@/shared/editing/editor";
+import { useCreate } from "@/state/useCreate";
 import { initialSchedule, wallTime } from "./timeZones";
 import { Schedule } from "./Schedule";
 import { plus } from "@/lib/dates";

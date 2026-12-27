@@ -1,3 +1,5 @@
+import type { Command, Params, Result } from "@/api/commands";
+import { post } from "@/api/http";
 import { create } from "zustand";
 import { toast } from "sonner";
 import { t, errorText } from "@/locales/strings";
@@ -42,44 +44,28 @@ export async function undo() {
       rememberUndo(stack.slice(0, -1));
   }
 }
-export async function call(
-  op: string,
-  params: Record<string, unknown>,
+export async function call<K extends Command>(
+  op: K,
+  params: Params<K>,
   move?: Move,
 ) {
   if (get().pending) throw new Error("saving");
-  const key = "claim-" + params.taskId,
+  const key = "claim-" + ("taskId" in params ? params.taskId : ""),
     claimToken = localStorage.getItem(key) || undefined;
   set({ pending: true, optimistic: move });
   try {
-    const send = () =>
-      fetch("/api/call/" + op, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-Tracker": "1",
-          "X-Undo-Session": session,
-        },
-        body: JSON.stringify({ ...params, claimToken }),
-      });
-    // Only replay idempotent creation requests if the response was lost.
-    const res = await send().catch((e) => {
-      if (params.requestId) return send();
-      throw e;
-    });
-    const out = await res.json();
-    if (!res.ok) throw new Error(out.error);
+    const out = await post<Result<K>>(
+      op,
+      { ...params, claimToken },
+      { session },
+    );
     if (out.undoKey)
       rememberUndo([...useUndo.getState().slice(-29), out.undoKey]);
     // Do not let a shortcut skip over an irreversible action and undo an unrelated earlier edit.
-    else if (
-      op !== "undo" &&
-      !["check_claim", "preview_rule", "test_channel"].includes(op)
-    )
-      rememberUndo([]);
+    else if (op !== "undo" && op !== "test_channel") rememberUndo([]);
     if (out.claimToken)
       localStorage.setItem("claim-" + out.taskId, out.claimToken);
-    if (out.taskId && ["DONE", "TODO"].includes(out.status))
+    if (out.taskId && ["DONE", "TODO"].includes(out.status ?? ""))
       localStorage.removeItem(key);
     return out;
   } catch (e) {

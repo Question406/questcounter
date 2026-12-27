@@ -288,7 +288,7 @@ export function Reminders() {
           </small>
           {active && d.target !== "board" && d.status === "pending" && (
             <div className="row">
-              {["retry", "cancel"].map((status) => (
+              {(["retry", "cancel"] as const).map((status) => (
                 <Button
                   key={status}
                   variant="outline"

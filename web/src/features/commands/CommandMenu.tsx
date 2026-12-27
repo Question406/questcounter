@@ -1,3 +1,4 @@
+import { read } from "@/api/http";
 import { useState, useEffect, useRef, type ReactNode } from "react";
 import {
   Activity,
@@ -95,11 +96,7 @@ export default function CommandMenu({ create }: { create: () => void }) {
     if (!q || choosing) return;
     const cancel = new AbortController();
     const timer = setTimeout(() => {
-      fetch("/api/search?q=" + encodeURIComponent(q), { signal: cancel.signal })
-        .then((r) => {
-          if (!r.ok) throw Error();
-          return r.json();
-        })
+      read<Hit[]>("search?q=" + encodeURIComponent(q), cancel.signal)
         .then((hits) => {
           if (!cancel.signal.aborted) set({ query: q, hits });
         })

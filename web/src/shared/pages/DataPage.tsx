@@ -1,3 +1,4 @@
+import { read as readPage } from "@/api/http";
 import { useEffect, useState, type ReactNode } from "react";
 import { Search, X, Ellipsis } from "lucide-react";
 import {
@@ -20,11 +21,7 @@ export function usePageData<T>(path: string) {
   useEffect(() => {
     if (!path) return;
     const ctrl = new AbortController();
-    fetch("/api/" + path, { signal: ctrl.signal })
-      .then((res) => {
-        if (!res.ok) throw Error();
-        return res.json();
-      })
+    readPage<T>(path, ctrl.signal)
       .then((value) => {
         if (!ctrl.signal.aborted) set({ path, value });
       })

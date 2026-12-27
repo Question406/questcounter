@@ -12,7 +12,7 @@ import { TimeField } from "@/ui/time";
 import { DateField } from "@/ui/calendar";
 import { t } from "@/locales/strings";
 import { parseCapture } from "./capture";
-import { useCreate } from "@/shared/editing/editor";
+import { useCreate } from "@/state/useCreate";
 import { capture } from "@/state/launcher";
 import "./quickAdd.css";
 

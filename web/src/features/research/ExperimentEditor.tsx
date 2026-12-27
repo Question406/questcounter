@@ -11,7 +11,8 @@ import {
 import { allTasks, type Board } from "@/domain/board";
 import { call } from "@/state/mutations";
 import { Actions, Field, ignore, Modal } from "@/shared/editing/fields";
-import { Merge, same, useCreate } from "@/shared/editing/editor";
+import { Merge, same } from "@/shared/editing/editor";
+import { useCreate } from "@/state/useCreate";
 import { Choice } from "@/ui/choices";
 import { Input } from "@/ui/input";
 import { MarkdownInput } from "@/shared/markdown/markdown";

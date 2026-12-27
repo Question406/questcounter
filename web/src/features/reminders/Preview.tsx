@@ -1,3 +1,4 @@
+import { post } from "@/api/http";
 import { useEffect, useState } from "react";
 import { CalendarClock, ChevronRight } from "lucide-react";
 import { t, errorText, useLocale } from "@/locales/strings";
@@ -9,17 +10,6 @@ export function usePreview(spec: Spec, update: (valid: boolean) => void) {
     [error, fail] = useState("");
   const { timezone, localTime, interval, frequency, weekdays, firstAt, align } =
     spec;
-  const body = JSON.stringify({
-    rule: {
-      timezone,
-      localTime,
-      interval,
-      frequency,
-      weekdays,
-      firstAt,
-      align,
-    },
-  });
   useEffect(() => {
     const abort = new AbortController();
     update(false);
@@ -27,15 +17,22 @@ export function usePreview(spec: Spec, update: (valid: boolean) => void) {
     fail("");
     const timer = setTimeout(async () => {
       try {
-        const response = await fetch("/api/call/preview_rule", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "X-Tracker": "1" },
-          body,
-          signal: abort.signal,
-        });
-        const out = await response.json();
+        const out = await post<{ runs: number[] }>(
+          "preview_rule",
+          {
+            rule: {
+              timezone,
+              localTime,
+              interval,
+              frequency,
+              weekdays,
+              firstAt,
+              align,
+            },
+          },
+          { signal: abort.signal },
+        );
         if (abort.signal.aborted) return;
-        if (!response.ok) throw new Error(out.error);
         set(out.runs);
         update(out.runs.length > 0);
         if (!out.runs.length) fail(t("past"));
@@ -47,7 +44,16 @@ export function usePreview(spec: Spec, update: (valid: boolean) => void) {
       clearTimeout(timer);
       abort.abort();
     };
-  }, [body, update]);
+  }, [
+    timezone,
+    localTime,
+    interval,
+    frequency,
+    weekdays,
+    firstAt,
+    align,
+    update,
+  ]);
   return { runs, error };
 }
 

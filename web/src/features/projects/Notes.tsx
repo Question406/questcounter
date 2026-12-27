@@ -23,7 +23,8 @@ import { useDefaultAssignee } from "@/state/store";
 import { call } from "@/state/mutations";
 import { localDate } from "@/lib/dates";
 import { t, stamp, dueDate } from "@/locales/strings";
-import { Merge, Reference, same, useCreate } from "@/shared/editing/editor";
+import { Merge, Reference, same } from "@/shared/editing/editor";
+import { useCreate } from "@/state/useCreate";
 
 export function Notes({ board }: { board: Board }) {
   const [editor, edit] = useState<{ note?: Note; correction?: Note }>();

@@ -18,7 +18,8 @@ import {
 import { type Board } from "@/domain/board";
 import { call } from "@/state/mutations";
 import { t } from "@/locales/strings";
-import { useCreate, same } from "@/shared/editing/editor";
+import { useCreate } from "@/state/useCreate";
+import { same } from "@/shared/editing/editor";
 import { Button } from "@/ui/button";
 import { Choice, Toggle } from "@/ui/choices";
 import { Input } from "@/ui/input";

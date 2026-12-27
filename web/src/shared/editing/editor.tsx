@@ -1,23 +1,8 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/ui/button";
 import { t, type MessageKey } from "@/locales/strings";
-import { call } from "@/state/mutations";
 
-export function useCreate() {
-  const last = useRef({ body: "", requestId: "" });
-  return (op: string, params: Record<string, unknown>) => {
-    const body = JSON.stringify([op, params]);
-    if (last.current.body !== body)
-      last.current = {
-        body,
-        requestId: Array.from(crypto.getRandomValues(new Uint32Array(4))).join(
-          "-",
-        ),
-      };
-    return call(op, { ...params, requestId: last.current.requestId });
-  };
-}
 export const same = (a: unknown, b: unknown) =>
   JSON.stringify(a) === JSON.stringify(b);
 export function canClose(container: Element | null) {

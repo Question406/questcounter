@@ -4,7 +4,8 @@ import { DueChanges } from "./TaskActions";
 import { TaskPicker } from "./TaskPicker";
 import { Choice, PersonInput } from "@/ui/choices";
 import { DateField } from "@/ui/calendar";
-import { Merge, same, useCreate } from "@/shared/editing/editor";
+import { Merge, same } from "@/shared/editing/editor";
+import { useCreate } from "@/state/useCreate";
 import { useState } from "react";
 import { Tag, Plus, ListPlus } from "lucide-react";
 import { toast } from "sonner";
@@ -76,7 +77,7 @@ export function TaskForm({
       await call("update_task_details", {
         projectId: board.id,
         taskId: task.id,
-        expectedVersion: base,
+        expectedVersion: base ?? task.version,
         restoreRules:
           !!values.due &&
           !task.due &&

@@ -1,3 +1,4 @@
+import { uploadAttachment } from "@/api/http";
 import { Suspense, lazy, useRef, useState, type ComponentProps } from "react";
 import { Paperclip, CodeXml, Sigma, Eye, Pencil } from "lucide-react";
 import { toast } from "sonner";
@@ -24,13 +25,7 @@ export function Markdown({
 }
 async function upload(file: File) {
   if (!file.size || file.size > 10 * 1024 * 1024) throw Error("fileLimit");
-  const response = await fetch(
-    "/api/attachments?" +
-      new URLSearchParams({ name: file.name || "image.png" }),
-    { method: "POST", headers: { "X-Tracker": "1" }, body: file },
-  );
-  const data = await response.json();
-  if (!response.ok) throw Error(data.error);
+  const data = await uploadAttachment(file);
   const name = String(data.name).replace(/[\[\]\\!_*\x60$]/g, "\\$&");
   return (data.image ? "!" : "") + "[" + name + "](" + data.url + ")";
 }

@@ -1,3 +1,4 @@
+import type { PlanOrder, ChecklistEdit } from "@/api/taskCommands";
 import { localDate, plus } from "@/lib/dates";
 import { useState, type ReactNode } from "react";
 import {
@@ -28,7 +29,7 @@ import "./taskPlan.css";
 export function plan(
   task: Pick<AgendaTask, "id" | "version">,
   planDate: string,
-  order: Record<string, unknown> = {},
+  order: PlanOrder = {},
 ) {
   return call("plan_task", {
     taskId: task.id,
@@ -208,7 +209,10 @@ function Checklist({
     version: number;
   }>();
   const busy = useApp((s) => s.pending);
-  function save(changes: Record<string, unknown>, op = "save_check_item") {
+  function save(
+    changes: ChecklistEdit,
+    op: "save_check_item" | "delete_check_item" = "save_check_item",
+  ) {
     return call(op, {
       taskId: task.id,
       expectedVersion: task.version,
