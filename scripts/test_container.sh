@@ -4,7 +4,12 @@ set -euo pipefail
 image=questcounter-preview:${GITHUB_RUN_ID:-local}
 volume=$(docker volume create)
 container=
+compose_project="qc-preview-$(openssl rand -hex 8)"
+compose_started=0
 cleanup() {
+  if (( compose_started )); then
+    docker compose -p "$compose_project" down --volumes
+  fi
   if [[ -n "$container" ]]; then docker rm -f "$container" >/dev/null; fi
   docker volume rm "$volume" >/dev/null
 }
@@ -12,6 +17,11 @@ trap cleanup EXIT
 TRACKER_TOKEN=$(openssl rand -hex 24)
 export TRACKER_TOKEN
 docker compose config --quiet
+# Also exercise a user's clean checkout. It must work without any release files.
+docker compose -p "$compose_project" build
+compose_started=1
+docker compose -p "$compose_project" up -d --wait --wait-timeout 90
+docker compose -p "$compose_project" exec -T board board doctor
 docker buildx build --platform linux/amd64 --build-arg BINARY_FROM=prebuilt --load -t "$image" .
 docker buildx build --platform linux/arm64 --build-arg BINARY_FROM=prebuilt --output type=oci,dest="$RUNNER_TEMP/arm64.tar" .
 start_board() {
