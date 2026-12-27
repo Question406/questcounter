@@ -5,7 +5,7 @@
 [![Checks](https://github.com/Question406/questcounter/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/Question406/questcounter/actions/workflows/checks.yml)
 [![Latest release](https://img.shields.io/github/v/release/Question406/questcounter)](https://github.com/Question406/questcounter/releases/latest)
 [![Go version](https://img.shields.io/github/go-mod/go-version/Question406/questcounter)](go.mod)
-[![Go coverage baseline](https://img.shields.io/badge/Go_coverage_baseline-61.9%25-blue)](VALIDATION.md#internal-package-coverage)
+[![Go coverage baseline](https://img.shields.io/badge/Go_coverage_baseline-62.3%25-blue)](VALIDATION.md#internal-package-coverage)
 [![Project license not selected](https://img.shields.io/badge/Project_license-unset-lightgrey)](NOTICE.md)
 
 [CLI and operations](docs/operations.md) · [Docker and Homebrew](docs/distribution.md) · [Contributing](CONTRIBUTING.md) · [Security reports](SECURITY.md)

@@ -19,7 +19,14 @@ var (
 )
 
 func version() error {
-	return printJSON(map[string]string{"name": tracker.Product, "version": tracker.Release, "commit": Revision, "sourceTime": SourceTime, "go": runtime.Version(), "platform": runtime.GOOS + "/" + runtime.GOARCH})
+	return printJSON(map[string]string{
+		"name":       tracker.Product,
+		"version":    tracker.Release,
+		"commit":     Revision,
+		"sourceTime": SourceTime,
+		"go":         runtime.Version(),
+		"platform":   runtime.GOOS + "/" + runtime.GOARCH,
+	})
 }
 
 // Do not print URLs, tokens, response bodies or claim paths in a diagnostic.

@@ -2,7 +2,7 @@
 
 ## Internal package coverage
 
-The development command `make coverage` measured 61.9% statement coverage across `./internal/...` on macOS arm64 using Go 1.26.12. This is the fixed baseline shown in the README. The [Checks workflow](https://github.com/Question406/questcounter/actions/workflows/checks.yml) reports the current result and attaches the coverage profile and HTML report.
+The development command `make coverage` measured 62.3% statement coverage across `./internal/...` on macOS arm64 using Go 1.26.12. This is the fixed baseline shown in the README. The [Checks workflow](https://github.com/Question406/questcounter/actions/workflows/checks.yml) reports the current result and attaches the coverage profile and HTML report.
 
 ## Distribution and upgrade rehearsal
 
