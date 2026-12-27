@@ -47,8 +47,24 @@ func localAddress(data string) (string, error) {
 	return fmt.Sprintf("127.0.0.1:%d", port), nil
 }
 
-var addr string
-var dir = env("TRACKER_DATA", dataHome(os.Getenv("HOME")))
-var token = os.Getenv("TRACKER_TOKEN")
+// Each invocation owns its flags, data directory and credentials.
+type config struct {
+	dir, addr     string
+	url, token    string
+	local, paused bool
+}
 
-func base() string { return strings.TrimRight(env("TRACKER_URL", "http://"+addr), "/") }
+func loadConfig() config {
+	return config{
+		dir:   env("TRACKER_DATA", dataHome(os.Getenv("HOME"))),
+		url:   os.Getenv("TRACKER_URL"),
+		token: os.Getenv("TRACKER_TOKEN"),
+	}
+}
+
+func (cfg config) baseURL() string {
+	if cfg.url != "" {
+		return strings.TrimRight(cfg.url, "/")
+	}
+	return "http://" + cfg.addr
+}

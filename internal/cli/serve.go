@@ -19,22 +19,22 @@ import (
 	"github.com/Question406/questcounter/internal/tracker"
 )
 
-func serve(db *sql.DB, local, paused bool, assignee, sharedOwner string) error {
-	host, _, err := net.SplitHostPort(addr)
+func (cfg config) serve(db *sql.DB, assignee, sharedOwner string) error {
+	host, _, err := net.SplitHostPort(cfg.addr)
 	if err != nil {
 		return err
 	}
-	if (!httpapi.Loopback(host) || token != "") && len(token) < 24 {
+	if (!httpapi.Loopback(host) || cfg.token != "") && len(cfg.token) < 24 {
 		return errors.New("set TRACKER_TOKEN (at least 24 characters)")
 	}
-	ln, err := net.Listen("tcp", addr)
+	ln, err := net.Listen("tcp", cfg.addr)
 	if err != nil {
 		return err
 	}
 	defer ln.Close()
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
-	control := filepath.Join(dir, "control.sock")
+	control := filepath.Join(cfg.dir, "control.sock")
 	if f, e := os.Lstat(control); e == nil && f.Mode()&os.ModeSocket != 0 {
 		os.Remove(control)
 	}
@@ -62,9 +62,9 @@ func serve(db *sql.DB, local, paused bool, assignee, sharedOwner string) error {
 			conn.Close()
 		}
 	}()
-	s := tracker.NewServer(db, tracker.Config{Token: token, LocalHooks: local, Paused: paused, DefaultAssignee: assignee, SharedDetailsOwner: sharedOwner})
+	s := tracker.NewServer(db, tracker.Config{Token: cfg.token, LocalHooks: cfg.local, Paused: cfg.paused, DefaultAssignee: assignee, SharedDetailsOwner: sharedOwner})
 	srv := http.Server{Handler: s.Handler(), ReadHeaderTimeout: 5 * time.Second, BaseContext: func(net.Listener) context.Context { return ctx }}
-	pidFile := filepath.Join(dir, "server.pid")
+	pidFile := filepath.Join(cfg.dir, "server.pid")
 	if err = os.WriteFile(pidFile, []byte(strconv.Itoa(os.Getpid())), 0600); err != nil {
 		return err
 	}
@@ -72,7 +72,7 @@ func serve(db *sql.DB, local, paused bool, assignee, sharedOwner string) error {
 	ended := make(chan struct{})
 	go func() {
 		defer close(ended)
-		if !paused {
+		if !cfg.paused {
 			s.RunScheduler(ctx)
 		}
 	}()
@@ -84,7 +84,7 @@ func serve(db *sql.DB, local, paused bool, assignee, sharedOwner string) error {
 		srv.Shutdown(timeout)
 		close(shutdown)
 	}()
-	log.Printf("%s %s · %s, reminders paused=%v", tracker.Product, tracker.Release, ln.Addr(), paused)
+	log.Printf("%s %s · %s, reminders paused=%v", tracker.Product, tracker.Release, ln.Addr(), cfg.paused)
 	err = srv.Serve(ln)
 	cancel()
 	<-shutdown

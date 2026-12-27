@@ -12,12 +12,14 @@ func must(t *testing.T, err error) {
 		t.Fatal(err)
 	}
 }
+
 func want[T comparable](t *testing.T, got, expected T) {
 	t.Helper()
 	if got != expected {
 		t.Fatalf("got %v want %v", got, expected)
 	}
 }
+
 func TestBrandUpgradeKeepsExistingDataAndPort(t *testing.T) {
 	home := t.TempDir()
 	old := filepath.Join(home, ".projtracker")
@@ -45,4 +47,22 @@ func TestBrandUpgradeKeepsExistingDataAndPort(t *testing.T) {
 	must(t, os.Mkdir(current, 0700))
 	must(t, os.WriteFile(filepath.Join(current, "tracker.sqlite"), nil, 0600))
 	want(t, dataHome(home), current)
+}
+
+func TestConfigIsPerInvocation(t *testing.T) {
+	t.Setenv("TRACKER_DATA", t.TempDir())
+	t.Setenv("TRACKER_URL", "https://first.example/")
+	t.Setenv("TRACKER_TOKEN", "first")
+	first := loadConfig()
+	t.Setenv("TRACKER_URL", "")
+	t.Setenv("TRACKER_TOKEN", "second")
+	second := loadConfig()
+	second.addr = "127.0.0.1:1234"
+	want(t, first.baseURL(), "https://first.example")
+	want(t, first.token, "first")
+	want(t, second.baseURL(), "http://127.0.0.1:1234")
+	want(t, second.token, "second")
+	if newClaims(first.dir, first.baseURL()) == newClaims(second.dir, second.baseURL()) {
+		t.Fatal("two endpoints share a claim directory")
+	}
 }
