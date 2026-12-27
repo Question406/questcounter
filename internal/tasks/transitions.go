@@ -41,6 +41,9 @@ func (q Board) move(pid int64, t storage.Row, op string, a command.Input) storag
 		to = "TODO"
 	case "update_task_status":
 		validation.Require(to == "TODO" || to == "IN_PROGRESS", 422, "workflow")
+	default:
+		// Only an explicit board move may use an arbitrary target column.
+		validation.Require(op == "move_task", 404, "tool")
 	}
 	result := storage.Row{"id": id, "taskId": id, "status": to, "version": t.Num("version") + 1}
 	if from == to && op == "move_task" {

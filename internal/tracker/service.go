@@ -10,6 +10,7 @@ import (
 	"github.com/Question406/questcounter/internal/reminders"
 	"github.com/Question406/questcounter/internal/storage"
 	"github.com/Question406/questcounter/internal/undo"
+	"github.com/Question406/questcounter/internal/validation"
 )
 
 const Product = "QuestCounter"
@@ -42,9 +43,8 @@ func (s *Service) Call(ctx context.Context, op string, a command.Input, session 
 		case "check_claim":
 			return storage.Row{"valid": q.tasks().CheckClaim(a.TaskID, a.ClaimToken)}
 		case "preview_rule":
-			if a.Rule != nil {
-				return storage.Row{"runs": a.Rule.Preview(time.Now().Unix())}
-			}
+			validation.Require(a.Rule != nil, 422, "rule")
+			return storage.Row{"runs": a.Rule.Preview(time.Now().Unix())}
 		case "undo":
 			return undo.Reverse(tx, session, a.UndoKey)
 		}
