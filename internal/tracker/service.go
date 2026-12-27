@@ -9,6 +9,7 @@ import (
 	"github.com/Question406/questcounter/internal/command"
 	"github.com/Question406/questcounter/internal/reminders"
 	"github.com/Question406/questcounter/internal/storage"
+	"github.com/Question406/questcounter/internal/undo"
 )
 
 const Product = "QuestCounter"
@@ -45,8 +46,8 @@ func (s *Service) Call(ctx context.Context, op string, a command.Input, session 
 				return storage.Row{"runs": a.Rule.Preview(time.Now().Unix())}
 			}
 		case "undo":
-			return q.undo(session, a.UndoKey)
+			return undo.Reverse(tx, session, a.UndoKey)
 		}
-		return q.withUndo(op, a, session)
+		return undo.Record(tx, op, a, session, func() storage.Row { return q.command(op, a) })
 	})
 }

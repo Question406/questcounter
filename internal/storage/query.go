@@ -1,6 +1,8 @@
 package storage
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"strings"
 	"time"
@@ -90,3 +92,10 @@ func Now() string { return time.Now().UTC().Format(time.RFC3339Nano) }
 
 // JSON serializes a value for a JSON column in the current transaction.
 func JSON(v any) string { b, err := json.Marshal(v); Must(err); return string(b) }
+
+// Fingerprint returns the lowercase SHA-256 encoding used for board keys
+// and creation receipts. Existing rows depend on this exact representation.
+func Fingerprint(value string) string {
+	sum := sha256.Sum256([]byte(value))
+	return hex.EncodeToString(sum[:])
+}

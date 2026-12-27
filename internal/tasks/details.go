@@ -16,7 +16,7 @@ func sharesTaskDetails(t storage.Row, owner string) bool {
 
 func (q Board) editDetails(pid int64, t storage.Row, op string, a command.Input) storage.Row {
 	oldDue := t.Str("due")
-	claimed := a.ClaimToken != "" && t.Str("claimHash") == claimHash(a.ClaimToken)
+	claimed := a.ClaimToken != "" && t.Str("claimHash") == storage.Fingerprint(a.ClaimToken)
 	// The holder of a blocked task keeps the full editor.
 	limited := t["status"] == "BLOCKED" && q.SharedDetailsOwner != "" && !claimed
 	if t["status"] == "IN_PROGRESS" || limited {

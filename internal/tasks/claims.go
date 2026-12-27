@@ -1,8 +1,7 @@
 package tasks
 
 import (
-	"crypto/sha256"
-	"fmt"
+	"github.com/Question406/questcounter/internal/storage"
 )
 
 func value(s *string) string {
@@ -12,9 +11,7 @@ func value(s *string) string {
 	return ""
 }
 
-func claimHash(token string) string { return fmt.Sprintf("%x", sha256.Sum256([]byte(token))) }
-
 // CheckClaim tests a credential without putting it in any read response.
 func (q Board) CheckClaim(id int64, token string) bool {
-	return q.Number("SELECT count(*) FROM task WHERE id=? AND claim_hash=?", id, claimHash(token)) == 1
+	return q.Number("SELECT count(*) FROM task WHERE id=? AND claim_hash=?", id, storage.Fingerprint(token)) == 1
 }

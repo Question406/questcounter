@@ -53,7 +53,7 @@ func (q Board) move(pid int64, t storage.Row, op string, a command.Input) storag
 		from == "BLOCKED" && (to == "TODO" || to == "IN_PROGRESS") ||
 		from == "DONE" && to == "IN_PROGRESS", 422, "transition")
 	if (from == "IN_PROGRESS" || from == "BLOCKED") && op != "reset_task_claim" {
-		validation.Require(secret != "" && secret == claimHash(a.ClaimToken), 403, "claim")
+		validation.Require(secret != "" && secret == storage.Fingerprint(a.ClaimToken), 403, "claim")
 	}
 	if to == "IN_PROGRESS" || to == "DONE" {
 		validation.Require(q.Number("SELECT COUNT(*) FROM task_dependency d JOIN task p ON p.id=d.depends_on_task_id WHERE d.task_id=? AND p.status!='DONE'", id) == 0, 422, "dependency")
@@ -68,7 +68,7 @@ func (q Board) move(pid int64, t storage.Row, op string, a command.Input) storag
 		}
 		owner = validation.Text(value(a.Assignee), 60)
 		token := rand.Text()
-		secret = claimHash(token)
+		secret = storage.Fingerprint(token)
 		result["claimToken"] = token
 		claimed = storage.Now()
 	}

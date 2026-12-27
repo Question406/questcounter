@@ -18,7 +18,7 @@ func (q Board) taskAction(pid int64, t storage.Row, op string, a command.Input) 
 		owner := validation.Text(value(a.Assignee), 60)
 		reason := validation.Text(a.Note, 4000)
 		token := rand.Text()
-		q.Run("UPDATE task SET claim_hash=?,assignee=?,claimed_at=?,updated_at=?,version=version+1 WHERE id=?", claimHash(token), owner, storage.Now(), storage.Now(), id)
+		q.Run("UPDATE task SET claim_hash=?,assignee=?,claimed_at=?,updated_at=?,version=version+1 WHERE id=?", storage.Fingerprint(token), owner, storage.Now(), storage.Now(), id)
 		q.audit(id, t.Str("status"), t.Str("status"), t.Str("assignee")+" → "+owner+" · "+reason)
 		return storage.Row{"taskId": id, "status": t["status"], "claimToken": token}
 	}

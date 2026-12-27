@@ -12,7 +12,7 @@ import (
 func creationKey(op string, a command.Input) string {
 	b, err := json.Marshal(a)
 	storage.Must(err)
-	return hash(op + string(b))
+	return storage.Fingerprint(op + string(b))
 }
 
 // Before optional assignees, omitted names and explicit blanks both encoded

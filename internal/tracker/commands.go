@@ -1,9 +1,6 @@
 package tracker
 
 import (
-	"crypto/sha256"
-	"fmt"
-
 	"github.com/Question406/questcounter/internal/command"
 	"github.com/Question406/questcounter/internal/reminders"
 	"github.com/Question406/questcounter/internal/reports"
@@ -11,8 +8,6 @@ import (
 	"github.com/Question406/questcounter/internal/storage"
 	"github.com/Question406/questcounter/internal/validation"
 )
-
-func hash(token string) string { return fmt.Sprintf("%x", sha256.Sum256([]byte(token))) }
 
 func (q query) execute(op string, a command.Input) storage.Row {
 	validation.Require(command.Lookup(op) != "", 404, "tool")

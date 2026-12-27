@@ -1,8 +1,6 @@
 package reminders
 
 import (
-	"crypto/sha256"
-	"fmt"
 	"net/url"
 	"os"
 	"slices"
@@ -33,7 +31,7 @@ func channelFor(q storage.Tx, target string) int64 {
 	}
 	u, e := url.Parse(target)
 	validation.Require(e == nil && u.Host != "", 422, "hookFormat")
-	return q.Run("INSERT INTO channel(name,target) VALUES(?,?)", u.Host+" · "+fmt.Sprintf("%x", sha256.Sum256([]byte(target)))[:10], target)
+	return q.Run("INSERT INTO channel(name,target) VALUES(?,?)", u.Host+" · "+storage.Fingerprint(target)[:10], target)
 }
 
 func SaveChannel(q storage.Tx, a command.Input, local bool) storage.Row {
