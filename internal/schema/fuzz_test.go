@@ -2,9 +2,10 @@ package schema_test
 
 import (
 	"bytes"
+	"testing"
+
 	"github.com/Question406/questcounter/internal/schema"
 	"github.com/Question406/questcounter/internal/testkit"
-	"testing"
 )
 
 func FuzzSnapshotImport(f *testing.F) {

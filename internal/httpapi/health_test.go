@@ -1,9 +1,10 @@
 package httpapi
 
 import (
+	"testing"
+
 	"github.com/Question406/questcounter/internal/testkit"
 	"github.com/Question406/questcounter/internal/tracker"
-	"testing"
 )
 
 func TestLiveWhenDatabaseUnavailable(t *testing.T) {

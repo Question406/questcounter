@@ -1,11 +1,12 @@
 package httpapi
 
 import (
-	"github.com/Question406/questcounter/internal/testkit"
-	"github.com/Question406/questcounter/internal/tracker"
 	"os"
 	"strings"
 	"testing"
+
+	"github.com/Question406/questcounter/internal/testkit"
+	"github.com/Question406/questcounter/internal/tracker"
 )
 
 func TestHealthGolden(t *testing.T) {

@@ -1,9 +1,10 @@
 package schedule
 
 import (
-	"github.com/Question406/questcounter/internal/validation"
 	"testing"
 	"time"
+
+	"github.com/Question406/questcounter/internal/validation"
 )
 
 // Only documented input rejections are expected. A different panic is a bug.
