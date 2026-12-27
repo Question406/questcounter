@@ -1,4 +1,4 @@
-package tracker
+package research
 
 import (
 	"net/url"
@@ -24,7 +24,7 @@ func reference(value string, directory bool) string {
 	return s
 }
 
-func (q query) resource(pid int64, op string, a command.Input) storage.Row {
+func SaveResource(q storage.Tx, pid int64, op string, a command.Input) storage.Row {
 	id := a.ResourceID
 	if id != 0 || op != "save_resource" {
 		r := q.One("SELECT * FROM resource WHERE id=? AND project_id=?", id, pid)
@@ -50,6 +50,6 @@ func (q query) resource(pid int64, op string, a command.Input) storage.Row {
 	return q.One("SELECT id,version FROM resource WHERE id=?", id)
 }
 
-func (q query) resources(pid int64) []storage.Row {
+func Resources(q storage.Tx, pid int64) []storage.Row {
 	return q.Rows("SELECT * FROM resource WHERE project_id=? ORDER BY pinned DESC,updated_at DESC,id DESC", pid)
 }

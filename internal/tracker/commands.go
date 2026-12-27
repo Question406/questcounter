@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/Question406/questcounter/internal/command"
+	"github.com/Question406/questcounter/internal/research"
 	"github.com/Question406/questcounter/internal/storage"
 	"github.com/Question406/questcounter/internal/validation"
 )
@@ -46,9 +47,9 @@ func (q query) execute(op string, a command.Input) storage.Row {
 	case "batch_tasks":
 		return q.batch(pid, a)
 	case "save_experiment", "archive_experiment":
-		return q.saveExperiment(pid, op, a)
+		return research.SaveExperiment(q.Tx, pid, op, a)
 	case "save_resource", "delete_resource":
-		return q.resource(pid, op, a)
+		return research.SaveResource(q.Tx, pid, op, a)
 	case "quick_add":
 		return q.quickAdd(pid, a)
 	case "create_tasks":

@@ -1,4 +1,5 @@
-package tracker
+// Package research manages experiment revisions and project references.
+package research
 
 import (
 	"encoding/json"
@@ -9,7 +10,7 @@ import (
 	"github.com/Question406/questcounter/internal/validation"
 )
 
-func (q query) saveExperiment(pid int64, op string, a command.Input) storage.Row {
+func SaveExperiment(q storage.Tx, pid int64, op string, a command.Input) storage.Row {
 	id := a.ExperimentID
 	if id != 0 || op == "archive_experiment" {
 		old := q.One("SELECT * FROM experiment WHERE project_id=? AND id=?", pid, id)
@@ -49,11 +50,11 @@ func (q query) saveExperiment(pid int64, op string, a command.Input) storage.Row
 	return q.One("SELECT id,version FROM experiment WHERE id=?", id)
 }
 
-func (q query) experiments(pid int64) []storage.Row {
+func Experiments(q storage.Tx, pid int64) []storage.Row {
 	return q.Rows("SELECT * FROM experiment WHERE project_id=? ORDER BY archived,day DESC,id DESC", pid)
 }
 
-func (q query) revisions(pid, id int64) []storage.Row {
+func Revisions(q storage.Tx, pid, id int64) []storage.Row {
 	result := []storage.Row{q.One("SELECT * FROM experiment WHERE project_id=? AND id=?", pid, id)}
 	for _, r := range q.Rows("SELECT record FROM experiment_revision WHERE experiment_id=? ORDER BY version DESC", id) {
 		var rec storage.Row

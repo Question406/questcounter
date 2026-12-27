@@ -1,6 +1,7 @@
 package tracker
 
 import (
+	"github.com/Question406/questcounter/internal/research"
 	"github.com/Question406/questcounter/internal/storage"
 )
 
@@ -18,9 +19,10 @@ func (v View) Project(pid int64) ProjectView {
 func (v ProjectView) Timeline(zone string) []storage.Row {
 	return v.q.timeline(v.pid, viewerZone(zone))
 }
-func (v ProjectView) Experiments() []storage.Row       { return v.q.experiments(v.pid) }
-func (v ProjectView) Revisions(id int64) []storage.Row { return v.q.revisions(v.pid, id) }
-func (v ProjectView) Resources() []storage.Row         { return v.q.resources(v.pid) }
+
+func (v ProjectView) Experiments() []storage.Row       { return research.Experiments(v.q.Tx, v.pid) }
+func (v ProjectView) Revisions(id int64) []storage.Row { return research.Revisions(v.q.Tx, v.pid, id) }
+func (v ProjectView) Resources() []storage.Row         { return research.Resources(v.q.Tx, v.pid) }
 func (v ProjectView) Board() storage.Row               { return v.q.board(v.pid) }
 func (v ProjectView) Reminders() storage.Row           { return v.q.reminders(v.pid) }
 func (v ProjectView) Task(id int64) storage.Row        { return v.q.taskDetail(v.project, id) }

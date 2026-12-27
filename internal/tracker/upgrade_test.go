@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/Question406/questcounter/internal/command"
+	"github.com/Question406/questcounter/internal/research"
 	"github.com/Question406/questcounter/internal/schedule"
 	"github.com/Question406/questcounter/internal/storage"
 )
@@ -150,8 +151,8 @@ func TestResearchUpgradePreservesPersonalWorkspace(t *testing.T) {
 	_, err = transaction(db, func(q query) any {
 		want(t, q.followups(0)[0].Str("person"), "Morgan")
 		want(t, q.timeline(1, viewerZone("UTC"))[0].Str("day"), "2027-01-01")
-		want(t, len(q.experiments(1)), 0)
-		want(t, len(q.resources(1)), 0)
+		want(t, len(research.Experiments(q.Tx, 1)), 0)
+		want(t, len(research.Resources(q.Tx, 1)), 0)
 		return nil
 	})
 	must(t, err)
