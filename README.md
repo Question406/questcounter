@@ -12,7 +12,7 @@ One Go process serves the React interface, JSON API and server-sent events (SSE)
 
 ## Starting a local board
 
-If a server already hosts your projects, [connect to it](#remote-access) and keep a single scheduler running. For a new local board, download or [build](#building-for-macos-and-linux) the executable for your platform. In a macOS or Linux terminal, run the following commands from its directory.
+If a server already hosts your projects, [connect to it](#remote-access) and keep a single scheduler running. For a new local board, [download](https://github.com/Question406/questcounter/releases/latest) or [build](#building-for-macos-and-linux) the executable for your platform. In a macOS or Linux terminal, run the following commands from its directory.
 
 ```sh
 chmod +x ./board
@@ -378,6 +378,23 @@ do
     go build -buildvcs=false -trimpath -ldflags="-s -w" -o "bin/board-$target" ./cmd/board
 done
 ```
+
+## Publishing a GitHub Release
+
+Push a version tag on a commit that contains the [Release workflow](.github/workflows/release.yml). For example, to publish version `1.7.0` from the current commit, run the following commands.
+
+```sh
+git tag -a v1.7.0 -m "QuestCounter 1.7.0"
+git push origin v1.7.0
+```
+
+Use `vMAJOR.MINOR.PATCH` for a stable release. A suffix such as `-rc.1` creates a prerelease and leaves **Latest** unchanged. The workflow sets the npm versions in its temporary checkout and passes the same version to the Go linker. It does not commit these changes. Local development builds keep their source version.
+
+To preview a release, open [Actions → Release](https://github.com/Question406/questcounter/actions/workflows/release.yml), select **Run workflow**, choose a branch and enter a proposed tag. The preview runs the build and tests, displays the notes in the job summary and saves a `release` artifact for three days. It cannot create a tag or publish a release.
+
+The notes list up to 20 first-parent commit titles since the most recent reachable stable release and link to the full comparison. Use descriptive English commit titles. The build embeds the same web assets in all four executables, checks the version and runs the Linux amd64 binary against an isolated database.
+
+Only a tag push can run the publishing job. It uses the built-in `GITHUB_TOKEN` to create a draft, upload the four executables and `SHA256SUMS`, and verify all five digests before publication. If an upload stops midway, rerun the failed job. The job resumes a matching draft, refuses to replace different assets and leaves published releases untouched.
 
 ## SQLite backup and recovery
 

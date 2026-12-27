@@ -1,0 +1,174 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Preview version (for example v1.7.0-rc.1). This never publishes.
+        required: true
+        type: string
+
+concurrency:
+  group: release-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    if: github.event_name == 'workflow_dispatch' || !github.event.deleted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Generate release notes from published tags and commit history
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir release
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '.[] | select(.draft == false and .prerelease == false) | .tag_name' |
+            python3 scripts/release_notes.py > release/RELEASE.md
+          cat release/RELEASE.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26.15.1'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Build the UI and test the tagged source
+        run: |
+          (cd web && npm version "${TAG#v}" --no-git-tag-version --allow-same-version --ignore-scripts)
+          python3 -B -m unittest discover -s scripts -p 'test_release_notes.py'
+          make ui
+          go mod download
+          go mod verify
+          go vet ./...
+          go test -race ./...
+          npm --prefix web run test:unit
+
+      - name: Cross-compile, verify the release version and hash the executables
+        run: |
+          version_flag="-X=github.com/Question406/questcounter/internal/tracker.Release=${TAG#v}"
+          for target in darwin-amd64 darwin-arm64 linux-amd64 linux-arm64; do
+            file="release/board-$target"
+            GOOS="${target%-*}" GOARCH="${target#*-}" CGO_ENABLED=0 \
+              go build -buildvcs=false -trimpath -ldflags="-s -w $version_flag" -o "$file" ./cmd/board
+            go version -m "$file" | grep -F "GOOS=${target%-*}"
+            go version -m "$file" | grep -F "GOARCH=${target#*-}"
+            grep -aFq "${TAG#v}" "$file"
+          done
+          cp release/board-linux-amd64 board
+          GOFLAGS="-ldflags=$version_flag" npm --prefix web test -- tests/app/release.spec.ts
+          cd release
+          sha256sum board-* > SHA256SUMS
+          sha256sum --check SHA256SUMS
+
+      - name: Check the Linux amd64 executable with an isolated board
+        run: |
+          ./release/board-linux-amd64 serve -paused -data "$RUNNER_TEMP/test-board" -addr 127.0.0.1:18728 &
+          pid=$!
+          trap 'kill "$pid" && wait "$pid"' EXIT
+          url=http://127.0.0.1:18728
+          curl -fsS --retry 5 --retry-connrefused --retry-delay 1 "$url/api/health" |
+            jq -e --arg version "${TAG#v}" '.version == $version and .paused'
+          curl -fsS "$url/" | cmp - web/dist/index.html
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: release/
+          if-no-files-found: error
+          retention-days: 3
+
+  publish:
+    if: github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: release
+          digest-mismatch: error
+      - name: Verify the draft and publish all five assets together
+        working-directory: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          binaries=(board-darwin-amd64 board-darwin-arm64 board-linux-amd64 board-linux-arm64)
+          sha256sum "${binaries[@]}" | diff - SHA256SUMS
+          files=("${binaries[@]}" SHA256SUMS)
+          grep -Fxq "<!-- questcounter-build $GITHUB_SHA -->" RELEASE.md
+          api="repos/$GH_REPO"
+
+          check_tag() {
+            [[ "$(gh api "$api/commits/refs/tags/$TAG" --jq .sha)" == "$GITHUB_SHA" ]] ||
+              { echo "Tag no longer points to the tested commit" >&2; exit 1; }
+          }
+
+          release_id() {
+            gh api --paginate "$api/releases?per_page=100" |
+              jq -r --arg tag "$TAG" '.[] | select(.tag_name == $tag) | .id'
+          }
+
+          check_tag
+          id=$(release_id)
+          if [[ -z "$id" ]]; then
+            gh release create "$TAG" --draft --verify-tag \
+              --title "QuestCounter ${TAG#v}" --notes-file RELEASE.md
+            id=$(release_id)
+          fi
+          [[ "$id" =~ ^[0-9]+$ ]]
+          release="$api/releases/$id"
+          gh api "$release" > state.json
+          if jq -e '.draft == false' state.json > /dev/null; then
+            echo "$TAG is already published. Leaving it unchanged."
+            exit 0
+          fi
+
+          # Resume only a matching draft. Never replace existing files.
+          jq -e --rawfile notes RELEASE.md '
+            .draft and .author.login == "github-actions[bot]"
+            and (.body | gsub("\\r"; "") | rtrimstr("\n")) == ($notes | rtrimstr("\n"))
+          ' state.json > /dev/null || { echo "Inspect the existing draft for $TAG" >&2; exit 1; }
+          missing=()
+          for file in "${files[@]}"; do
+            if ! jq -e --arg name "$file" 'any(.assets[]; .name == $name)' state.json > /dev/null; then
+              missing+=("$file")
+            fi
+          done
+          if (( ${#missing[@]} )); then
+            gh release upload "$TAG" "${missing[@]}"
+          fi
+          gh api "$release" | jq -er '
+            .assets[] | if .state == "uploaded" then "\(.digest)  \(.name)" else error(.name) end
+          ' | sort > uploaded.txt
+          sha256sum "${files[@]}" | sed 's/^/sha256:/' | sort | diff - uploaded.txt
+          check_tag
+          flags=(-f make_latest=legacy)
+          if [[ "$TAG" == *-* ]]; then
+            flags=(-F prerelease=true -f make_latest=false)
+          fi
+          gh api --method PATCH "$release" -F draft=false "${flags[@]}" --jq .html_url
