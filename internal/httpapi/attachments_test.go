@@ -42,5 +42,12 @@ func TestAttachmentBoundary(t *testing.T) {
 		get := request(file.Str("url"), "", true)
 		testkit.Want(t, get.Body.String(), data)
 		testkit.Want(t, strings.HasPrefix(get.Header().Get("Content-Disposition"), "inline"), data[0] != 60)
+
+		req := httptest.NewRequest(http.MethodGet, file.Str("url"), nil)
+		req.Header.Set("Authorization", "Bearer local-test")
+		disconnected := &testkit.DisconnectedWriter{ResponseRecorder: httptest.NewRecorder()}
+		h.ServeHTTP(disconnected, req)
+		testkit.Want(t, disconnected.Writes, 1)
+		testkit.Want(t, disconnected.Header().Get("Content-Disposition"), get.Header().Get("Content-Disposition"))
 	}
 }

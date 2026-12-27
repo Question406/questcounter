@@ -44,6 +44,9 @@ func TestMonitor(t *testing.T) {
 	if strings.Contains(body, "private") {
 		t.Fatal("sensitive label")
 	}
+	disconnected := &testkit.DisconnectedWriter{ResponseRecorder: httptest.NewRecorder()}
+	m.metrics(disconnected, httptest.NewRequest(http.MethodGet, "/metrics", nil), db)
+	testkit.Want(t, disconnected.Writes, 1)
 	testkit.Must(t, db.Close())
 	if !strings.Contains(fetch("/metrics", token, false, 200), "sqlite_up 0") {
 		t.Fatal("missing database outage")

@@ -4,6 +4,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+
+	"github.com/Question406/questcounter/internal/testkit"
 )
 
 func TestLoopbackAccess(t *testing.T) {
@@ -29,4 +31,11 @@ func TestLoopbackAccess(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestJSONResponseStopsAfterDisconnect(t *testing.T) {
+	w := &testkit.DisconnectedWriter{ResponseRecorder: httptest.NewRecorder()}
+	Respond(w, http.StatusCreated, map[string]bool{"created": true})
+	testkit.Want(t, w.Code, http.StatusCreated)
+	testkit.Want(t, w.Writes, 1)
 }
