@@ -1,12 +1,12 @@
-import { useProject } from "@/state/project";
 import { CalendarClock } from "lucide-react";
-import { Badge } from "@/ui/badge";
 
-import { type Rule, type Spec } from "@/domain/reminders";
-import { Button } from "@/ui/button";
-import { go } from "@/state/navigation";
-import { call, alreadyReported } from "@/state/mutations";
+import type { Rule, Spec } from "@/domain/reminders";
 import { t, stamp, weekdays } from "@/locales/strings";
+import { call, alreadyReported } from "@/state/mutations";
+import { go } from "@/state/navigation";
+import { useProject } from "@/state/project";
+import { Badge } from "@/ui/badge";
+import { Button } from "@/ui/button";
 
 function timing(s: Spec) {
   if (s.taskId)

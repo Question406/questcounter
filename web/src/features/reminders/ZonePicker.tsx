@@ -1,7 +1,9 @@
 import { useCallback, useMemo } from "react";
 import { Globe2 } from "lucide-react";
+
 import { t, useLocale } from "@/locales/strings";
 import { Choice, type Option } from "@/ui/choice";
+
 import { zone, cityNames } from "./timeZones";
 
 const zones = Array.from(

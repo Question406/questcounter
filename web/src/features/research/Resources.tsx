@@ -1,7 +1,3 @@
-import { ResourceEditor } from "./ResourceEditor";
-import { kinds, label, type Resource } from "./resource";
-import { PageStatus } from "@/shared/pages/PageStatus";
-import { useApp } from "@/state/store";
 import { useState, useEffect } from "react";
 import {
   Library,
@@ -12,20 +8,25 @@ import {
   Trash2,
   ArrowUpRight,
 } from "lucide-react";
-import { type Board } from "@/domain/board";
-import { call, alreadyReported } from "@/state/mutations";
-import { t } from "@/locales/strings";
-import { Button } from "@/ui/button";
-import { DropdownMenuItem } from "@/ui/dropdown-menu";
 
+import type { Board } from "@/domain/board";
+import { t } from "@/locales/strings";
+import { copyText } from "@/shared/pages/copyText";
 import {
   DataPage,
   IconAction,
   Options,
   ListSearch,
 } from "@/shared/pages/DataPage";
+import { PageStatus } from "@/shared/pages/PageStatus";
 import { usePageQuery } from "@/shared/pages/usePageQuery";
-import { copyText } from "@/shared/pages/copyText";
+import { call, alreadyReported } from "@/state/mutations";
+import { useApp } from "@/state/store";
+import { Button } from "@/ui/button";
+import { DropdownMenuItem } from "@/ui/dropdown-menu";
+
+import { kinds, label, type Resource } from "./resource";
+import { ResourceEditor } from "./ResourceEditor";
 
 export default function Resources({ board }: { board: Board }) {
   const page = usePageQuery<Resource[]>("projects/" + board.id + "/resources");

@@ -1,5 +1,5 @@
-import { statuses, type Task, type Status } from "./tasks";
 import type { ProjectInfo } from "./projects";
+import { statuses, type Task, type Status } from "./tasks";
 
 export type Columns = Record<Status, Task[]>;
 

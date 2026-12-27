@@ -1,22 +1,25 @@
-import { alreadyReported } from "@/state/mutations";
-import { localDate, plus } from "@/lib/dates";
-import { useDraft } from "@/shared/editing/useDraft";
-import { DraftBanner } from "@/shared/editing/DraftBanner";
 import { useState } from "react";
 import { Bell, Folder, Plus, X, CornerDownLeft } from "lucide-react";
 import { toast } from "sonner";
-import { useApp, useActiveProjects } from "@/state/store";
-import { go } from "@/state/navigation";
-import { Modal, Actions } from "@/shared/editing/fields";
-import { Button } from "@/ui/button";
-import { Choice } from "@/ui/choice";
-import { Toggle } from "@/ui/toggle";
-import { TimeField } from "@/ui/time";
-import { DateField } from "@/ui/calendar";
+
+import { localDate, plus } from "@/lib/dates";
 import { t } from "@/locales/strings";
-import { parseCapture } from "./capture";
-import { useFormCommand } from "@/state/useFormCommand";
+import { DraftBanner } from "@/shared/editing/DraftBanner";
+import { Modal, Actions } from "@/shared/editing/fields";
+import { useDraft } from "@/shared/editing/useDraft";
 import { capture } from "@/state/launcher";
+import { alreadyReported } from "@/state/mutations";
+import { go } from "@/state/navigation";
+import { useApp, useActiveProjects } from "@/state/store";
+import { useFormCommand } from "@/state/useFormCommand";
+import { Button } from "@/ui/button";
+import { DateField } from "@/ui/calendar";
+import { Choice } from "@/ui/choice";
+import { TimeField } from "@/ui/time";
+import { Toggle } from "@/ui/toggle";
+
+import { parseCapture } from "./capture";
+
 import "./quickAdd.css";
 
 export default function QuickAdd({

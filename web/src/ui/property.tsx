@@ -5,8 +5,9 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import { Dialog, Popover } from "radix-ui";
 import { ChevronDown, X } from "lucide-react";
+import { Dialog, Popover } from "radix-ui";
+
 import { t, type MessageKey } from "@/locales/strings";
 
 const wide = window.matchMedia("(min-width: 1200px)");

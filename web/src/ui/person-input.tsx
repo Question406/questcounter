@@ -1,9 +1,11 @@
-import { match } from "./match";
 import { useId, useRef, useState } from "react";
-import { usePlacement } from "./property";
-import { Popover } from "radix-ui";
 import { Check, ChevronDown, UserRound } from "lucide-react";
+import { Popover } from "radix-ui";
+
 import { t } from "@/locales/strings";
+
+import { match } from "./match";
+import { usePlacement } from "./property";
 
 // Free-form names stay editable even when the project has no previous owners.
 export function PersonInput({

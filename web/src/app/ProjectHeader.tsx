@@ -1,6 +1,4 @@
-import { useRef } from "react";
-import { useProject } from "@/state/project";
-import { call, alreadyReported } from "@/state/mutations";
+import { useRef, useLayoutEffect, useState } from "react";
 import {
   History,
   ChevronDown,
@@ -12,9 +10,16 @@ import {
   Pencil,
   FlaskConical,
 } from "lucide-react";
+
+import { allTasks } from "@/domain/board";
+import { ProjectMark } from "@/features/projects/ProjectMark";
+import { t } from "@/locales/strings";
 import { Links } from "@/shared/markdown/Links";
 import { Markdown } from "@/shared/markdown/markdown";
-import { useLayoutEffect, useState } from "react";
+import { call, alreadyReported } from "@/state/mutations";
+import { go } from "@/state/navigation";
+import { useProject } from "@/state/project";
+import { useApp } from "@/state/store";
 import { Button } from "@/ui/button";
 import {
   DropdownMenu,
@@ -22,12 +27,6 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
 } from "@/ui/dropdown-menu";
-
-import { t } from "@/locales/strings";
-import { allTasks } from "@/domain/board";
-import { go } from "@/state/navigation";
-import { useApp } from "@/state/store";
-import { ProjectMark } from "@/features/projects/ProjectMark";
 
 const projectViews = [
   ["board", Columns3],

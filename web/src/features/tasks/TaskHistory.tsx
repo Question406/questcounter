@@ -1,9 +1,9 @@
-import type { Detail } from "@/domain/tasks";
-import { Links, Reference } from "@/shared/markdown/Links";
 import { History, ShieldCheck, TriangleAlert } from "lucide-react";
-import { Markdown } from "@/shared/markdown/markdown";
-import { type Log } from "@/domain/tasks";
+
+import type { Detail, Log } from "@/domain/tasks";
 import { t, stamp, dueDate, historyNote } from "@/locales/strings";
+import { Links, Reference } from "@/shared/markdown/Links";
+import { Markdown } from "@/shared/markdown/markdown";
 
 export function TaskHistory({ detail }: { detail?: Detail }) {
   return (

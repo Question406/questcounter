@@ -1,13 +1,15 @@
-import { ProjectHeader } from "./ProjectHeader";
-import { useProject } from "@/state/project";
-import { useTaskMove } from "@/features/tasks/useTaskMove";
 import { lazy, Suspense, useState } from "react";
-import { QuestDetail } from "@/features/tasks/QuestDetail";
-import { TaskForm } from "@/features/tasks/TaskForm";
+
+import { allTasks } from "@/domain/board";
 import { ProjectForm } from "@/features/projects/ProjectForm";
 import { MoveForm } from "@/features/tasks/MoveForm";
-import { allTasks } from "@/domain/board";
+import { QuestDetail } from "@/features/tasks/QuestDetail";
+import { TaskForm } from "@/features/tasks/TaskForm";
+import { useTaskMove } from "@/features/tasks/useTaskMove";
+import { useProject } from "@/state/project";
 import { useApp } from "@/state/store";
+
+import { ProjectHeader } from "./ProjectHeader";
 
 const Timeline = lazy(() => import("@/features/reports/Timeline"));
 const Experiments = lazy(() => import("@/features/research/Experiments"));

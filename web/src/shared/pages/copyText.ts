@@ -1,4 +1,5 @@
 import { toast } from "sonner";
+
 import { t } from "@/locales/strings";
 
 export async function copyText(value: string) {

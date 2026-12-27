@@ -1,6 +1,6 @@
-import { blank, get, set } from "./store";
 import { refresh } from "./connection";
 import { type Destination, parseRoute, routeURL, afterTask } from "./routes";
+import { blank, get, set } from "./store";
 
 function replaceParam(name: string, value: string) {
   const url = new URL(location.href);

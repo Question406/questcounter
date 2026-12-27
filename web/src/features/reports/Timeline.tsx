@@ -1,4 +1,3 @@
-import { PageStatus } from "@/shared/pages/PageStatus";
 import { useState, Fragment } from "react";
 import {
   ArrowUpRight,
@@ -6,13 +5,17 @@ import {
   SlidersHorizontal,
   ArrowDownUp,
 } from "lucide-react";
-import { type Board } from "@/domain/board";
-import { dueDate, historyNote, t, useLocale } from "@/locales/strings";
-import { Choice } from "@/ui/choice";
-import { ListSearch, DataPage } from "@/shared/pages/DataPage";
-import { usePageQuery } from "@/shared/pages/usePageQuery";
+
+import type { Board } from "@/domain/board";
 import { zoneQuery } from "@/lib/zoneQuery";
+import { dueDate, historyNote, t, useLocale } from "@/locales/strings";
+import { ListSearch, DataPage } from "@/shared/pages/DataPage";
+import { PageStatus } from "@/shared/pages/PageStatus";
+import { usePageQuery } from "@/shared/pages/usePageQuery";
+import { Choice } from "@/ui/choice";
+
 import { eventTypes, openEvent, type EventItem } from "./events";
+
 import "./timeline.css";
 
 function description(item: EventItem) {

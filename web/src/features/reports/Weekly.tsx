@@ -1,16 +1,17 @@
-import { ReportEditor, type ReportVersion } from "./ReportEditor";
-import { PageStatus } from "@/shared/pages/PageStatus";
-import { setReportScope } from "@/state/navigation";
 import { useState } from "react";
 import { CalendarRange, Folder, History, Pencil } from "lucide-react";
-import { useApp, useActiveProjects } from "@/state/store";
-import { Choice } from "@/ui/choice";
-import { Button } from "@/ui/button";
-import { Markdown } from "@/shared/markdown/markdown";
-import { dueDate, t } from "@/locales/strings";
-import { DataPage } from "@/shared/pages/DataPage";
-import { usePageQuery } from "@/shared/pages/usePageQuery";
+
 import { zoneQuery } from "@/lib/zoneQuery";
+import { dueDate, t } from "@/locales/strings";
+import { Markdown } from "@/shared/markdown/markdown";
+import { DataPage } from "@/shared/pages/DataPage";
+import { PageStatus } from "@/shared/pages/PageStatus";
+import { usePageQuery } from "@/shared/pages/usePageQuery";
+import { setReportScope } from "@/state/navigation";
+import { useApp, useActiveProjects } from "@/state/store";
+import { Button } from "@/ui/button";
+import { Choice } from "@/ui/choice";
+
 import {
   type Report,
   type Draft,
@@ -18,6 +19,8 @@ import {
   markdown,
   ExportMenu,
 } from "./ReportContent";
+import { ReportEditor, type ReportVersion } from "./ReportEditor";
+
 import "./weekly.css";
 
 function Review({

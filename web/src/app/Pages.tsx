@@ -1,12 +1,14 @@
-import { isProjectSnapshot } from "@/api/snapshot";
-import { ProjectContext } from "@/state/project";
 import { lazy, Suspense } from "react";
-import { Button } from "@/ui/button";
+
+import { isProjectSnapshot } from "@/api/snapshot";
+import { Overview } from "@/features/projects/Overview";
 import { t, errorText } from "@/locales/strings";
 import { go } from "@/state/navigation";
+import { ProjectContext } from "@/state/project";
 import { useApp } from "@/state/store";
+import { Button } from "@/ui/button";
+
 import { Workspace } from "./Workspace";
-import { Overview } from "@/features/projects/Overview";
 
 const CalendarPage = lazy(() => import("@/features/planning/CalendarPage"));
 const Weekly = lazy(() => import("@/features/reports/Weekly"));

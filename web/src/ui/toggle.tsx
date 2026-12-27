@@ -1,4 +1,5 @@
-import { type ReactNode } from "react";
+import type { ReactNode } from "react";
+
 import { t, type MessageKey } from "@/locales/strings";
 
 export function Toggle({

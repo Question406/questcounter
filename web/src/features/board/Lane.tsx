@@ -1,5 +1,3 @@
-import { useProject } from "@/state/project";
-import { useSelectCard } from "./Selection";
 import {
   Plus,
   CalendarDays,
@@ -8,13 +6,17 @@ import {
   UserRound,
   ListChecks,
 } from "lucide-react";
-import { DropLane, SortableCard } from "./drag/Sortable";
-import { Button } from "@/ui/button";
-import { type Status, type Task } from "@/domain/tasks";
-import { useApp } from "@/state/store";
-import { go } from "@/state/navigation";
+
+import type { Status, Task } from "@/domain/tasks";
 import { t, categoryLabel, dueDate } from "@/locales/strings";
+import { go } from "@/state/navigation";
+import { useProject } from "@/state/project";
+import { useApp } from "@/state/store";
+import { Button } from "@/ui/button";
 import { statusIcons } from "@/ui/statusIcons";
+
+import { DropLane, SortableCard } from "./drag/Sortable";
+import { useSelectCard } from "./Selection";
 
 export function Face({ task }: { task: Task }) {
   const next = useApp(

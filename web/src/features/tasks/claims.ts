@@ -1,7 +1,8 @@
-import { readClaim } from "@/state/claims";
-import { post } from "@/api/http";
 import { useEffect, useState } from "react";
-import { type Task } from "@/domain/tasks";
+
+import { post } from "@/api/http";
+import type { Task } from "@/domain/tasks";
+import { readClaim } from "@/state/claims";
 
 export async function checkClaim(task: Task, signal?: AbortSignal) {
   if (!["IN_PROGRESS", "BLOCKED"].includes(task.status)) return true;

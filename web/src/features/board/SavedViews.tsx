@@ -1,4 +1,3 @@
-import { viewName } from "./columns";
 import { useState } from "react";
 import {
   ArrowDownWideNarrow,
@@ -10,12 +9,16 @@ import {
   Check,
 } from "lucide-react";
 import { Popover } from "radix-ui";
-import { useApp, set } from "@/state/store";
-import { call } from "@/state/mutations";
-import { type SavedView, type Board } from "@/domain/board";
+
+import type { SavedView, Board } from "@/domain/board";
 import { t } from "@/locales/strings";
+import { call } from "@/state/mutations";
+import { useApp, set } from "@/state/store";
 import { Choice } from "@/ui/choice";
 import { Input } from "@/ui/input";
+
+import { viewName } from "./columns";
+
 import "./views.css";
 
 export function SavedViews({ board }: { board: Board }) {

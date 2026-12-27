@@ -1,9 +1,11 @@
-import { Stepper } from "./Stepper";
 import { Check, Repeat2 } from "lucide-react";
+
+import type { Spec } from "@/domain/reminders";
 import { t, weekdays } from "@/locales/strings";
-import { type Spec } from "@/domain/reminders";
 import { Picker, Property } from "@/ui/property";
 import { Toggle } from "@/ui/toggle";
+
+import { Stepper } from "./Stepper";
 
 export function RepeatPicker({
   spec: s,

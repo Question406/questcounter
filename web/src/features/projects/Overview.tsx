@@ -1,15 +1,17 @@
-import type { AgendaSnapshot } from "@/api/snapshot";
-import { statusIcons } from "@/ui/statusIcons";
-import { ChevronRight, Folder, Plus, Search } from "lucide-react";
-import { type Group } from "./Agenda";
 import { lazy, Suspense, useState } from "react";
-import { Button } from "@/ui/button";
-import { Input } from "@/ui/input";
-import { t } from "@/locales/strings";
-import { type Project } from "@/domain/projects";
+import { ChevronRight, Folder, Plus, Search } from "lucide-react";
+
+import type { AgendaSnapshot } from "@/api/snapshot";
+import type { Project } from "@/domain/projects";
 import { statuses } from "@/domain/tasks";
+import { t } from "@/locales/strings";
 import { go } from "@/state/navigation";
 import { QuestMark } from "@/ui/brand";
+import { Button } from "@/ui/button";
+import { Input } from "@/ui/input";
+import { statusIcons } from "@/ui/statusIcons";
+
+import type { Group } from "./Agenda";
 import { ProjectMark } from "./ProjectMark";
 
 const Agenda = lazy(() =>

@@ -1,26 +1,27 @@
-import { timingFields } from "./recurrence";
-import { useProject } from "@/state/project";
-import { useDraft } from "@/shared/editing/useDraft";
-import { DraftBanner } from "@/shared/editing/DraftBanner";
 import { useState } from "react";
 import { Bell, Send, Settings2 } from "lucide-react";
-import { Picker, Property } from "@/ui/property";
-import { Input } from "@/ui/input";
-import { Toggle } from "@/ui/toggle";
-import { Actions, Modal } from "@/shared/editing/fields";
-import { type Rule, type Spec } from "@/domain/reminders";
-import { type Task } from "@/domain/tasks";
-import { allTasks } from "@/domain/board";
 
-import { t, weekdays, errorText } from "@/locales/strings";
-import { Merge } from "@/shared/editing/Merge";
-import { same } from "@/shared/editing/changes";
-import { useFormCommand } from "@/state/useFormCommand";
-import { initialSchedule, wallTime } from "./timeZones";
-import { Schedule } from "./Schedule";
+import { allTasks } from "@/domain/board";
+import type { Rule, Spec } from "@/domain/reminders";
+import type { Task } from "@/domain/tasks";
 import { plus } from "@/lib/dates";
+import { t, weekdays, errorText } from "@/locales/strings";
+import { same } from "@/shared/editing/changes";
+import { DraftBanner } from "@/shared/editing/DraftBanner";
+import { Actions, Modal } from "@/shared/editing/fields";
+import { Merge } from "@/shared/editing/Merge";
+import { useDraft } from "@/shared/editing/useDraft";
+import { useProject } from "@/state/project";
+import { useFormCommand } from "@/state/useFormCommand";
+import { Input } from "@/ui/input";
+import { Picker, Property } from "@/ui/property";
+import { Toggle } from "@/ui/toggle";
+
 import { ChannelSettings } from "./ChannelSettings";
+import { timingFields } from "./recurrence";
+import { Schedule } from "./Schedule";
 import { TargetPicker, defaults } from "./TargetPicker";
+import { initialSchedule, wallTime } from "./timeZones";
 
 function values(rule: Rule) {
   const s = rule.spec;

@@ -1,10 +1,12 @@
-import { canClose } from "./changes";
 import { useRef, type ReactNode } from "react";
+
+import { t, type MessageKey } from "@/locales/strings";
+import { useApp } from "@/state/store";
 import { Button } from "@/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/ui/dialog";
 import { Label } from "@/ui/label";
-import { useApp } from "@/state/store";
-import { t, type MessageKey } from "@/locales/strings";
+
+import { canClose } from "./changes";
 
 export function Modal({
   icon,

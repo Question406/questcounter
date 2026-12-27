@@ -1,5 +1,6 @@
-import { read as readPage } from "@/api/http";
 import { useEffect, useState } from "react";
+
+import { read as readPage } from "@/api/http";
 import { useApp } from "@/state/store";
 
 // Fetch these larger views only while visible. A new SSE snapshot invalidates

@@ -1,18 +1,19 @@
-import { readClaim } from "@/state/claims";
-import { useProject } from "@/state/project";
-import { localDate, plus } from "@/lib/dates";
 import { useState } from "react";
 import { Tag, Layers, Bell, CalendarClock, Flag } from "lucide-react";
 import { toast } from "sonner";
+
 import { allTasks, type Board } from "@/domain/board";
-import { type Task } from "@/domain/tasks";
-import { call, alreadyReported } from "@/state/mutations";
+import type { Task } from "@/domain/tasks";
+import { localDate, plus } from "@/lib/dates";
 import { t, categories, categoryLabel } from "@/locales/strings";
 import { Actions, Modal } from "@/shared/editing/fields";
-import { Choice } from "@/ui/choice";
-import { Toggle } from "@/ui/toggle";
+import { readClaim } from "@/state/claims";
+import { call, alreadyReported } from "@/state/mutations";
+import { useProject } from "@/state/project";
 import { DateField } from "@/ui/calendar";
+import { Choice } from "@/ui/choice";
 import { TimeField } from "@/ui/time";
+import { Toggle } from "@/ui/toggle";
 
 export function BatchEditor({
   board,

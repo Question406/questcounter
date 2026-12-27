@@ -1,10 +1,4 @@
-import { alreadyReported } from "@/state/mutations";
-import { useProject } from "@/state/project";
-import { useDraft } from "@/shared/editing/useDraft";
-import { DraftBanner } from "@/shared/editing/DraftBanner";
 import { useState } from "react";
-import { Choice } from "@/ui/choice";
-import { DateField } from "@/ui/calendar";
 import {
   BookOpen,
   GitPullRequest,
@@ -12,17 +6,24 @@ import {
   TriangleAlert,
   Wrench,
 } from "lucide-react";
-import { Input } from "@/ui/input";
-import { MarkdownInput } from "@/shared/markdown/markdown";
-import { Actions, Field, Modal } from "@/shared/editing/fields";
+
 import { type Board, allTasks } from "@/domain/board";
-import { type Note } from "@/domain/projects";
-import { useDefaultAssignee } from "@/state/store";
+import type { Note } from "@/domain/projects";
 import { localDate } from "@/lib/dates";
 import { t } from "@/locales/strings";
-import { Merge } from "@/shared/editing/Merge";
 import { same } from "@/shared/editing/changes";
+import { DraftBanner } from "@/shared/editing/DraftBanner";
+import { Actions, Field, Modal } from "@/shared/editing/fields";
+import { Merge } from "@/shared/editing/Merge";
+import { useDraft } from "@/shared/editing/useDraft";
+import { MarkdownInput } from "@/shared/markdown/markdown";
+import { alreadyReported } from "@/state/mutations";
+import { useProject } from "@/state/project";
+import { useDefaultAssignee } from "@/state/store";
 import { useFormCommand } from "@/state/useFormCommand";
+import { DateField } from "@/ui/calendar";
+import { Choice } from "@/ui/choice";
+import { Input } from "@/ui/input";
 
 function progressTemplate(name = "") {
   return t("snapshot", { assignee: name && " · " + name });

@@ -1,14 +1,16 @@
-import { useDraft } from "@/shared/editing/useDraft";
-import { DraftBanner } from "@/shared/editing/DraftBanner";
 import { useState } from "react";
 import { NotebookPen } from "lucide-react";
 import { toast } from "sonner";
-import { call, alreadyReported } from "@/state/mutations";
-import { MarkdownInput } from "@/shared/markdown/markdown";
-import { Modal, Actions } from "@/shared/editing/fields";
+
 import { t } from "@/locales/strings";
+import { DraftBanner } from "@/shared/editing/DraftBanner";
+import { Modal, Actions } from "@/shared/editing/fields";
 import { Merge } from "@/shared/editing/Merge";
-import { type Draft } from "./ReportContent";
+import { useDraft } from "@/shared/editing/useDraft";
+import { MarkdownInput } from "@/shared/markdown/markdown";
+import { call, alreadyReported } from "@/state/mutations";
+
+import type { Draft } from "./ReportContent";
 
 export type ReportVersion = {
   endDay: string;

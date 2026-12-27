@@ -1,7 +1,6 @@
-import { isKeyboardEvent } from "@dnd-kit/utilities";
 // Adapted from Dice UI Kanban (MIT). See NOTICE.md.
+
 import { useId, useRef, useState, type ReactNode } from "react";
-import { createPortal } from "react-dom";
 import {
   DndContext,
   DragOverlay,
@@ -14,11 +13,15 @@ import {
   type DndContextProps,
   type UniqueIdentifier,
 } from "@dnd-kit/core";
-import { type Columns } from "@/domain/board";
+import { isKeyboardEvent } from "@dnd-kit/utilities";
+import { createPortal } from "react-dom";
+
+import type { Columns } from "@/domain/board";
 import { t } from "@/locales/strings";
-import { coordinateGetter } from "./keyboard";
-import { useCollision } from "./collision";
+
 import { useAnnouncements } from "./announcements";
+import { useCollision } from "./collision";
+import { coordinateGetter } from "./keyboard";
 
 type Props = Pick<
   DndContextProps,

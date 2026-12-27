@@ -1,10 +1,13 @@
-import { BatchEditor } from "./BatchEditor";
-import { Selection } from "./Selection";
 import { useContext, useState, type ReactNode } from "react";
 import { SquareCheck, X, Pencil } from "lucide-react";
-import { type Board, type Columns } from "@/domain/board";
+
+import type { Board, Columns } from "@/domain/board";
 import { t } from "@/locales/strings";
 import { Button } from "@/ui/button";
+
+import { BatchEditor } from "./BatchEditor";
+import { Selection } from "./Selection";
+
 import "./batch.css";
 
 export function BatchTools({

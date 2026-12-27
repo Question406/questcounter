@@ -1,5 +1,5 @@
-import { statuses, type Task } from "@/domain/tasks";
 import type { Columns, Move } from "@/domain/board";
+import { statuses, type Task } from "@/domain/tasks";
 
 export type Pickup = { task: Task; columns: Columns; version: number };
 export function destination(over: string | number, columns: Columns) {

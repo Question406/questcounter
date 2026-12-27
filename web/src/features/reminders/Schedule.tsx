@@ -1,7 +1,4 @@
-import { RepeatPicker } from "./RepeatPicker";
-import { Stepper } from "./Stepper";
-import { preset, updateSchedule } from "./recurrence";
-import { type ReactNode } from "react";
+import type { ReactNode } from "react";
 import {
   Zap,
   Sunrise,
@@ -10,15 +7,20 @@ import {
   CalendarRange,
   CalendarDays,
 } from "lucide-react";
+
+import type { Spec } from "@/domain/reminders";
 import { t, dueDate, useLocale } from "@/locales/strings";
-import { type Spec } from "@/domain/reminders";
 import { DateField } from "@/ui/calendar";
-import { TimeField } from "@/ui/time";
 import { Picker, Property } from "@/ui/property";
-import { ZonePicker } from "./ZonePicker";
-import { wallTime } from "./timeZones";
+import { TimeField } from "@/ui/time";
+
 import { Preview } from "./Preview";
+import { preset, updateSchedule } from "./recurrence";
+import { RepeatPicker } from "./RepeatPicker";
+import { Stepper } from "./Stepper";
+import { wallTime } from "./timeZones";
 import { usePreview } from "./usePreview";
+import { ZonePicker } from "./ZonePicker";
 
 export function Schedule({
   spec: s,

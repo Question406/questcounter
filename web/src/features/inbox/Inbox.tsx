@@ -1,13 +1,14 @@
-import { DesktopSettings } from "./DesktopSettings";
-import { call, alreadyReported } from "@/state/mutations";
-import { ArrowRight, Bell } from "lucide-react";
 import { useState } from "react";
+import { ArrowRight, Bell } from "lucide-react";
+
+import { t, stamp } from "@/locales/strings";
+import { call, alreadyReported } from "@/state/mutations";
+import { go } from "@/state/navigation";
+import { useApp } from "@/state/store";
 import { Button } from "@/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/ui/sheet";
 
-import { t, stamp } from "@/locales/strings";
-import { go } from "@/state/navigation";
-import { useApp } from "@/state/store";
+import { DesktopSettings } from "./DesktopSettings";
 
 export function Inbox() {
   const data = useApp((s) => s.data);

@@ -1,8 +1,3 @@
-import { useProject } from "@/state/project";
-import { TaskHistory } from "./TaskHistory";
-import { useClaim } from "./claims";
-import { TaskActions } from "./TaskActions";
-import { canClose } from "@/shared/editing/changes";
 import { lazy, Suspense, useRef, useState } from "react";
 import {
   Check,
@@ -14,17 +9,24 @@ import {
   GitBranch,
 } from "lucide-react";
 import { toast } from "sonner";
+
+import { type Board, type Move, allTasks } from "@/domain/board";
+import type { Task, Status } from "@/domain/tasks";
+import { t, categoryLabel, dueDate } from "@/locales/strings";
+import { canClose } from "@/shared/editing/changes";
+import { Markdown } from "@/shared/markdown/markdown";
+import { go, closeTask } from "@/state/navigation";
+import { useProject } from "@/state/project";
+import { useApp } from "@/state/store";
+import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/ui/sheet";
-import { Markdown } from "@/shared/markdown/markdown";
-import { Badge } from "@/ui/badge";
-import { type Board, type Move, allTasks } from "@/domain/board";
-import { type Task, type Status } from "@/domain/tasks";
-import { useApp } from "@/state/store";
-import { go, closeTask } from "@/state/navigation";
-import { t, categoryLabel, dueDate } from "@/locales/strings";
-import { TaskForm } from "./TaskForm";
+
+import { useClaim } from "./claims";
 import { MoveForm } from "./MoveForm";
+import { TaskActions } from "./TaskActions";
+import { TaskForm } from "./TaskForm";
+import { TaskHistory } from "./TaskHistory";
 import { transitions } from "./transitions";
 
 const TaskPlan = lazy(() => import("@/features/planning/TaskPlan"));

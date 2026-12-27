@@ -7,7 +7,8 @@ import {
   ChevronDown,
   X,
 } from "lucide-react";
-import { Picker, Property } from "./property";
+
+import { day, iso, plus, shift, valid } from "@/lib/dates";
 import {
   t,
   dueDate,
@@ -15,7 +16,8 @@ import {
   weekdays,
   type MessageKey,
 } from "@/locales/strings";
-import { day, iso, plus, shift, valid } from "@/lib/dates";
+
+import { Picker, Property } from "./property";
 
 type Dates = {
   value: string;

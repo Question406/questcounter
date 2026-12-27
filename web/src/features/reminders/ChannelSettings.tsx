@@ -1,15 +1,17 @@
-import { TargetPicker, defaults } from "./TargetPicker";
-import { useProject } from "@/state/project";
-import { Toggle } from "@/ui/toggle";
 import { useState } from "react";
-import { Button } from "@/ui/button";
-import { Input } from "@/ui/input";
-import { Actions, Modal, Field } from "@/shared/editing/fields";
-import { call, alreadyReported } from "@/state/mutations";
-import { type Targets, type Channel } from "@/domain/reminders";
+import { toast } from "sonner";
+
+import type { Targets, Channel } from "@/domain/reminders";
 import { t, errorText } from "@/locales/strings";
 import { same } from "@/shared/editing/changes";
-import { toast } from "sonner";
+import { Actions, Modal, Field } from "@/shared/editing/fields";
+import { call, alreadyReported } from "@/state/mutations";
+import { useProject } from "@/state/project";
+import { Button } from "@/ui/button";
+import { Input } from "@/ui/input";
+import { Toggle } from "@/ui/toggle";
+
+import { TargetPicker, defaults } from "./TargetPicker";
 
 function EditChannel({
   channel,

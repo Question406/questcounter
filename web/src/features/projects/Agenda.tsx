@@ -1,4 +1,3 @@
-import { localDate, plus } from "@/lib/dates";
 import { useState } from "react";
 import {
   ChevronRight,
@@ -10,11 +9,13 @@ import {
   ListTodo,
   CalendarRange,
 } from "lucide-react";
+
 import type { AgendaSnapshot } from "@/api/snapshot";
-import { go } from "@/state/navigation";
-import { type Status, type AgendaTask } from "@/domain/tasks";
-import { type Review } from "@/domain/projects";
+import type { Review } from "@/domain/projects";
+import type { Status, AgendaTask } from "@/domain/tasks";
+import { localDate, plus } from "@/lib/dates";
 import { t, dueDate } from "@/locales/strings";
+import { go } from "@/state/navigation";
 import { Input } from "@/ui/input";
 
 const groups = [

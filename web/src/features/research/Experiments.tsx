@@ -1,6 +1,3 @@
-import { Observation, Revisions } from "./Observation";
-import { PageStatus } from "@/shared/pages/PageStatus";
-import { useApp } from "@/state/store";
 import { useState, useEffect } from "react";
 import {
   Archive,
@@ -15,18 +12,23 @@ import {
   Plus,
   RotateCcw,
 } from "lucide-react";
+
 import { allTasks, type Board } from "@/domain/board";
+import { t, dueDate } from "@/locales/strings";
+import { ListSearch, Options, DataPage } from "@/shared/pages/DataPage";
+import { PageStatus } from "@/shared/pages/PageStatus";
+import { usePageQuery } from "@/shared/pages/usePageQuery";
 import { call, alreadyReported } from "@/state/mutations";
 import { go } from "@/state/navigation";
-
+import { useApp } from "@/state/store";
 import { Button } from "@/ui/button";
 import { Choice } from "@/ui/choice";
 import { DropdownMenuItem } from "@/ui/dropdown-menu";
-import { t, dueDate } from "@/locales/strings";
-import { ListSearch, Options, DataPage } from "@/shared/pages/DataPage";
-import { usePageQuery } from "@/shared/pages/usePageQuery";
+
 import { keys, type Experiment } from "./experiment";
 import { ExperimentEditor } from "./ExperimentEditor";
+import { Observation, Revisions } from "./Observation";
+
 import "./experiments.css";
 
 export default function Experiments({ board }: { board: Board }) {

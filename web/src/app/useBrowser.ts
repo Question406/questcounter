@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+
 import { watchDesktop } from "@/features/inbox/desktop";
 import { syncLanguage } from "@/locales/strings";
 import { protectEdits } from "@/shared/editing/changes";

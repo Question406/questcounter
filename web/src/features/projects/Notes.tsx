@@ -1,19 +1,20 @@
-import { NoteForm } from "./NoteForm";
-import { useApp } from "@/state/store";
-import { useProject } from "@/state/project";
 import { useEffect, useState } from "react";
-import { Toggle } from "@/ui/toggle";
 import { Plus, BookOpen, GitPullRequest } from "lucide-react";
-import { Button } from "@/ui/button";
-import { Badge } from "@/ui/badge";
-import { Markdown } from "@/shared/markdown/markdown";
 
-import { type Board } from "@/domain/board";
-import { type Note } from "@/domain/projects";
-import { go } from "@/state/navigation";
-import { call, alreadyReported } from "@/state/mutations";
+import type { Board } from "@/domain/board";
+import type { Note } from "@/domain/projects";
 import { t, stamp, dueDate } from "@/locales/strings";
 import { Reference } from "@/shared/markdown/Links";
+import { Markdown } from "@/shared/markdown/markdown";
+import { call, alreadyReported } from "@/state/mutations";
+import { go } from "@/state/navigation";
+import { useProject } from "@/state/project";
+import { useApp } from "@/state/store";
+import { Badge } from "@/ui/badge";
+import { Button } from "@/ui/button";
+import { Toggle } from "@/ui/toggle";
+
+import { NoteForm } from "./NoteForm";
 
 export function Notes({ board }: { board: Board }) {
   const [editor, edit] = useState<{ note?: Note; correction?: Note }>();

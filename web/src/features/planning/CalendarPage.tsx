@@ -1,13 +1,3 @@
-import { calendarRange, modes } from "./calendarRange";
-import { CalendarAgenda } from "./CalendarAgenda";
-import {
-  type CalendarEvent,
-  kinds,
-  eventTime,
-  openEvent,
-} from "./calendarEvents";
-import { PageStatus } from "@/shared/pages/PageStatus";
-import { localDate, plus, shift } from "@/lib/dates";
 import { useState } from "react";
 import {
   CalendarDays,
@@ -15,15 +5,28 @@ import {
   ChevronDown,
   ChevronRight,
 } from "lucide-react";
-import { setPlanningDay } from "@/state/navigation";
-import { useApp, useActiveProjects } from "@/state/store";
-import { DataPage, IconAction } from "@/shared/pages/DataPage";
-import { usePageQuery } from "@/shared/pages/usePageQuery";
+
+import { localDate, plus, shift } from "@/lib/dates";
 import { zoneQuery } from "@/lib/zoneQuery";
 import { useLocale, t, dueDate, weekdays } from "@/locales/strings";
+import { DataPage, IconAction } from "@/shared/pages/DataPage";
+import { PageStatus } from "@/shared/pages/PageStatus";
+import { usePageQuery } from "@/shared/pages/usePageQuery";
+import { setPlanningDay } from "@/state/navigation";
+import { useApp, useActiveProjects } from "@/state/store";
+import { DateMenu } from "@/ui/calendar";
 import { Choice } from "@/ui/choice";
 import { Picker } from "@/ui/property";
-import { DateMenu } from "@/ui/calendar";
+
+import { CalendarAgenda } from "./CalendarAgenda";
+import {
+  type CalendarEvent,
+  kinds,
+  eventTime,
+  openEvent,
+} from "./calendarEvents";
+import { calendarRange, modes } from "./calendarRange";
+
 import "./calendar.css";
 
 export default function CalendarPage() {

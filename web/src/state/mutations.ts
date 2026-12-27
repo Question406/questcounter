@@ -1,13 +1,15 @@
+import { toast } from "sonner";
+
 import type { Command, Params, Result } from "@/api/commands";
 import { post } from "@/api/http";
-import { recordTicket, rememberUndo, useUndo, session } from "./undoTickets";
-import { applyClaim, readClaim } from "./claims";
-import { toast } from "sonner";
+import type { Move } from "@/domain/board";
 import { t, errorText } from "@/locales/strings";
-import { type Move } from "@/domain/board";
-import { get, set } from "./store";
-import { go } from "./navigation";
+
+import { applyClaim, readClaim } from "./claims";
 import { refresh } from "./connection";
+import { go } from "./navigation";
+import { get, set } from "./store";
+import { recordTicket, rememberUndo, useUndo, session } from "./undoTickets";
 
 // Event handlers can finish here when call() has already shown the error.
 // Keep a rejected promise for editors that need to preserve their draft.

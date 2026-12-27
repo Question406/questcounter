@@ -1,24 +1,26 @@
-import { moveTask, transitions } from "./transitions";
-import { useProject } from "@/state/project";
-import { TaskPicker } from "./TaskPicker";
-import { Checks, emptyCheck } from "./Checks";
-import { Choice } from "@/ui/choice";
-import { PersonInput } from "@/ui/person-input";
-import { DateField } from "@/ui/calendar";
-import { same } from "@/shared/editing/changes";
 import { useState } from "react";
 import { GitBranch } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/ui/button";
-import { Input } from "@/ui/input";
-import { MarkdownInput } from "@/shared/markdown/markdown";
+
 import { type Move, allTasks } from "@/domain/board";
-import { call } from "@/state/mutations";
-import { useDefaultAssignee } from "@/state/store";
 import { t, errorText } from "@/locales/strings";
-import { QuestMark } from "@/ui/brand";
+import { same } from "@/shared/editing/changes";
 import { Modal, Field, Actions } from "@/shared/editing/fields";
+import { MarkdownInput } from "@/shared/markdown/markdown";
+import { call } from "@/state/mutations";
+import { useProject } from "@/state/project";
+import { useDefaultAssignee } from "@/state/store";
+import { QuestMark } from "@/ui/brand";
+import { Button } from "@/ui/button";
+import { DateField } from "@/ui/calendar";
+import { Choice } from "@/ui/choice";
+import { Input } from "@/ui/input";
+import { PersonInput } from "@/ui/person-input";
+
+import { Checks, emptyCheck } from "./Checks";
 import { owners } from "./owners";
+import { TaskPicker } from "./TaskPicker";
+import { moveTask, transitions } from "./transitions";
 
 export function MoveForm({
   move,

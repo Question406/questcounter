@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { Actions, Field, Modal } from "@/shared/editing/fields";
-import { type Task } from "@/domain/tasks";
-import { call, alreadyReported } from "@/state/mutations";
+
+import type { Task } from "@/domain/tasks";
 import { t } from "@/locales/strings";
+import { Actions, Field, Modal } from "@/shared/editing/fields";
+import { call, alreadyReported } from "@/state/mutations";
 import { Input } from "@/ui/input";
 import { Textarea } from "@/ui/textarea";
 

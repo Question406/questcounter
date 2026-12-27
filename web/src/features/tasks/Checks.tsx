@@ -1,7 +1,8 @@
 import { Check, X, Minus } from "lucide-react";
-import { Input } from "@/ui/input";
-import { Field } from "@/shared/editing/fields";
+
 import { t } from "@/locales/strings";
+import { Field } from "@/shared/editing/fields";
+import { Input } from "@/ui/input";
 
 export const emptyCheck = { name: "", result: "PASSED", detail: "" };
 export type CheckRow = typeof emptyCheck;

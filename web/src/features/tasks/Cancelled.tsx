@@ -1,10 +1,11 @@
-import { useProject } from "@/state/project";
 import { useState } from "react";
-import { Button } from "@/ui/button";
-import { Modal } from "@/shared/editing/fields";
+
+import type { Board } from "@/domain/board";
 import { t } from "@/locales/strings";
-import { type Board } from "@/domain/board";
+import { Modal } from "@/shared/editing/fields";
 import { call, alreadyReported } from "@/state/mutations";
+import { useProject } from "@/state/project";
+import { Button } from "@/ui/button";
 
 export function Cancelled({ board }: { board: Board }) {
   const [open, show] = useState(false);

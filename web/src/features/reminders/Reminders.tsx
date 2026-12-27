@@ -1,16 +1,18 @@
-import { allTasks } from "@/domain/board";
-import { RuleCard, type RuleEdit } from "./RuleCard";
-import { DeliveryHistory } from "./DeliveryHistory";
-import { useApp } from "@/state/store";
-import { useProject } from "@/state/project";
 import { useState, useEffect } from "react";
-import { startReminder, useLauncher } from "@/state/launcher";
 import { ListFilter, Plus, Settings2 } from "lucide-react";
+
+import { allTasks } from "@/domain/board";
+import { t } from "@/locales/strings";
+import { startReminder, useLauncher } from "@/state/launcher";
+import { useProject } from "@/state/project";
+import { useApp } from "@/state/store";
 import { Button } from "@/ui/button";
 import { Choice } from "@/ui/choice";
 import { Toggle } from "@/ui/toggle";
-import { t } from "@/locales/strings";
+
 import { ChannelSettings } from "./ChannelSettings";
+import { DeliveryHistory } from "./DeliveryHistory";
+import { RuleCard, type RuleEdit } from "./RuleCard";
 import { RuleForm } from "./RuleForm";
 
 export function Reminders() {

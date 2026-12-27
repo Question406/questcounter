@@ -1,6 +1,7 @@
-import { createSnapshotLoader } from "./snapshotLoader";
 import { ApiError, read } from "@/api/http";
 import type { Snapshot } from "@/api/snapshot";
+
+import { createSnapshotLoader } from "./snapshotLoader";
 import { get, set } from "./store";
 
 let stream: EventSource | undefined;

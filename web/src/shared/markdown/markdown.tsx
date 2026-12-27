@@ -1,9 +1,11 @@
-import { uploadAttachment } from "@/api/http";
 import { Suspense, lazy, useRef, useState, type ComponentProps } from "react";
 import { Paperclip, CodeXml, Sigma, Eye, Pencil } from "lucide-react";
 import { toast } from "sonner";
+
+import { uploadAttachment } from "@/api/http";
 import { t, errorText } from "@/locales/strings";
 import { Textarea } from "@/ui/textarea";
+
 import "./markdown.css";
 
 const Render = lazy(() => import("./renderMarkdown"));

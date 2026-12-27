@@ -1,8 +1,8 @@
 import type { MoveDetails } from "@/api/taskCommands";
-import { type Move } from "@/domain/board";
-import { type Status } from "@/domain/tasks";
+import type { Move } from "@/domain/board";
+import type { Status } from "@/domain/tasks";
+import type { MessageKey } from "@/locales/strings";
 import { call } from "@/state/mutations";
-import { type MessageKey } from "@/locales/strings";
 
 export const transitions: Record<
   Status,

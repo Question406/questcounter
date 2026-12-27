@@ -1,14 +1,16 @@
+import { Plus } from "lucide-react";
+
+import { useLocale, t, dueDate } from "@/locales/strings";
+import { IconAction } from "@/shared/pages/DataPage";
+import { capture } from "@/state/launcher";
+import { setPlanningDay } from "@/state/navigation";
+
 import {
   kinds,
   type CalendarEvent,
   eventTime,
   openEvent,
 } from "./calendarEvents";
-import { Plus } from "lucide-react";
-import { setPlanningDay } from "@/state/navigation";
-import { IconAction } from "@/shared/pages/DataPage";
-import { useLocale, t, dueDate } from "@/locales/strings";
-import { capture } from "@/state/launcher";
 
 export function CalendarAgenda({
   day,

@@ -1,14 +1,15 @@
-import { ActionIcon } from "./ActionIcon";
-import type { ChecklistEdit } from "@/api/taskCommands";
 import { useState } from "react";
 import { Check, ListChecks, Pencil, Plus, X } from "lucide-react";
-import { type Task, type CheckItem } from "@/domain/tasks";
-import { useApp } from "@/state/store";
-import { call, alreadyReported } from "@/state/mutations";
-import { t } from "@/locales/strings";
 
-import { Input } from "@/ui/input";
+import type { ChecklistEdit } from "@/api/taskCommands";
+import type { Task, CheckItem } from "@/domain/tasks";
+import { t } from "@/locales/strings";
+import { call, alreadyReported } from "@/state/mutations";
+import { useApp } from "@/state/store";
 import { Button } from "@/ui/button";
+import { Input } from "@/ui/input";
+
+import { ActionIcon } from "./ActionIcon";
 
 export function Checklist({
   task,

@@ -1,4 +1,7 @@
 import { Check, Globe2, Moon, Sun } from "lucide-react";
+
+import { t, catalogs, language, locales, useLocale } from "@/locales/strings";
+import { useApp, prefer } from "@/state/store";
 import { Button } from "@/ui/button";
 import {
   DropdownMenu,
@@ -6,8 +9,6 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
 } from "@/ui/dropdown-menu";
-import { t, catalogs, language, locales, useLocale } from "@/locales/strings";
-import { useApp, prefer } from "@/state/store";
 
 export function Appearance() {
   const lang = useLocale();

@@ -1,5 +1,5 @@
 import type { PlanOrder } from "@/api/taskCommands";
-import { type AgendaTask } from "@/domain/tasks";
+import type { AgendaTask } from "@/domain/tasks";
 import { call, alreadyReported } from "@/state/mutations";
 
 export function plan(

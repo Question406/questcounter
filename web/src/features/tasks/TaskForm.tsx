@@ -1,27 +1,29 @@
-import { alreadyReported } from "@/state/mutations";
-import { useProject } from "@/state/project";
-import { useDraft } from "@/shared/editing/useDraft";
-import { DraftBanner } from "@/shared/editing/DraftBanner";
-import { DueChanges } from "./TaskActions";
-import { TaskPicker } from "./TaskPicker";
-import { Choice } from "@/ui/choice";
-import { PersonInput } from "@/ui/person-input";
-import { DateField } from "@/ui/calendar";
-import { Merge } from "@/shared/editing/Merge";
-import { same } from "@/shared/editing/changes";
-import { useFormCommand } from "@/state/useFormCommand";
 import { useState } from "react";
 import { Tag, Plus, ListPlus } from "lucide-react";
 import { toast } from "sonner";
-import { Input } from "@/ui/input";
-import { MarkdownInput } from "@/shared/markdown/markdown";
+
 import { type Board, allTasks } from "@/domain/board";
-import { type Task } from "@/domain/tasks";
-import { useDefaultAssignee } from "@/state/store";
-import { go } from "@/state/navigation";
+import type { Task } from "@/domain/tasks";
 import { t, categories, categoryLabel } from "@/locales/strings";
+import { same } from "@/shared/editing/changes";
+import { DraftBanner } from "@/shared/editing/DraftBanner";
 import { Modal, Field, Actions } from "@/shared/editing/fields";
+import { Merge } from "@/shared/editing/Merge";
+import { useDraft } from "@/shared/editing/useDraft";
+import { MarkdownInput } from "@/shared/markdown/markdown";
+import { alreadyReported } from "@/state/mutations";
+import { go } from "@/state/navigation";
+import { useProject } from "@/state/project";
+import { useDefaultAssignee } from "@/state/store";
+import { useFormCommand } from "@/state/useFormCommand";
+import { DateField } from "@/ui/calendar";
+import { Choice } from "@/ui/choice";
+import { Input } from "@/ui/input";
+import { PersonInput } from "@/ui/person-input";
+
 import { owners } from "./owners";
+import { DueChanges } from "./TaskActions";
+import { TaskPicker } from "./TaskPicker";
 
 function draft(task?: Task, defaultAssignee = "") {
   return {

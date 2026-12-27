@@ -1,5 +1,5 @@
-import { statuses, type Task } from "@/domain/tasks";
 import type { Board, Filters, Columns, Move } from "@/domain/board";
+import { statuses, type Task } from "@/domain/tasks";
 
 type BoardOrder = Pick<Board, "id" | "boardVersion" | "columns">;
 

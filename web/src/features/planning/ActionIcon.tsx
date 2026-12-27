@@ -1,6 +1,7 @@
-import { type ReactNode } from "react";
-import { useApp } from "@/state/store";
+import type { ReactNode } from "react";
+
 import { t, type MessageKey } from "@/locales/strings";
+import { useApp } from "@/state/store";
 
 export function ActionIcon({
   label,

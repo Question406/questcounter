@@ -1,13 +1,13 @@
-import { alreadyReported } from "@/state/mutations";
-import { useEffect, useRef } from "react";
-import { checkClaim } from "./claims";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { transitions, moveTask } from "./transitions";
 
+import type { Board, Move } from "@/domain/board";
 import { t } from "@/locales/strings";
-import { type Board, type Move } from "@/domain/board";
+import { alreadyReported } from "@/state/mutations";
 import { go } from "@/state/navigation";
+
+import { checkClaim } from "./claims";
+import { transitions, moveTask } from "./transitions";
 
 export function useTaskMove(board: Board) {
   const [move, ask] = useState<Move>();

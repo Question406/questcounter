@@ -1,15 +1,17 @@
-import { Pages } from "./Pages";
-import { useBrowser } from "./useBrowser";
 import { lazy, Suspense, useLayoutEffect, useState } from "react";
 import { Toaster } from "sonner";
-import { Sheet, SheetContent, SheetTitle } from "@/ui/sheet";
-import { useLauncher } from "@/state/launcher";
-import { Header } from "./Header";
+
 import { ProjectForm } from "@/features/projects/ProjectForm";
 import { t, useLocale } from "@/locales/strings";
+import { useLauncher } from "@/state/launcher";
 import { useApp } from "@/state/store";
-import { personalPages, Navigation } from "./Navigation";
+import { Sheet, SheetContent, SheetTitle } from "@/ui/sheet";
+
+import { Header } from "./Header";
 import { Login } from "./Login";
+import { personalPages, Navigation } from "./Navigation";
+import { Pages } from "./Pages";
+import { useBrowser } from "./useBrowser";
 import { useShortcuts } from "./useShortcuts";
 
 const CommandMenu = lazy(() => import("@/features/commands/CommandMenu"));

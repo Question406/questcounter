@@ -1,11 +1,13 @@
-import { Inbox } from "@/features/inbox/Inbox";
 import { ChevronRight, Menu, Plus, Search, PanelLeft } from "lucide-react";
-import { Button } from "@/ui/button";
-import { capture, commands } from "@/state/launcher";
+
+import { Inbox } from "@/features/inbox/Inbox";
 import { t } from "@/locales/strings";
+import { capture, commands } from "@/state/launcher";
 import { go } from "@/state/navigation";
 import { useApp } from "@/state/store";
 import { Wordmark } from "@/ui/brand";
+import { Button } from "@/ui/button";
+
 import { Appearance } from "./Appearance";
 
 export function Header({

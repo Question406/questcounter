@@ -6,7 +6,8 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { type Status, type Task } from "@/domain/tasks";
+
+import type { Status, Task } from "@/domain/tasks";
 import { cn } from "@/lib/utils";
 
 // Lanes accept drops but stay in workflow order. Only task cards are sortable.

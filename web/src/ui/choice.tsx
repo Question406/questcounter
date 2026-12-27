@@ -1,9 +1,11 @@
-import { match } from "./match";
 import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
-import { Property, usePlacement, usePickerContent } from "./property";
-import { Popover } from "radix-ui";
 import { Check, ChevronDown, Search } from "lucide-react";
+import { Popover } from "radix-ui";
+
 import { t, type MessageKey } from "@/locales/strings";
+
+import { match } from "./match";
+import { Property, usePlacement, usePickerContent } from "./property";
 
 export type Option = {
   value: string;

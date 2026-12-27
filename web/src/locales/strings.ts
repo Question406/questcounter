@@ -1,4 +1,5 @@
 import { create } from "zustand";
+
 import en from "./en.json";
 import simplified from "./zh-CN.json";
 import traditional from "./zh-TW.json";

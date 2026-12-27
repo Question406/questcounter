@@ -1,5 +1,5 @@
-import type { AgendaTask } from "@/domain/tasks";
 import type { Project } from "@/domain/projects";
+import type { AgendaTask } from "@/domain/tasks";
 
 type Source = {
   projects: Pick<Project, "id" | "name">[];

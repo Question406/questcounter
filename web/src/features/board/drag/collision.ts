@@ -7,7 +7,8 @@ import {
   type CollisionDetection,
   type UniqueIdentifier,
 } from "@dnd-kit/core";
-import { type Columns } from "@/domain/board";
+
+import type { Columns } from "@/domain/board";
 import { statuses } from "@/domain/tasks";
 
 // A pointer outside every lane cancels the move. A keyboard drag may

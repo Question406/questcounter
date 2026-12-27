@@ -1,7 +1,9 @@
-import { same } from "./changes";
 import { useState } from "react";
-import { Button } from "@/ui/button";
+
 import { t, type MessageKey } from "@/locales/strings";
+import { Button } from "@/ui/button";
+
+import { same } from "./changes";
 
 function show(value: unknown): string {
   if (typeof value === "boolean") return t(value ? "yes" : "no");

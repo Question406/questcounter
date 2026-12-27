@@ -1,10 +1,14 @@
 import { useEffect, useState } from "react";
 import { BellRing, Download } from "lucide-react";
 import { toast } from "sonner";
-import { useInstall, enabled, supported, setAlerts } from "./desktop";
+
 import { t } from "@/locales/strings";
 import { Toggle } from "@/ui/toggle";
+
+import { useInstall, enabled, supported, setAlerts } from "./desktop";
+
 import "./desktop.css";
+
 export function DesktopSettings() {
   const { request, standalone } = useInstall();
   const [on, set] = useState(enabled);

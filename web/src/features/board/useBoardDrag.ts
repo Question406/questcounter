@@ -5,10 +5,12 @@ import type {
   DragEndEvent,
 } from "@dnd-kit/core";
 import { toast } from "sonner";
+
 import { allTasks, type Board, type Columns, type Move } from "@/domain/board";
 import type { Status } from "@/domain/tasks";
-import { useApp } from "@/state/store";
 import { t } from "@/locales/strings";
+import { useApp } from "@/state/store";
+
 import { destination, dropMove, type Pickup } from "./drop";
 
 export function useBoardDrag(

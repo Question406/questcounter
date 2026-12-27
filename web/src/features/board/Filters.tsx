@@ -1,7 +1,4 @@
-import { SelectButton } from "./Selection";
-import { SavedViews } from "./SavedViews";
-import { viewName } from "./columns";
-import { type CSSProperties } from "react";
+import type { CSSProperties } from "react";
 import {
   Tag,
   AlignLeft,
@@ -18,17 +15,22 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { Popover } from "radix-ui";
-import { Choice } from "@/ui/choice";
-import { Toggle } from "@/ui/toggle";
-import { Input } from "@/ui/input";
-import { Button } from "@/ui/button";
-import { Badge } from "@/ui/badge";
+
 import { allTasks, type Board } from "@/domain/board";
 import { statuses } from "@/domain/tasks";
-import { blank, prefer, set, useApp } from "@/state/store";
 import { Cancelled } from "@/features/tasks/Cancelled";
 import { t, categoryLabel } from "@/locales/strings";
+import { blank, prefer, set, useApp } from "@/state/store";
+import { Badge } from "@/ui/badge";
+import { Button } from "@/ui/button";
+import { Choice } from "@/ui/choice";
+import { Input } from "@/ui/input";
 import { statusIcons } from "@/ui/statusIcons";
+import { Toggle } from "@/ui/toggle";
+
+import { viewName } from "./columns";
+import { SavedViews } from "./SavedViews";
+import { SelectButton } from "./Selection";
 
 export function Filters({
   board,

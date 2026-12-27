@@ -1,9 +1,11 @@
 import ReactMarkdown from "react-markdown";
+import katex from "rehype-katex";
 import gfm from "remark-gfm";
 import math from "remark-math";
-import katex from "rehype-katex";
-import "katex/dist/katex.min.css";
+
 import { t } from "@/locales/strings";
+
+import "katex/dist/katex.min.css";
 
 const attachment = /^\/api\/attachments\/[a-z0-9]+$/i;
 export default function RenderMarkdown({ value }: { value: string }) {

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Minus, Plus } from "lucide-react";
+
 import { t, type MessageKey } from "@/locales/strings";
 
 export function Stepper({

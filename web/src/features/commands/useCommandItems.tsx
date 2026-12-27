@@ -1,7 +1,4 @@
-import { useSearch } from "./useSearch";
-import { searchTarget } from "./search";
-import type { ProjectView } from "@/state/routes";
-import { type ReactNode } from "react";
+import type { ReactNode } from "react";
 import {
   Activity,
   CalendarRange,
@@ -17,14 +14,19 @@ import {
   LayoutGrid,
   BookOpen,
   MessagesSquare,
+  Undo2,
 } from "lucide-react";
+
 import { t, historyNote } from "@/locales/strings";
-import { Undo2 } from "lucide-react";
-import { undo } from "@/state/mutations";
-import { useUndo } from "@/state/undoTickets";
-import { go } from "@/state/navigation";
-import { useApp, useActiveProjects } from "@/state/store";
 import { capture, commands, startReminder } from "@/state/launcher";
+import { undo } from "@/state/mutations";
+import { go } from "@/state/navigation";
+import type { ProjectView } from "@/state/routes";
+import { useApp, useActiveProjects } from "@/state/store";
+import { useUndo } from "@/state/undoTickets";
+
+import { searchTarget } from "./search";
+import { useSearch } from "./useSearch";
 
 type Item = {
   title: string;

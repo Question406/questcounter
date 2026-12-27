@@ -1,6 +1,8 @@
-import type { Hit } from "./search";
-import { read } from "@/api/http";
 import { useState, useEffect } from "react";
+
+import { read } from "@/api/http";
+
+import type { Hit } from "./search";
 
 export function useSearch(q: string) {
   const [results, set] = useState<{

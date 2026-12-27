@@ -1,6 +1,3 @@
-import { alreadyReported } from "@/state/mutations";
-import { useDraft } from "@/shared/editing/useDraft";
-import { DraftBanner } from "@/shared/editing/DraftBanner";
 import { useState, type ReactNode } from "react";
 import {
   ChevronDown,
@@ -10,16 +7,21 @@ import {
   SlidersHorizontal,
   ChartNoAxesColumn,
 } from "lucide-react";
+
 import { allTasks, type Board } from "@/domain/board";
+import { t, type MessageKey } from "@/locales/strings";
+import { same } from "@/shared/editing/changes";
+import { DraftBanner } from "@/shared/editing/DraftBanner";
 import { Actions, Field, Modal } from "@/shared/editing/fields";
 import { Merge } from "@/shared/editing/Merge";
-import { same } from "@/shared/editing/changes";
+import { useDraft } from "@/shared/editing/useDraft";
+import { MarkdownInput } from "@/shared/markdown/markdown";
+import { alreadyReported } from "@/state/mutations";
 import { useFormCommand } from "@/state/useFormCommand";
+import { DateField } from "@/ui/calendar";
 import { Choice } from "@/ui/choice";
 import { Input } from "@/ui/input";
-import { MarkdownInput } from "@/shared/markdown/markdown";
-import { DateField } from "@/ui/calendar";
-import { t, type MessageKey } from "@/locales/strings";
+
 import { labels, fields, type FieldKey, type Experiment } from "./experiment";
 
 function Section({

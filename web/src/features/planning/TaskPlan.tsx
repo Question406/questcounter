@@ -1,12 +1,15 @@
-import { plan } from "./plan";
-import { FollowEditor, FollowActions } from "./Followups";
-import { Checklist } from "./Checklist";
 import { useState } from "react";
 import { MessagesSquare, Plus } from "lucide-react";
-import { type Task } from "@/domain/tasks";
-import { useProject } from "@/state/project";
+
+import type { Task } from "@/domain/tasks";
 import { t, stamp } from "@/locales/strings";
+import { useProject } from "@/state/project";
 import { DateField } from "@/ui/calendar";
+
+import { Checklist } from "./Checklist";
+import { FollowEditor, FollowActions } from "./Followups";
+import { plan } from "./plan";
+
 import "./taskPlan.css";
 
 export default function TaskPlan({

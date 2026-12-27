@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { Check, SquareCheck } from "lucide-react";
-import { type Task } from "@/domain/tasks";
+
+import type { Task } from "@/domain/tasks";
 import { t } from "@/locales/strings";
 import { Button } from "@/ui/button";
 

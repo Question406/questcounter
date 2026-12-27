@@ -1,8 +1,11 @@
 import { CloudCheck, CloudOff, Trash2, Cloud } from "lucide-react";
+
 import { stamp, t } from "@/locales/strings";
-import "./drafts.css";
 
 import type { DraftControls } from "./useDraft";
+
+import "./drafts.css";
+
 export function DraftBanner({
   remote,
   stale,

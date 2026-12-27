@@ -1,13 +1,13 @@
-import { useProject } from "@/state/project";
 import { lazy, Suspense, useState } from "react";
-import { Button } from "@/ui/button";
 
-import { t, dueDate } from "@/locales/strings";
-import { type Task } from "@/domain/tasks";
-import { call, alreadyReported } from "@/state/mutations";
-import { useApp } from "@/state/store";
-import { go } from "@/state/navigation";
+import type { Task } from "@/domain/tasks";
 import { plus } from "@/lib/dates";
+import { t, dueDate } from "@/locales/strings";
+import { call, alreadyReported } from "@/state/mutations";
+import { go } from "@/state/navigation";
+import { useProject } from "@/state/project";
+import { useApp } from "@/state/store";
+import { Button } from "@/ui/button";
 
 const Handoff = lazy(() => import("./Handoff"));
 const RuleForm = lazy(() =>

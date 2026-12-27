@@ -1,13 +1,15 @@
 import { useState, type ReactNode } from "react";
 import { Search, X, Ellipsis } from "lucide-react";
+
+import { t, type MessageKey } from "@/locales/strings";
+import { useApp } from "@/state/store";
+import { Button } from "@/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@/ui/dropdown-menu";
-import { Button } from "@/ui/button";
-import { useApp } from "@/state/store";
-import { t, type MessageKey } from "@/locales/strings";
+
 import "./page.css";
 
 export function DataPage({

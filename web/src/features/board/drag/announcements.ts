@@ -1,14 +1,15 @@
-import { useMemo, useRef } from "react";
-import {
-  type Active,
-  type Announcements,
-  type Over,
-  type UniqueIdentifier,
+import { useMemo, useRef, type RefObject } from "react";
+import type {
+  Active,
+  Announcements,
+  Over,
+  UniqueIdentifier,
 } from "@dnd-kit/core";
-import type { RefObject } from "react";
-import { type Columns } from "@/domain/board";
-import { type Status } from "@/domain/tasks";
+
+import type { Columns } from "@/domain/board";
+import type { Status } from "@/domain/tasks";
 import { t } from "@/locales/strings";
+
 import { destination } from "../drop";
 
 type Position = { column: Status; index: number; total: number };

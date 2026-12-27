@@ -1,8 +1,10 @@
-import { PageStatus } from "@/shared/pages/PageStatus";
 import { ArrowUpRight, ChevronDown, History } from "lucide-react";
-import { Markdown } from "@/shared/markdown/markdown";
+
 import { t, dueDate, stamp } from "@/locales/strings";
+import { Markdown } from "@/shared/markdown/markdown";
+import { PageStatus } from "@/shared/pages/PageStatus";
 import { usePageQuery } from "@/shared/pages/usePageQuery";
+
 import { labels, keys, type Experiment } from "./experiment";
 
 export function Observation({ item: r }: { item: Experiment }) {

@@ -1,10 +1,12 @@
-import { login, ApiError } from "@/api/http";
 import { toast } from "sonner";
-import { Button } from "@/ui/button";
-import { Input } from "@/ui/input";
+
+import { login, ApiError } from "@/api/http";
 import { t } from "@/locales/strings";
 import { connect } from "@/state/connection";
 import { Wordmark } from "@/ui/brand";
+import { Button } from "@/ui/button";
+import { Input } from "@/ui/input";
+
 import { Appearance } from "./Appearance";
 
 export function Login() {

@@ -1,5 +1,3 @@
-import { useCommandItems } from "./useCommandItems";
-import type { ProjectView } from "@/state/routes";
 import { useState, useEffect, useRef } from "react";
 import {
   ArrowLeft,
@@ -8,8 +6,13 @@ import {
   CornerDownLeft,
   Search,
 } from "lucide-react";
-import { Dialog, DialogContent, DialogTitle } from "@/ui/dialog";
+
 import { t } from "@/locales/strings";
+import type { ProjectView } from "@/state/routes";
+import { Dialog, DialogContent, DialogTitle } from "@/ui/dialog";
+
+import { useCommandItems } from "./useCommandItems";
+
 import "./commands.css";
 
 export default function CommandMenu({ create }: { create: () => void }) {

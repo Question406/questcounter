@@ -1,16 +1,18 @@
-import { alreadyReported } from "@/state/mutations";
-import { kinds, label, type Kind, type Resource } from "./resource";
-import { useDraft } from "@/shared/editing/useDraft";
-import { DraftBanner } from "@/shared/editing/DraftBanner";
 import { useState } from "react";
 import { Library, Folder, Pin } from "lucide-react";
+
 import { t } from "@/locales/strings";
-import { useFormCommand } from "@/state/useFormCommand";
 import { same } from "@/shared/editing/changes";
-import { Choice } from "@/ui/choice";
-import { Toggle } from "@/ui/toggle";
-import { Input } from "@/ui/input";
+import { DraftBanner } from "@/shared/editing/DraftBanner";
 import { Modal, Field, Actions } from "@/shared/editing/fields";
+import { useDraft } from "@/shared/editing/useDraft";
+import { alreadyReported } from "@/state/mutations";
+import { useFormCommand } from "@/state/useFormCommand";
+import { Choice } from "@/ui/choice";
+import { Input } from "@/ui/input";
+import { Toggle } from "@/ui/toggle";
+
+import { kinds, label, type Kind, type Resource } from "./resource";
 
 export function ResourceEditor({
   base,

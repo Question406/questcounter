@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { Search, CircleDashed, GitBranch } from "lucide-react";
-import { Picker, Property } from "@/ui/property";
+
+import type { Task } from "@/domain/tasks";
+import { t } from "@/locales/strings";
 import { Choice } from "@/ui/choice";
 import { Input } from "@/ui/input";
-import { t } from "@/locales/strings";
-import { type Task } from "@/domain/tasks";
+import { Picker, Property } from "@/ui/property";
 
 type TaskSelection = {
   tasks: Task[];

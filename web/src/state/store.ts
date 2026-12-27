@@ -1,8 +1,10 @@
+import { create } from "zustand";
+
+import type { Snapshot } from "@/api/snapshot";
+import type { Filters, Move } from "@/domain/board";
+
 import { readLayout, type Prefs } from "./preferences";
 import { parseRoute, type Route } from "./routes";
-import { create } from "zustand";
-import { type Filters, type Move } from "@/domain/board";
-import { type Snapshot } from "@/api/snapshot";
 
 export const blank = { search: "", status: "", category: "", owner: "" };
 type State = Route & {

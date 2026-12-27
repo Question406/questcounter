@@ -1,16 +1,18 @@
-import { ActionIcon } from "./ActionIcon";
-import { localDate, plus } from "@/lib/dates";
 import { useState } from "react";
 import { Bell, Check, MessagesSquare, Pencil } from "lucide-react";
-import { type Followup } from "@/domain/tasks";
-import { useApp } from "@/state/store";
-import { call, alreadyReported } from "@/state/mutations";
+
+import type { Followup } from "@/domain/tasks";
+import { localDate, plus } from "@/lib/dates";
 import { t } from "@/locales/strings";
 import { Modal, Actions } from "@/shared/editing/fields";
-import { DateField } from "@/ui/calendar";
-import { TimeField } from "@/ui/time";
-import { Input } from "@/ui/input";
+import { call, alreadyReported } from "@/state/mutations";
+import { useApp } from "@/state/store";
 import { Button } from "@/ui/button";
+import { DateField } from "@/ui/calendar";
+import { Input } from "@/ui/input";
+import { TimeField } from "@/ui/time";
+
+import { ActionIcon } from "./ActionIcon";
 
 export function FollowEditor({
   taskId,

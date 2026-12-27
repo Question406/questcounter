@@ -1,16 +1,17 @@
-import { useDraft } from "@/shared/editing/useDraft";
-import { DraftBanner } from "@/shared/editing/DraftBanner";
-import { Merge } from "@/shared/editing/Merge";
-import { useFormCommand } from "@/state/useFormCommand";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Input } from "@/ui/input";
+
+import type { ProjectInfo } from "@/domain/projects";
+import { t } from "@/locales/strings";
+import { DraftBanner } from "@/shared/editing/DraftBanner";
+import { Modal, Field, Actions } from "@/shared/editing/fields";
+import { Merge } from "@/shared/editing/Merge";
+import { useDraft } from "@/shared/editing/useDraft";
 import { MarkdownInput } from "@/shared/markdown/markdown";
-import { type ProjectInfo } from "@/domain/projects";
 import { call, alreadyReported } from "@/state/mutations";
 import { go } from "@/state/navigation";
-import { t } from "@/locales/strings";
-import { Modal, Field, Actions } from "@/shared/editing/fields";
+import { useFormCommand } from "@/state/useFormCommand";
+import { Input } from "@/ui/input";
 
 export function ProjectForm({
   project,

@@ -1,5 +1,7 @@
 import { CalendarClock, ChevronRight } from "lucide-react";
+
 import { t, useLocale } from "@/locales/strings";
+
 import { zone, cityNames } from "./timeZones";
 
 export function Preview({

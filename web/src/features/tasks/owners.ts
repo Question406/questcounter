@@ -1,4 +1,4 @@
-import { type Task } from "@/domain/tasks";
+import type { Task } from "@/domain/tasks";
 
 export function owners(tasks: Task[], defaultAssignee: string) {
   return [

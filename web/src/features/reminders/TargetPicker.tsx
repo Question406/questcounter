@@ -1,8 +1,9 @@
-import { useProject } from "@/state/project";
 import { Inbox, Webhook } from "lucide-react";
-import { type Targets, type Channel } from "@/domain/reminders";
-import { type Board } from "@/domain/board";
+
+import type { Board } from "@/domain/board";
+import type { Targets, Channel } from "@/domain/reminders";
 import { t } from "@/locales/strings";
+import { useProject } from "@/state/project";
 
 export function defaults(board: Board, channels: Channel[]): Targets {
   const values: Targets = JSON.parse(board.defaults);

@@ -1,5 +1,3 @@
-import { undo } from "@/state/mutations";
-import { useUndo } from "@/state/undoTickets";
 import {
   Undo2,
   CalendarRange,
@@ -9,12 +7,15 @@ import {
   LayoutGrid,
   Plus,
 } from "lucide-react";
-import { Button } from "@/ui/button";
+
+import { ProjectMark } from "@/features/projects/ProjectMark";
 import { t } from "@/locales/strings";
+import { undo } from "@/state/mutations";
 import { go } from "@/state/navigation";
 import { useApp } from "@/state/store";
+import { useUndo } from "@/state/undoTickets";
 import { AboutQuestCounter } from "@/ui/brand";
-import { ProjectMark } from "@/features/projects/ProjectMark";
+import { Button } from "@/ui/button";
 
 export const personalPages = [
   ["today", "dayPlan", CalendarCheck2],

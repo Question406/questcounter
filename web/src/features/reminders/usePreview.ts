@@ -1,8 +1,10 @@
-import { timingFields } from "./recurrence";
-import { post } from "@/api/http";
 import { useEffect, useState } from "react";
+
+import { post } from "@/api/http";
+import type { Spec } from "@/domain/reminders";
 import { t, errorText } from "@/locales/strings";
-import { type Spec } from "@/domain/reminders";
+
+import { timingFields } from "./recurrence";
 
 export function usePreview(spec: Spec, update: (valid: boolean) => void) {
   const [runs, set] = useState<number[]>([]),

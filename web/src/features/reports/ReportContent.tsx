@@ -8,11 +8,13 @@ import {
   NotebookPen,
   MessagesSquare,
 } from "lucide-react";
-import { DropdownMenuItem } from "@/ui/dropdown-menu";
+
 import { dueDate, stamp, t } from "@/locales/strings";
-import { openEvent, type EventItem } from "./events";
-import { Options } from "@/shared/pages/DataPage";
 import { copyText } from "@/shared/pages/copyText";
+import { Options } from "@/shared/pages/DataPage";
+import { DropdownMenuItem } from "@/ui/dropdown-menu";
+
+import { openEvent, type EventItem } from "./events";
 
 const sections = [
   ["completed", "reportCompleted", CheckCircle2],

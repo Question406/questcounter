@@ -1,6 +1,7 @@
 import type { Note, ProjectInfo } from "@/domain/projects";
 import type { Spec, Targets } from "@/domain/reminders";
 import type { Status } from "@/domain/tasks";
+
 import type { TaskCommands } from "./taskCommands";
 
 type ProjectFields = Pick<ProjectInfo, "name" | "description"> & {

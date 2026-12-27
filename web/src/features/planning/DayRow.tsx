@@ -1,4 +1,3 @@
-import { localDate, plus } from "@/lib/dates";
 import { useState } from "react";
 import {
   ArrowDown,
@@ -15,18 +14,21 @@ import {
   Plus,
   Timer,
 } from "lucide-react";
+
+import type { AgendaTask } from "@/domain/tasks";
+import { localDate, plus } from "@/lib/dates";
+import { t, dueDate } from "@/locales/strings";
+import { go } from "@/state/navigation";
+import { useApp } from "@/state/store";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/ui/dropdown-menu";
-import { type AgendaTask } from "@/domain/tasks";
-import { go } from "@/state/navigation";
-import { useApp } from "@/state/store";
-import { t, dueDate } from "@/locales/strings";
-import { plan } from "./plan";
+
 import { ActionIcon } from "./ActionIcon";
+import { plan } from "./plan";
 
 export function DayRow({
   task,

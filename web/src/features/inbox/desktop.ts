@@ -1,8 +1,10 @@
-import { create } from "zustand";
 import { toast } from "sonner";
+import { create } from "zustand";
+
+import type { InboxItem } from "@/domain/reminders";
 import { t } from "@/locales/strings";
 import { useApp } from "@/state/store";
-import type { InboxItem } from "@/domain/reminders";
+
 type InstallRequest = Event & { prompt: () => Promise<unknown> };
 export const useInstall = create<{
   request?: InstallRequest;

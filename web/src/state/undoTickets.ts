@@ -1,5 +1,7 @@
-import type { Command } from "@/api/commands";
 import { create } from "zustand";
+
+import type { Command } from "@/api/commands";
+
 // Only the opaque session and tickets live in the tab. Never put a
 // claim, a description or a webhook address in the undo stack.
 export const session =

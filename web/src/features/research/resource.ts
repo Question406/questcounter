@@ -6,6 +6,7 @@ import {
   HardDrive,
   Link2,
 } from "lucide-react";
+
 import { t } from "@/locales/strings";
 
 export const kinds = {

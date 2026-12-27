@@ -1,7 +1,3 @@
-import { DayRow } from "./DayRow";
-import type { AgendaSnapshot } from "@/api/snapshot";
-import { dailyAgenda } from "./agenda";
-import { localDate, plus } from "@/lib/dates";
 import { useState, useEffect, type ReactNode } from "react";
 import {
   CalendarPlus,
@@ -13,10 +9,10 @@ import {
   Sun,
   X,
 } from "lucide-react";
-import { Button } from "@/ui/button";
-import { type AgendaTask, type Followup } from "@/domain/tasks";
-import { go, setPlanningDay } from "@/state/navigation";
-import { useApp } from "@/state/store";
+
+import type { AgendaSnapshot } from "@/api/snapshot";
+import type { AgendaTask, Followup } from "@/domain/tasks";
+import { localDate, plus } from "@/lib/dates";
 import {
   t,
   dueDate,
@@ -24,8 +20,15 @@ import {
   useLocale,
   type MessageKey,
 } from "@/locales/strings";
+import { go, setPlanningDay } from "@/state/navigation";
+import { useApp } from "@/state/store";
+import { Button } from "@/ui/button";
+
 import { ActionIcon } from "./ActionIcon";
+import { dailyAgenda } from "./agenda";
+import { DayRow } from "./DayRow";
 import { FollowActions } from "./Followups";
+
 import "./taskPlan.css";
 import "./daily.css";
 
