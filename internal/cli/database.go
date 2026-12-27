@@ -17,8 +17,8 @@ func (cfg config) databasePath() string {
 }
 
 func (cfg config) database(cmd, file string) error {
-	assignee := strings.TrimSpace(os.Getenv("TRACKER_DEFAULT_ASSIGNEE"))
-	sharedOwner := strings.TrimSpace(os.Getenv("TRACKER_SHARED_DETAILS_OWNER"))
+	assignee := strings.TrimSpace(cfg.assignee)
+	sharedOwner := strings.TrimSpace(cfg.sharedOwner)
 	if cmd == "serve" {
 		for key, name := range map[string]string{"TRACKER_DEFAULT_ASSIGNEE": assignee, "TRACKER_SHARED_DETAILS_OWNER": sharedOwner} {
 			if len([]rune(name)) > 60 || strings.ContainsAny(name, "\r\n") {

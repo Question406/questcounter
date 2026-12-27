@@ -6,6 +6,7 @@ import (
 	"flag"
 	"fmt"
 	"io/fs"
+	"log/slog"
 	"os"
 
 	"github.com/Question406/questcounter/internal/command"
@@ -15,6 +16,14 @@ import (
 
 // Run executes a board command with the supplied site and current environment.
 func Run(a []string, site fs.FS) error {
+	configPath := os.Getenv("TRACKER_CONFIG")
+	if len(a) > 0 && (a[0] == "--config" || a[0] == "-config") {
+		if len(a) < 3 {
+			return errors.New("usage: board --config file command")
+		}
+		configPath = a[1]
+		a = a[2:]
+	}
 	if len(a) == 0 {
 		a = []string{"serve"}
 	}
@@ -39,7 +48,10 @@ func Run(a []string, site fs.FS) error {
 		fmt.Print(script)
 		return err
 	}
-	cfg := loadConfig()
+	cfg, err := readConfig(configPath)
+	if err != nil {
+		return err
+	}
 	cfg.site = site
 	switch cmd {
 	case "licenses":
@@ -54,7 +66,7 @@ func Run(a []string, site fs.FS) error {
 		}
 		return errors.New("unknown tool")
 	case "get", "overview", "call", "status", "doctor":
-		if cfg.url == "" {
+		if cfg.url == "" && cfg.addr == "" {
 			var err error
 			cfg.addr, err = localAddress(cfg.dir)
 			if err != nil {
@@ -70,10 +82,11 @@ func Run(a []string, site fs.FS) error {
 		return errors.New("unknown command. Run board help")
 	}
 	flags := flag.NewFlagSet(cmd, flag.ContinueOnError)
-	flags.StringVar(&cfg.addr, "addr", "", "IP:port")
+	flags.StringVar(&cfg.addr, "addr", cfg.addr, "IP:port")
 	flags.StringVar(&cfg.dir, "data", cfg.dir, "persistent directory")
-	flags.BoolVar(&cfg.paused, "paused", false, "pause scheduler")
-	flags.BoolVar(&cfg.local, "local-hooks", false, "allow test hooks over HTTP on loopback")
+	if cmd == "serve" || cmd == "start" {
+		cfg.serviceFlags(flags)
+	}
 	if err := flags.Parse(a[1:]); err != nil {
 		return err
 	}
@@ -82,6 +95,18 @@ func Run(a []string, site fs.FS) error {
 		cfg.addr, err = localAddress(cfg.dir)
 		if err != nil {
 			return err
+		}
+	}
+	if cmd == "serve" || cmd == "start" {
+		if flags.NArg() != 0 {
+			return errors.New("unexpected service arguments")
+		}
+		logger, err := cfg.logger(os.Stderr)
+		if err != nil {
+			return err
+		}
+		if cmd == "serve" {
+			slog.SetDefault(logger)
 		}
 	}
 	if err := os.MkdirAll(cfg.dir, 0700); err != nil {

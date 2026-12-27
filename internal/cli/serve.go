@@ -5,7 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"io"
-	"log"
+	"log/slog"
 	"net"
 	"net/http"
 	"os"
@@ -85,7 +85,7 @@ func (cfg config) serve(db *sql.DB, assignee, sharedOwner string) error {
 		srv.Shutdown(timeout)
 		close(shutdown)
 	}()
-	log.Printf("%s %s · %s, reminders paused=%v", tracker.Product, tracker.Release, ln.Addr(), cfg.paused)
+	slog.Info("board listening", "version", tracker.Release, "address", ln.Addr().String(), "paused", cfg.paused)
 	err = srv.Serve(ln)
 	cancel()
 	<-shutdown

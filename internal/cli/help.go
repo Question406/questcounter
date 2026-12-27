@@ -2,8 +2,10 @@ package cli
 
 import (
 	"errors"
+	"flag"
 	"fmt"
 	"maps"
+	"os"
 	"slices"
 	"strings"
 
@@ -34,7 +36,7 @@ var commands = map[string]usage{
 
 func help(name string) error {
 	if name == "" {
-		fmt.Print("QuestCounter\n\nUsage: board <command> [arguments]\n\n")
+		fmt.Print("QuestCounter\n\nUsage: board [--config file] <command> [arguments]\n\n")
 		for _, key := range slices.Sorted(maps.Keys(commands)) {
 			fmt.Printf("  %-13s%s\n", key, commands[key].summary)
 		}
@@ -47,7 +49,12 @@ func help(name string) error {
 	}
 	fmt.Printf("Usage: board %s\n\n%s\n", strings.TrimSpace(name+" "+info.args), info.summary)
 	if name == "serve" || name == "start" {
-		fmt.Println("Options: -data dir, -addr host:port, -paused, -local-hooks")
+		fs := flag.NewFlagSet(name, flag.ContinueOnError)
+		fs.SetOutput(os.Stdout)
+		fs.String("addr", "", "IP:port")
+		fs.String("data", "", "persistent directory")
+		new(config).serviceFlags(fs)
+		fs.PrintDefaults()
 	}
 	return nil
 }

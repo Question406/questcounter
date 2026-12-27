@@ -23,7 +23,11 @@ func (cfg config) start(args []string) error {
 		return err
 	}
 	defer logs.Close()
-	c := exec.Command(binary, append([]string{"serve"}, args...)...)
+	prefix := []string{"serve"}
+	if cfg.configPath != "" {
+		prefix = []string{"--config", cfg.configPath, "serve"}
+	}
+	c := exec.Command(binary, append(prefix, args...)...)
 	c.Stdout = logs
 	c.Stderr = logs
 	c.SysProcAttr = &syscall.SysProcAttr{Setsid: true}

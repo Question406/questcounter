@@ -50,18 +50,11 @@ func localAddress(data string) (string, error) {
 
 // Each invocation owns its flags, data directory and credentials.
 type config struct {
-	site          fs.FS
-	dir, addr     string
-	url, token    string
-	local, paused bool
-}
-
-func loadConfig() config {
-	return config{
-		dir:   env("TRACKER_DATA", dataHome(os.Getenv("HOME"))),
-		url:   os.Getenv("TRACKER_URL"),
-		token: os.Getenv("TRACKER_TOKEN"),
-	}
+	site                                                   fs.FS
+	dir, addr                                              string
+	url, token                                             string
+	local, paused                                          bool
+	configPath, assignee, sharedOwner, logLevel, logFormat string
 }
 
 func (cfg config) baseURL() string {
