@@ -16,8 +16,8 @@ import (
 // Product is the application name reported by the CLI and health endpoint.
 const Product = "QuestCounter"
 
-// Release is the version returned to connected clients.
-const Release = "1.6.0"
+// Release defaults to the source version. Tagged builds set it at link time.
+var Release = "1.6.0"
 
 // Service executes commands and consistent reads against one board.
 type Service struct {
