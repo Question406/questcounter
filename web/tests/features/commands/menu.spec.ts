@@ -46,8 +46,11 @@ test.describe("Command menu", () => {
       projectId,
       tasks: [{ title: "Review annotations" }],
     }).ids;
+    const notesProjectId = call("create_project", {
+      name: "Survey planning",
+    }).id;
     call("submit_knowledge_draft", {
-      projectId,
+      projectId: notesProjectId,
       kind: "DECISION",
       title: "Survey checklist",
       content: "Use the verified transcripts",
@@ -72,6 +75,10 @@ test.describe("Command menu", () => {
     await expect(
       page.locator(".record").filter({ hasText: "Survey checklist" }),
     ).toBeVisible();
+    await expect(page).toHaveURL(
+      (location) =>
+        location.searchParams.get("project") === String(notesProjectId),
+    );
     await button(page, "Command menu").click();
     await input.fill("#" + id);
     await expect(page.getByRole("option", { selected: true })).toContainText(
@@ -79,6 +86,9 @@ test.describe("Command menu", () => {
     );
     await input.press("Enter");
     await expect(page.getByRole("dialog")).toContainText("Review annotations");
+    await expect(page).toHaveURL(
+      (location) => location.searchParams.get("project") === String(projectId),
+    );
     await button(page, "Close").click();
     await button(page, "Command menu").click();
     await page.getByRole("option", { name: "New reminder" }).click();
@@ -120,6 +130,7 @@ test.describe("Research workspace", () => {
     board: { url, call },
   }) => {
     const projectId = call("create_project", { name: "Energy study" }).id;
+    call("create_project", { name: "Weather study" });
     call("save_experiment", {
       projectId,
       title: "Peak power",
@@ -143,6 +154,9 @@ test.describe("Research workspace", () => {
     await page
       .getByRole("option", { name: "Experiments", exact: true })
       .click();
+    await expect(
+      page.getByRole("option", { name: "Weather study", exact: true }),
+    ).toBeVisible();
     await page
       .getByRole("option", { name: "Energy study", exact: true })
       .click();

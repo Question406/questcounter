@@ -5,11 +5,13 @@ test("sidebar artwork, project search and automatic column width", async ({
   page,
   board: { url, call },
 }) => {
+  call("create_project", { name: "采集样本" });
   const pid = call("create_project", { name: "界面核对" }).id;
   await page.setViewportSize({ width: 1280, height: 768 });
   await page.goto(url);
   await expect(page.locator("aside .guild-scene")).toBeVisible();
   const search = page.getByRole("textbox", { name: "搜索项目" });
+  await expect(page.locator(".projectRow")).toHaveCount(2);
   await search.fill("missing");
   await expect(page.getByText("没有匹配的项目")).toBeVisible();
   await search.fill("界面核对");
