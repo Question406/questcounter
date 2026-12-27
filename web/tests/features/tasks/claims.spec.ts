@@ -78,7 +78,17 @@ test("cross-device handoff, checks, deadline updates and reversible cancellation
   await page.getByLabel("检查项目").fill("Baseline");
   await button(page, "未通过").click();
   await button(page, "记录进展").click();
-  await expect(page.getByText("Investigating")).toBeVisible();
+  const details = page.getByRole("dialog");
+  const evidence = details.getByRole("article").filter({ hasText: "阶段证据" });
+  await expect(
+    evidence.getByText("Investigating", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    evidence.getByText("未通过 · Baseline", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    details.locator(".history").getByText("Investigating", { exact: true }),
+  ).toBeVisible();
   await button(page, "添加提醒").click();
   await button(page, "保存").click();
   await button(page, "编辑任务").click();
