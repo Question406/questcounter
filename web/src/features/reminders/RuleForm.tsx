@@ -1,3 +1,4 @@
+import { timingFields } from "./recurrence";
 import { useProject } from "@/state/project";
 import { useDraft } from "@/shared/editing/useDraft";
 import { DraftBanner } from "@/shared/editing/DraftBanner";
@@ -100,28 +101,7 @@ export function RuleForm({
       .filter((c) => s.channelIds.includes(c.id))
       .map((c) => c.name + (!c.enabled || !c.allowed ? " · " + t("off") : "")),
   ];
-  const changed =
-    base &&
-    !same(
-      [
-        s.firstAt,
-        s.localTime,
-        s.timezone,
-        s.frequency,
-        s.interval,
-        s.weekdays,
-        s.align,
-      ],
-      [
-        base.spec.firstAt,
-        base.spec.localTime,
-        base.spec.timezone,
-        base.spec.frequency,
-        base.spec.interval,
-        base.spec.weekdays,
-        !!base.spec.align,
-      ],
-    );
+  const changed = base && !same(timingFields(s), timingFields(base.spec));
   const past =
     !base &&
     !linked &&
