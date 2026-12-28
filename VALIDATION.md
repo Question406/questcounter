@@ -8,6 +8,12 @@ The [Checks workflow](https://github.com/Question406/questcounter/actions/workfl
 
 Download `developer-reports` for the Markdown summary, raw Go profile, HTML coverage report and OpenAPI document. See [local comparison instructions](CONTRIBUTING.md#go-tools-and-coverage).
 
+## KaTeX rendering comparison
+
+The [KaTeX 0.19.4 update](https://github.com/Question406/questcounter/commit/b9a1e9455fdb0b6d729b81bbfd6a3b1aa55efa97) was compared with [0.16.47 on main](https://github.com/Question406/questcounter/commit/901327ace626a257ff4f60bc9f886ddab75e86ec) in Chrome on macOS arm64. The comparison used the embedded production UI and synthetic task descriptions. Sixteen samples covered inline and display math, explicit line breaks, fractions, radicals, sums, integrals, matrices, aligned equations, mixed Chinese text and math, and wide expressions.
+
+The English light view was 1360 px wide, Simplified Chinese dark was 375 px and Traditional Chinese light was 320 px. All 48 pairs of formula screenshots were byte-identical. Rendered dimensions, scroll extents and TeX annotations also matched. The [Markdown tests](web/tests/shared/markdown.spec.ts) check line breaks, MathML, fonts and link restrictions.
+
 ## Distribution and upgrade rehearsal
 
 The [Linux preview for d873f4b](https://github.com/Question406/questcounter/actions/runs/52094611338) used the test version `v1.7.0-rc.1`. It verified the previous stable download, restored a 1.6.0 snapshot into the candidate, checked availability and authenticated diagnostics, restored a scheduled snapshot and verified all seven entries in the checksum manifest. The generated OpenAPI 3.0 document covers 73 paths. The SPDX inventory includes both the Go and npm dependencies.

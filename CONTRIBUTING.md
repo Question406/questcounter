@@ -27,6 +27,20 @@ On macOS and Linux (amd64 and arm64), the first formatting or lint check downloa
 
 To compare two revisions locally, run `make coverage` at the base revision and save `bin/coverage.out` outside the checkout. At the new revision, run `make coverage COVERAGE_BASE=/path/to/base.out`. Use the same Go toolchain and platform for both runs. Open `bin/coverage.html` to inspect individual blocks.
 
+## KaTeX dependency updates
+
+The editor imports the KaTeX stylesheet directly. The Markdown plugins load the renderer through their own dependencies. Both must resolve to the same installation so the generated markup matches the CSS. The two [npm overrides](web/package.json) reference the direct `katex` pin because the plugins still request 0.16.x, which predates the [trust settings fix](https://github.com/KaTeX/KaTeX/security/advisories/GHSA-238p-pmpm-9mq7).
+
+After changing the pin or either plugin, run `make build`, then run these checks from `web/`.
+
+```sh
+npm ls katex --all
+npm audit
+npm test -- tests/shared/math.unit.spec.ts tests/shared/markdown.spec.ts
+```
+
+Remove an override once the corresponding plugin accepts the pinned version and a clean install still resolves a single renderer. Refresh the [bundled notices](NOTICE.md) from the repository root with `python3 scripts/notices.py`.
+
 ## Continuous integration
 
 [Checks](.github/workflows/checks.yml) runs on branch pushes, pull requests and manual dispatches. The first job runs `make check vuln openapi` and compares statement coverage. The browser job runs the entire Playwright suite with Chromium on synthetic boards. CI rejects focused tests. If a browser test fails, download `playwright-failures` for screenshots and traces. CI retains artifacts for seven days.
