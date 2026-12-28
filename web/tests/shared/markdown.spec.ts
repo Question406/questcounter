@@ -105,6 +105,27 @@ test.describe("Markdown and attachments", () => {
     expect(await top("b")).toBeGreaterThan(await top("a"));
   });
 
+  test("display math renders a fraction with a MathML alternative", async ({
+    page,
+    board: { open, call },
+  }) => {
+    const projectId = call("create_project", { name: "Display math" }).id;
+    const expression = String.raw`\frac{a}{b} + \sqrt{x}`;
+    call("create_tasks", {
+      projectId,
+      tasks: [
+        { title: "Fraction", description: ["$$", expression, "$$"].join("\n") },
+      ],
+    });
+    await open(page, projectId);
+    await page.locator(".ticket").click();
+    const formula = page.locator(".details .markdown .katex-display");
+    await expect(formula.locator(".katex-html")).toBeVisible();
+    await expect(formula.locator("math annotation")).toHaveText(expression);
+    await expect(formula.locator("math mfrac")).toHaveCount(1);
+    await expect(formula.locator("math msqrt")).toHaveCount(1);
+  });
+
   test("raw markup, remote images and unsafe links never execute", async ({
     page,
     board: { open, call },
@@ -116,13 +137,15 @@ test.describe("Markdown and attachments", () => {
         {
           title: "Inspect",
           description:
-            '[link](javascript:alert(1)) ![Remote](https://example.com/log) <iframe src="https://example.com"></iframe>',
+            '[link](javascript:alert(1)) ![Remote](https://example.com/log) <iframe src="https://example.com"></iframe>' +
+            "\n\n$\\href{https://example.com/}{untrusted}$",
         },
       ],
     });
     await open(page, projectId);
     await page.locator(".ticket").click();
     await expect(page.locator(".details .markdown")).toContainText("Remote");
+    await expect(page.locator(".details .markdown .katex-html")).toBeVisible();
     await expect(
       page.locator(".details .markdown :is(a,img,iframe)"),
     ).toHaveCount(0);
