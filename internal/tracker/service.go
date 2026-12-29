@@ -17,7 +17,7 @@ import (
 const Product = "QuestCounter"
 
 // Release defaults to the source version. Tagged builds set it at link time.
-var Release = "1.7.0"
+var Release = "1.8.0"
 
 // Service executes commands and consistent reads against one board.
 type Service struct {

@@ -405,11 +405,11 @@ done
 
 ## Publishing a GitHub Release
 
-Push a version tag on a commit that contains the [Release workflow](.github/workflows/release.yml). For example, to publish version `1.8.0` from the current commit, run the following commands.
+Push a version tag on a commit that contains the [Release workflow](.github/workflows/release.yml). For example, to publish version `1.9.0` from the current commit, run the following commands.
 
 ```sh
-git tag -a v1.8.0 -m "QuestCounter 1.8.0"
-git push origin v1.8.0
+git tag -a v1.9.0 -m "QuestCounter 1.9.0"
+git push origin v1.9.0
 ```
 
 Use `vMAJOR.MINOR.PATCH` for a stable release. A suffix such as `-rc.1` creates a prerelease and leaves **Latest** unchanged. The workflow sets the npm versions in its temporary checkout and passes the same version to the Go linker. It does not commit these changes. Local development builds keep their source version.
@@ -422,7 +422,7 @@ The preview rehearses an upgrade from the latest stable Linux executable and tes
 
 ## SQLite backup and recovery
 
-Version 1.7.0 upgrades SQLite from schema 14 to 16. Migration 15 adds project icons and colors. Migration 16 adds an inclusive plan end date. Existing single-day plans keep their dates. Version 1.6.0 cannot open a version 16 database. The server upgrades older schemas in a single transaction on first start. Take a consistent backup and keep the previous executable before upgrading. Rehearse on an isolated copy with the scheduler paused. Verify counts, claims, links, evidence and next runs. To roll back, stop the new service and restore the matching pre-upgrade database with its previous executable. Reconcile any writes accepted after the upgrade first.
+Version 1.8.0 keeps schema 16 and opens a 1.7.0 database without migration. Version 1.7.0 upgrades SQLite from schema 14 to 16. Migration 15 adds project icons and colors. Migration 16 adds an inclusive plan end date. Existing single-day plans keep their dates. Version 1.6.0 cannot open a version 16 database. The server upgrades older schemas in a single transaction on first start. Take a consistent backup and keep the previous executable before upgrading. Rehearse on an isolated copy with the scheduler paused. Verify counts, claims, links, evidence and next runs. To roll back, stop the new service and restore the matching pre-upgrade database with its previous executable. Reconcile any writes accepted after the upgrade first.
 
 Run `backup` on the database host. The command reads local files even when `TRACKER_URL` points elsewhere. It uses SQLite `VACUUM INTO` to include committed WAL data. Backup and restore check integrity and foreign keys and refuse to overwrite an existing destination. The target filesystem must support hard links within the same directory.
 
