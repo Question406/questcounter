@@ -31,11 +31,10 @@ To compare two revisions locally, run `make coverage` at the base revision and s
 
 The editor imports the KaTeX stylesheet directly. The Markdown plugins load the renderer through their own dependencies. Both must resolve to the same installation so the generated markup matches the CSS. The two [npm overrides](web/package.json) reference the direct `katex` pin because the plugins still request 0.16.x, which predates the [trust settings fix](https://github.com/KaTeX/KaTeX/security/advisories/GHSA-238p-pmpm-9mq7).
 
-After changing the pin or either plugin, run `make build`, then run these checks from `web/`.
+After changing the pin or either plugin, run the [CI audit](#continuous-integration) and `make build`, then run these checks from `web/`.
 
 ```sh
 npm ls katex --all
-npm audit
 npm test -- tests/shared/math.unit.spec.ts tests/shared/markdown.spec.ts
 ```
 
@@ -43,7 +42,13 @@ Remove an override once the corresponding plugin accepts the pinned version and 
 
 ## Continuous integration
 
-[Checks](.github/workflows/checks.yml) runs on branch pushes, pull requests and manual dispatches. The first job runs `make check vuln openapi` and compares statement coverage. The browser job runs the entire Playwright suite with Chromium on synthetic boards. CI rejects focused tests. If a browser test fails, download `playwright-failures` for screenshots and traces. CI retains artifacts for seven days.
+[Checks](.github/workflows/checks.yml) runs on branch pushes, pull requests and manual dispatches. The `check` job first runs [npm audit](https://docs.npmjs.com/cli/v11/commands/npm-audit/) on the production and development dependencies in `web/package-lock.json`. A finding of low severity or higher fails the job. Run the same check from the repository root without installing packages.
+
+```sh
+(cd web && npm audit --package-lock-only --include=dev --audit-level=low)
+```
+
+After the audit passes, `check` runs `make check vuln openapi` and compares Go statement coverage. The separate `browser` job runs the entire Playwright suite with Chromium on synthetic boards. CI rejects focused tests. If a browser test fails, download `playwright-failures` for screenshots and traces. CI retains artifacts for seven days.
 
 [Dependabot](.github/dependabot.yml) checks Go modules, npm packages and GitHub Actions weekly. It groups minor and patch updates by ecosystem and proposes major updates individually. Review each change and the CI results before merging.
 
