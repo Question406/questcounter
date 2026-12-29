@@ -187,3 +187,25 @@ func TestProjectAppearanceUpgradePreservesMetadata(t *testing.T) {
 	testkit.Count(t, db, "SELECT count(*) FROM project WHERE id=9 AND name='Lab' AND description='Report' AND version=7 AND updated_at='t' AND icon='' AND color=''", 1)
 	testkit.Must(t, storage.Check(db))
 }
+
+func TestPlanEndUpgradePreservesExistingDays(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "v15.sqlite")
+	old, err := sql.Open("sqlite", path)
+	testkit.Must(t, err)
+	_, err = storage.Transact(t.Context(), old, func(q storage.Tx) any {
+		schema.InstallThrough(q, 15)
+		q.Run("PRAGMA user_version=15")
+		q.Run(`INSERT INTO project(id,name,normalized_name,icon,color,created_at,updated_at)
+  VALUES(1,'Study','study','star','#4590ab','','');
+  INSERT INTO task(id,project_id,title,status,category,sort_order,position,version,due,plan_date,day_pinned,day_order,created_at,updated_at)
+  VALUES(1,1,'Review','TODO','TEST',1,2,4,'2099-02-07','2099-02-02',1,3,'','')`)
+		return nil
+	})
+	testkit.Must(t, err)
+	testkit.Must(t, old.Close())
+	db := testkit.Open(t, path)
+	testkit.Count(t, db, "PRAGMA user_version", schema.Board.Version)
+	testkit.Count(t, db, "SELECT count(*) FROM task WHERE plan_end='' AND plan_date='2099-02-02' AND day_pinned=1 AND day_order=3 AND due='2099-02-07' AND version=4", 1)
+	testkit.Count(t, db, "SELECT count(*) FROM project WHERE icon='star' AND color='#4590ab'", 1)
+	testkit.Must(t, storage.Check(db))
+}
