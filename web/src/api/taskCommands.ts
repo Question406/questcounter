@@ -79,6 +79,7 @@ export type TaskCommands = {
     expectedVersion?: number;
   };
   delete_view: { projectId: number; viewId: number; expectedVersion: number };
+  move_plans: { plans: (Version & { planDate: string })[] };
   plan_task: Version & PlanOrder & { planDate: string };
   save_check_item: Version & ChecklistEdit;
   delete_check_item: Version & { itemId: number };

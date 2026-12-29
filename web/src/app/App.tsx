@@ -16,6 +16,7 @@ import { Pages } from "./Pages";
 import { useBrowser } from "./useBrowser";
 import { useShortcuts } from "./useShortcuts";
 
+const CarryNotice = lazy(() => import("@/features/planning/CarryNotice"));
 const CommandMenu = lazy(() => import("@/features/commands/CommandMenu"));
 const QuickAdd = lazy(() => import("@/features/commands/QuickAdd"));
 export function App() {
@@ -78,6 +79,11 @@ export function App() {
                 open={() => open(true)}
                 collapse={() => collapse(!hide)}
               />
+            )}
+            {data && (
+              <Suspense fallback={null}>
+                <CarryNotice data={data} />
+              </Suspense>
             )}
             <Pages create={() => create(true)} openMenu={() => open(true)} />
           </main>

@@ -12,6 +12,8 @@ import (
 func (q boardTx) execute(op string, a command.Input) storage.Row {
 	validation.Require(command.Lookup(op) != "", 404, "tool")
 	switch op {
+	case "move_plans":
+		return q.movePlans(a.Plans)
 	case "sync_draft":
 		return q.syncDraft(a)
 	case "save_view", "delete_view":
@@ -52,4 +54,19 @@ func (q boardTx) execute(op string, a command.Input) storage.Row {
 		return reminders.DeliveryAction(q.Tx, pid, a)
 	}
 	return q.tasks().Apply(p, op, a)
+}
+
+// The entire review shares one transaction and one undo ticket. Reuse the
+// regular plan checks for every project, including stale and cancelled tasks.
+func (q boardTx) movePlans(plans []command.PlanMove) storage.Row {
+	validation.Require(len(plans) > 0 && len(plans) <= 200, 422, "batchLimit")
+	seen := map[int64]bool{}
+	for _, move := range plans {
+		validation.Require(!seen[move.TaskID], 422, "duplicate")
+		seen[move.TaskID] = true
+		validation.Require(move.PlanDate != "", 422, "date")
+		a := command.Input{TaskID: move.TaskID, Version: &move.ExpectedVersion, PlanDate: move.PlanDate}
+		q.tasks().Apply(q.activeProject(a), "plan_task", a)
+	}
+	return storage.Row{"count": len(plans)}
 }

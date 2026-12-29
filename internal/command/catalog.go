@@ -26,6 +26,7 @@ var operations = map[string]string{
 	"quick_add":              "projectId, title, planDate?, planEnd? (inclusive), due?, firstAt? (local YYYY-MM-DDTHH:mm with timezone), requestId?",
 	"save_followup":          "taskId, expectedVersion, person, title, firstAt (local YYYY-MM-DDTHH:mm), timezone, ruleId? to replace",
 	"resolve_followup":       "taskId, expectedVersion, ruleId",
+	"move_plans":             "plans: [{taskId, expectedVersion, planDate (YYYY-MM-DD)}], 1–200 distinct active tasks across projects, preserving plan durations in one transaction",
 	"plan_task":              "taskId, expectedVersion, planDate (YYYY-MM-DD or empty to unschedule), planEnd? (inclusive, empty for one day, omit to keep duration), pinned?, beforeId? or afterId?",
 	"save_check_item":        "taskId, expectedVersion, title for a new item, itemId? with checked? or title?",
 	"delete_check_item":      "taskId, expectedVersion, itemId",

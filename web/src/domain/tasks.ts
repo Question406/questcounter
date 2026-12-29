@@ -93,4 +93,4 @@ export type AgendaTask = Pick<
   | "dayOrder"
   | "itemCount"
   | "itemDone"
-> & { reviewDate?: string; dependents: number };
+> & { reviewDate?: string; dependents: number; waitingFor?: number[] };

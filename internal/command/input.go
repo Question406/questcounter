@@ -95,8 +95,15 @@ type Input struct {
 	Rule    *schedule.Spec
 	Enabled bool
 
-	Icon  *string `json:",omitempty"`
-	Color *string `json:",omitempty"`
+	Icon  *string    `json:",omitempty"`
+	Color *string    `json:",omitempty"`
+	Plans []PlanMove `json:",omitempty"`
+}
+
+// PlanMove moves the start of one plan, preserving its inclusive duration.
+type PlanMove struct {
+	TaskID, ExpectedVersion int64
+	PlanDate                string
 }
 
 // BoardFilter stores a named set of project board filters.

@@ -38,7 +38,7 @@ func tablesFor(op string) string {
 		return "rule delivery"
 	case "save_check_item", "delete_check_item":
 		return "task check_item"
-	case "plan_task", "prioritize_task", "move_task":
+	case "move_plans", "plan_task", "prioritize_task", "move_task":
 		return "task"
 	case "create_tasks", "set_task_dependencies":
 		return "task task_dependency"

@@ -1,0 +1,258 @@
+.carryBar,
+.carryMini {
+  background: color-mix(in srgb, var(--tint) 48%, var(--bg));
+  color: var(--fg);
+  border-bottom: 1px solid var(--edge);
+  padding: 10px 20px;
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  container-type: inline-size;
+}
+.carryMini {
+  justify-content: center;
+  color: var(--accent);
+  padding: 6px 12px;
+  font-size: 12px;
+}
+.carryMini:hover {
+  background: var(--tint);
+}
+.carryIntro,
+.carryBtns,
+.carryBottom,
+.carryBottom > div,
+.carryDialog [data-slot="dialog-title"] {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+.carryIntro {
+  margin-right: auto;
+}
+.carryIntro strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+.carryBar small,
+.carryDialog small {
+  display: block;
+  color: var(--soft);
+  font-size: 12px;
+  line-height: 1.55;
+}
+.carryIcon {
+  display: grid;
+  place-items: center;
+  background: var(--tint);
+  color: var(--accent);
+  border-radius: 9px;
+  width: 36px;
+  height: 36px;
+  flex: none;
+}
+.carryIcon svg,
+.carryDialog [data-slot="dialog-title"] svg {
+  width: 19px;
+  height: 19px;
+  color: var(--accent);
+}
+.carryClose {
+  color: var(--soft);
+}
+.carryBtns {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.carryDialog {
+  width: 650px;
+  max-width: calc(100vw - 24px);
+  max-height: min(86dvh, 820px);
+  padding: 22px;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background: var(--bg);
+  color: var(--fg);
+  overflow: auto;
+}
+.carryDialog [data-slot="dialog-description"] {
+  margin-top: 9px;
+  color: var(--soft);
+  padding-right: 16px;
+  line-height: 1.65;
+  font-size: 13px;
+}
+.carryList {
+  min-height: 92px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-block: 1px solid var(--edge);
+}
+.carryLoad {
+  display: flex;
+  gap: 4px;
+}
+.carryLoad span {
+  flex: 1;
+  text-align: center;
+  padding: 6px 0;
+  background: var(--wash);
+  border-radius: 8px;
+}
+.carryLoad [data-today="true"] {
+  background: var(--tint);
+  color: var(--accent);
+}
+.carryLoad strong {
+  font-size: 16px;
+}
+.carryRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 4px;
+}
+.carryRow + .carryRow {
+  border-top: 1px solid var(--edge);
+}
+.carryRow label {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  gap: 11px;
+  align-items: center;
+  cursor: pointer;
+}
+.carryItem {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.carryItem strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 560;
+  margin-bottom: 3px;
+  line-height: 1.44;
+}
+.carryItem svg,
+.carryMini svg,
+.carryRow label > svg {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  vertical-align: -2px;
+  flex: none;
+}
+.carryItem svg {
+  margin: 0 4px 0 0;
+  width: 12px;
+  height: 12px;
+}
+.carryItem small > span {
+  display: inline-block;
+  margin-left: 8px;
+}
+.carryDialog .carryWarn {
+  color: var(--blocked);
+}
+.carryDialog h3 {
+  background: var(--wash);
+  padding: 8px 10px;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--accent);
+}
+.carryDate {
+  text-align: right;
+}
+.carryDate button.plainTrigger {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  white-space: nowrap;
+  width: auto;
+  background: var(--bg);
+  padding: 6px 8px;
+  max-width: 100%;
+  font-size: 13px;
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+  min-height: 33px;
+  color: var(--fg);
+}
+.carryDate button.plainTrigger:hover {
+  background: var(--wash);
+}
+.carryDate svg {
+  color: var(--accent);
+  width: 14px;
+  height: 14px;
+}
+.carryRow input[type="checkbox"] {
+  accent-color: var(--brand);
+}
+.carryDate small {
+  margin-top: 3px;
+}
+.carryBottom {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.carryBottom > div {
+  margin-left: auto;
+}
+@container (max-width: 700px) {
+  .carryBtns {
+    order: 3;
+    width: 100%;
+  }
+  .carryBtns button[data-size="sm"] {
+    flex: auto;
+    padding-inline: 7px;
+    font-size: 12px;
+  }
+  .carryIntro {
+    max-width: calc(100% - 42px);
+  }
+}
+@media (max-width: 600px) {
+  .carryBar {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+  .carryDialog {
+    padding: 16px;
+    gap: 12px;
+    max-height: 94dvh;
+  }
+  .carryRow {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 7px;
+    padding-inline: 1px;
+  }
+  .carryRow label {
+    gap: 8px;
+  }
+  .carryRow .mark {
+    height: 30px;
+    width: 30px;
+  }
+  .carryItem strong {
+    font-size: 13px;
+  }
+  .carryDate {
+    padding-left: 61px;
+    text-align: left;
+  }
+  .carryBottom > div {
+    width: 100%;
+  }
+  .carryBottom button {
+    flex: auto;
+  }
+}

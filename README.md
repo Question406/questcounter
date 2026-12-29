@@ -58,6 +58,14 @@ In [task details](docs/task-personal.png), add checklist items and check them of
 
 Use **Request follow-up** to record a contact, the feedback you need and when to check back. **Waiting for feedback** lists open requests across projects. The reminder goes to your own inbox. The contact receives no message and the assignee stays the same. Edit the follow-up to reschedule it or select **Reply received** to close it. Completing or cancelling the task closes its alerts.
 
+## Carrying unfinished plans forward
+
+The first time this browser shows unfinished plans on a new local day, the banner counts yesterday's and older tasks separately. A multi-day task remains current through its final day. Dismiss the banner to keep all dates, or reopen it from **Today** or **Calendar**.
+
+- **Move all to today** moves every unfinished past plan to today. **Choose tasks** moves only the checked plans.
+- **Reschedule** suggests dates for the remainder of the week based on daily task counts, deadlines and open dependencies. It previews linked work that would need to move, including dates beyond Sunday. Edit the dates before applying. Unscheduled prerequisites leave dependent work pending.
+- The `move_plans` command accepts up to 200 distinct entries in `plans`, each with `taskId`, `expectedVersion` and `planDate`. One transaction preserves plan durations, due dates, reminders and claims. A stale selection rejects the entire batch. One browser undo reverses the batch.
+
 ## Calendar and project filters
 
 **Calendar** opens on the week. Switch to a single day, a month or a project timeline. Use the date heading to jump, select multiple projects to filter, or use **+** to create a task. Drag an unscheduled task to a date, drag the right edge to extend the plan, or select a card to edit the dates. Moving a plan preserves its length, deadlines and reminders. Drag it back to **Unscheduled** to clear both dates. On a phone, select a date and open the unscheduled drawer to plan a task. Project colors and icons follow the project editor. The optional `planEnd` on `quick_add` and `plan_task` is inclusive. Omit it to preserve duration when moving, or pass an empty string for a single day. Clear `planDate` to remove a plan. Calendar queries return each intersecting range once with the original bounds and the first visible day. Task dates stay on the assigned day. Reminder times follow the browser's time zone. The calendar includes recorded deliveries and expands upcoming occurrences from the scheduler's cursor.
