@@ -15,6 +15,8 @@ import {
   Timer,
 } from "lucide-react";
 
+import type { ProjectLabel } from "@/features/projects/appearance";
+import { ProjectName } from "@/features/projects/ProjectMark";
 import type { AgendaTask } from "@/domain/tasks";
 import { localDate, plus } from "@/lib/dates";
 import { t, dueDate } from "@/locales/strings";
@@ -39,7 +41,7 @@ export function DayRow({
 }: {
   task: AgendaTask;
   day: string;
-  project: string;
+  project?: ProjectLabel;
   above?: AgendaTask;
   below?: AgendaTask;
 }) {
@@ -115,7 +117,7 @@ export function DayRow({
         <span className="dailyText">
           <strong>{task.title}</strong>
           <small>
-            {project} <span>·</span> #{task.id}
+            <ProjectName project={project} /> <span>·</span> #{task.id}
             {task.itemCount > 0 && (
               <>
                 {" "}

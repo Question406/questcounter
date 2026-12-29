@@ -143,10 +143,10 @@ func TestUpgradeFromResearchBoard(t *testing.T) {
 	_, err = storage.Transact(t.Context(), old, func(q storage.Tx) any {
 		schema.InstallThrough(q, 11)
 		q.Run("PRAGMA user_version=11")
+		q.Run("INSERT INTO project(name,normalized_name,created_at,updated_at) VALUES('Measurements','measurements','','')")
 		return nil
 	})
 	testkit.Must(t, err)
-	testkit.Call(t, old, "create_project", command.Input{Name: "Measurements"})
 	testkit.Call(t, old, "save_experiment", command.Input{ProjectID: 1, Title: "Repeat", Experiment: &command.Experiment{Day: "2031-03-05", Hypothesis: "H"}})
 	testkit.Call(t, old, "save_resource", command.Input{ProjectID: 1, Name: "Dataset", Kind: "directory", URL: "compute:~/data", Pinned: new(true)})
 	testkit.Call(t, old, "save_weekly", command.Input{ProjectID: 1, Content: "Original draft", ProgressDate: "2031-03-07", ExpectedVersion: new(int64(0))})
@@ -169,4 +169,21 @@ func TestUpgradeFromResearchBoard(t *testing.T) {
 	testkit.Count(t, saved, "SELECT count(*) FROM saved_view WHERE name='Plan'", 1)
 	testkit.Count(t, saved, "SELECT count(*) FROM attachment WHERE hex(data)='00415AFF'", 1)
 	testkit.Count(t, saved, "SELECT count(*) FROM sqlite_master WHERE name='reversals'", 0)
+}
+
+func TestProjectAppearanceUpgradePreservesMetadata(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "v14.sqlite")
+	old, err := sql.Open("sqlite", path)
+	testkit.Must(t, err)
+	_, err = storage.Transact(t.Context(), old, func(q storage.Tx) any {
+		schema.InstallThrough(q, 14)
+		q.Run("PRAGMA user_version=14")
+		q.Run("INSERT INTO project(id,name,normalized_name,description,version,created_at,updated_at) VALUES(9,'Lab','lab','Report',7,'','t')")
+		return nil
+	})
+	testkit.Must(t, err)
+	testkit.Must(t, old.Close())
+	db := testkit.Open(t, path)
+	testkit.Count(t, db, "SELECT count(*) FROM project WHERE id=9 AND name='Lab' AND description='Report' AND version=7 AND updated_at='t' AND icon='' AND color=''", 1)
+	testkit.Must(t, storage.Check(db))
 }

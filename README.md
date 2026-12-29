@@ -176,6 +176,8 @@ Run `./board tools` to list operations or `./board tools <name>` to inspect para
 ./board overview
 ```
 
+Each project can match its icon and color to its name using local English and Chinese keyword rules. Unmatched names use a folder and a stable color. In the project editor, select an icon or color to keep it through renames. Restore automatic matching separately for each setting. The optional `icon` and `color` fields on `create_project` and `update_project` take an icon ID (see `./board tools update_project`) and a hex color such as `#6486d6`. Send an empty string to restore automatic matching. Omit a field on update to preserve it.
+
 Use `update_project`, `update_task_details` and `set_task_dependencies` to edit by ID. A `block_task` request includes `taskId`, `reasonType`, `detail` and optional `blockingTaskIds`. Use the dedicated operations for blocking and completion. Completion requires at least one verification entry. A `FAILED` result prevents completion, and `NOT_RUN` requires an explanation. QuestCounter records the results you supply. Run external experiments and tests separately.
 
 ### Planning commands

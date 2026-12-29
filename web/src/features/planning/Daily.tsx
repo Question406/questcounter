@@ -12,6 +12,7 @@ import {
 
 import type { AgendaSnapshot } from "@/api/snapshot";
 import type { AgendaTask, Followup } from "@/domain/tasks";
+import { ProjectName } from "@/features/projects/ProjectMark";
 import { localDate, plus } from "@/lib/dates";
 import {
   t,
@@ -58,7 +59,7 @@ function FollowRows({
   title,
   now,
 }: {
-  byProject: (id: number) => string;
+  byProject: ReturnType<typeof dailyAgenda>["byProject"];
   rows: Followup[];
   title: MessageKey;
   now: number;
@@ -78,7 +79,8 @@ function FollowRows({
                 {f.person} <span>·</span> {f.subject}
               </strong>
               <small>
-                {byProject(f.projectId)} / #{f.taskId} {f.title}
+                <ProjectName project={byProject(f.projectId)} /> / #{f.taskId}{" "}
+                {f.title}
               </small>
             </span>
           </button>

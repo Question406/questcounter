@@ -2,7 +2,7 @@
 .calControls,
 .calAgenda > div,
 .calAgenda button,
-.calAgenda button span,
+.calAgenda button > span,
 .calChip,
 .calDots {
   display: flex;
@@ -122,6 +122,9 @@
   font-size: 11px;
   text-align: left;
 }
+.calChip .mark.compactMark {
+  margin-right: 0;
+}
 .calChip b {
   font-weight: 500;
 }
@@ -170,7 +173,7 @@
   padding: 10px 8px;
   border-radius: 6px;
 }
-.calAgenda > button span {
+.calAgenda > button > span {
   min-width: 105px;
   color: var(--soft);
   font-size: 12px;
@@ -241,7 +244,7 @@
     grid-column: 2;
     max-width: 100%;
   }
-  .calAgenda > button span {
+  .calAgenda > button > span {
     min-width: 84px;
   }
   .calAgenda h2 {

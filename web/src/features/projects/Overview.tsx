@@ -143,7 +143,7 @@ export function Overview({
                 onClick={() => go({ projectId: p.id })}
               >
                 <div className="row">
-                  <ProjectMark id={p.id} />
+                  <ProjectMark project={p} />
                   <div className="min-w-0">
                     <b>{p.name}</b>
                     <small>

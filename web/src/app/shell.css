@@ -105,9 +105,6 @@ nav {
   background: var(--tint);
   font-weight: 600;
 }
-.navlink[aria-current] .mark {
-  color: inherit;
-}
 .navTitle {
   font-size: 12px;
   font-weight: 600;
@@ -153,55 +150,6 @@ nav {
 .connection .on {
   background: #4ea374;
   box-shadow: 0 0 0 3px #bbdd9e20;
-}
-.mark {
-  display: inline-grid;
-  place-items: center;
-  border-radius: 10px;
-  height: 36px;
-  width: 36px;
-  flex-shrink: 0;
-  background: color-mix(in srgb, currentColor 13%, var(--bg));
-}
-.mark svg {
-  width: 18px;
-  height: 18px;
-}
-.c0 {
-  color: #577e7b;
-}
-.c1 {
-  color: var(--accent);
-}
-.c2 {
-  color: var(--progress);
-}
-.c3 {
-  color: #a67332;
-}
-.c4 {
-  color: #577393;
-}
-.c5 {
-  color: #af6563;
-}
-.dark .c0 {
-  color: #8bc2b9;
-}
-.dark .c3 {
-  color: var(--gold);
-}
-.dark .c4 {
-  color: #9abde4;
-}
-.dark .c5 {
-  color: #e89a92;
-}
-.navlink .mark {
-  height: 17px;
-  width: 17px;
-  border-radius: 4px;
-  background: none;
 }
 main {
   flex: 1;

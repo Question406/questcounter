@@ -53,7 +53,7 @@ export function ProjectHeader({ edit }: { edit: () => void }) {
   return (
     <section className="projectHeader">
       <div className="row">
-        <ProjectMark id={board.id} />
+        <ProjectMark project={board} />
         <h1>{board.name}</h1>
         {board.status === "ACTIVE" ? (
           <Button

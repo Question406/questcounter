@@ -4,7 +4,7 @@ import type { Status } from "@/domain/tasks";
 
 import type { TaskCommands } from "./taskCommands";
 
-type ProjectFields = Pick<ProjectInfo, "name" | "description"> & {
+type ProjectFields = Pick<ProjectInfo, "name" | "description" | "icon" | "color"> & {
   projectId?: number;
   version?: number;
 };

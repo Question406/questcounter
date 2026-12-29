@@ -16,6 +16,8 @@ export type Note = {
 };
 
 export type ProjectInfo = {
+  icon?: string;
+  color?: string;
   id: number;
   name: string;
   description: string;

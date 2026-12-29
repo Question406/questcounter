@@ -3,6 +3,11 @@ package command
 
 import "maps"
 
+// ProjectIcons lists the icon identifiers accepted by project writes.
+const ProjectIcons = "database dna clapperboard blocks audio-lines gamepad-2 shield-check code-xml brain-circuit bot cpu network flask-conical chart-column file-text book-open graduation-cap pen-tool palette rocket globe folder briefcase star"
+
+const appearanceFields = ", icon? (" + ProjectIcons + "), color? (#RRGGBB). Empty string restores automatic matching. Omitted fields keep their current settings."
+
 var operations = map[string]string{
 	"save_view":   "projectId, name, view: {search,status,category,owner,body,sort}, viewId and expectedVersion for edits",
 	"delete_view": "projectId, viewId, expectedVersion",
@@ -15,8 +20,8 @@ var operations = map[string]string{
 	"archive_experiment":     "projectId, experimentId, expectedVersion, archived",
 	"save_resource":          "projectId, name, kind (github, overleaf, drive, paper, directory, link), url, pinned?, resourceId + expectedVersion for edits, requestId? for creation",
 	"delete_resource":        "projectId, resourceId, expectedVersion",
-	"create_project":         "name, description?",
-	"update_project":         "projectId, version, name, description",
+	"create_project":         "name, description?" + appearanceFields,
+	"update_project":         "projectId, version, name, description" + appearanceFields,
 	"create_tasks":           "projectId, tasks: [{title, description?, category?, due?, assignee?, dependsOnIndexes?: [1-based], dependsOnTaskIds?: [id]}]",
 	"quick_add":              "projectId, title, planDate?, firstAt? (local YYYY-MM-DDTHH:mm with timezone), requestId?",
 	"save_followup":          "taskId, expectedVersion, person, title, firstAt (local YYYY-MM-DDTHH:mm), timezone, ruleId? to replace",

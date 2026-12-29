@@ -1,0 +1,116 @@
+.projectNameField {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+}
+.projectNameField .field {
+  flex: 1;
+}
+.appearancePicker {
+  display: grid;
+  gap: 13px;
+}
+.appearanceTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 550;
+  margin-bottom: 6px;
+}
+.appearanceTitle span {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--soft);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.matchProject {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 500;
+  color: var(--soft);
+  font-size: 12px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  flex: none;
+}
+.matchProject svg {
+  width: 14px;
+  height: 14px;
+}
+.matchProject:hover,
+.appearanceGrid button:hover,
+.customProjectColor:hover {
+  background: var(--hover);
+}
+.matchProject[aria-pressed="true"] {
+  background: var(--tint);
+  color: var(--accent);
+}
+.appearanceGrid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 3px;
+}
+.appearanceGrid button,
+.customProjectColor {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  height: 34px;
+  color: var(--soft);
+  border-radius: 7px;
+}
+.appearanceGrid svg {
+  width: 18px;
+  height: 18px;
+}
+.appearanceGrid button[aria-pressed="true"],
+.customProjectColor[data-selected="true"] {
+  background: var(--wash);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+  color: var(--accent);
+}
+.colorChoices button span {
+  display: grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+}
+.colorChoices button span svg {
+  width: 14px;
+  height: 14px;
+  color: white;
+  stroke-width: 3;
+}
+.customProjectColor {
+  cursor: pointer;
+  border: 1px dashed var(--soft);
+}
+.customProjectColor input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.customProjectColor:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (max-width: 450px) {
+  .appearanceGrid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .appearanceGrid button,
+  .customProjectColor {
+    height: 39px;
+  }
+}

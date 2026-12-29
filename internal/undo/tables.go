@@ -7,7 +7,7 @@ var fieldsByTable = map[string]string{
 	"task":              "id project_id title description category sort_order position assignee due status planned_owner cancelled plan_date day_pinned day_order version updated_at",
 	"check_item":        "id task_id title checked",
 	"task_dependency":   "id task_id depends_on_task_id created_at",
-	"project":           "id name normalized_name description status version",
+	"project":           "id name normalized_name description status version icon color",
 	"rule":              "id project_id title spec enabled next_at suspended archived version",
 	"task_alert":        "rule_id task_id person subject follow_at closed",
 	"delivery":          "id status attempts seen snooze_until",

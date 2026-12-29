@@ -92,7 +92,7 @@ export function Navigation({
               key={p.id}
               onClick={() => open(p.id)}
             >
-              <ProjectMark id={p.id} />
+              <ProjectMark project={p} />
               <span className="truncate">{p.name}</span>
             </button>
           ))}

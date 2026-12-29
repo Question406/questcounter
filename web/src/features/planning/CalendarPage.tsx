@@ -6,6 +6,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 
+import { ProjectMark } from "@/features/projects/ProjectMark";
 import { localDate, plus, shift } from "@/lib/dates";
 import { zoneQuery } from "@/lib/zoneQuery";
 import { useLocale, t, dueDate, weekdays } from "@/locales/strings";
@@ -56,7 +57,7 @@ export default function CalendarPage() {
     if (group) group.push(event);
     else events.set(event.day, [event]);
   }
-  const projectNames = new Map(projects.map(({ id, name }) => [id, name]));
+  const byId = new Map(projects.map((p) => [p.id, p]));
   const names = weekdays();
   const heading = month
     ? new Date(first + "T12:00Z").toLocaleDateString(locale, {
@@ -194,6 +195,7 @@ export default function CalendarPage() {
                         onClick={() => openEvent(e)}
                       >
                         <i />
+                        <ProjectMark project={byId.get(e.projectId)} compact />
                         {eventTime(e, locale)}{" "}
                         <b className="truncate">{e.title}</b>
                       </button>
@@ -220,7 +222,7 @@ export default function CalendarPage() {
               key={date}
               day={date}
               events={events.get(date) ?? []}
-              projects={projectNames}
+              projects={byId}
             />
           ))}
         </>

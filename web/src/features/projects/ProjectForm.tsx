@@ -13,6 +13,13 @@ import { go } from "@/state/navigation";
 import { useFormCommand } from "@/state/useFormCommand";
 import { Input } from "@/ui/input";
 
+import { AppearancePicker, iconLabel } from "./AppearancePicker";
+import { ProjectMark } from "./ProjectMark";
+
+function overrides(project?: ProjectInfo) {
+  return { icon: project?.icon ?? "", color: project?.color ?? "" };
+}
+
 export function ProjectForm({
   project,
   close,
@@ -25,22 +32,33 @@ export function ProjectForm({
   const [base, setBase] = useState(project?.version),
     [name, setName] = useState(project?.name || ""),
     [desc, setDesc] = useState(project?.description || "");
+  const [icon, setIcon] = useState(project?.icon ?? "");
+  const [color, setColor] = useState(project?.color ?? "");
+  const preview = { name, icon, color };
+  const initial = overrides(original);
   const stale = base !== project?.version;
   const cloud = useDraft(
     "project:" + (project?.id ?? 0),
-    { name: original?.name ?? "", desc: original?.description ?? "" },
-    { name, desc },
+    {
+      name: original?.name ?? "",
+      desc: original?.description ?? "",
+      ...initial,
+    },
+    { name, desc, icon, color },
     (v) => {
       setName(v.name);
       setDesc(v.desc);
+      setIcon(v.icon);
+      setColor(v.color);
     },
     base,
+    initial,
   );
   async function save() {
     const p = await submit(project ? "update_project" : "create_project", {
       projectId: project?.id,
       version: base,
-      name,
+      ...preview,
       description: desc,
     });
     cloud.done();
@@ -51,25 +69,29 @@ export function ProjectForm({
   return (
     <Modal title={t(project ? "editProject" : "newProject")} close={close}>
       <form
-        data-unsaved={
-          !cloud.synced &&
-          (name !== (original?.name ?? "") ||
-            desc !== (original?.description ?? ""))
-        }
+        data-unsaved={!cloud.synced && !!cloud.body}
         onSubmit={(e) => {
           e.preventDefault();
           void save().catch(alreadyReported);
         }}
       >
         <DraftBanner {...cloud} />
-        <Field label="name">
-          <Input
-            required
-            maxLength={200}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-        </Field>
+        <div className="projectNameField">
+          <ProjectMark project={preview} />
+          <Field label="name">
+            <Input
+              required
+              maxLength={200}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </Field>
+        </div>
+        <AppearancePicker
+          project={preview}
+          onIcon={setIcon}
+          onColor={setColor}
+        />
         <Field label="goal">
           <MarkdownInput
             rows={5}
@@ -81,11 +103,21 @@ export function ProjectForm({
           <Merge
             key={project.version}
             base={{
+              ...initial,
               name: original?.name || "",
               description: original?.description || "",
             }}
-            mine={{ name, description: desc }}
+            mine={{ ...preview, description: desc }}
+            labels={{ icon: "projectIcon", color: "projectColor" }}
+            format={(k, v) =>
+              k === "icon"
+                ? iconLabel(v.icon)
+                : k === "color"
+                  ? v.color || t("matchByName")
+                  : undefined
+            }
             latest={{
+              ...overrides(project),
               name: project.name,
               description: project.description || "",
             }}
@@ -94,6 +126,8 @@ export function ProjectForm({
               remember(project);
               setName(v.name);
               setDesc(v.description);
+              setIcon(v.icon);
+              setColor(v.color);
             }}
           />
         )}
@@ -101,11 +135,7 @@ export function ProjectForm({
           <button
             type="button"
             className="link archiveAction"
-            disabled={
-              stale ||
-              name !== project.name ||
-              desc !== (project.description || "")
-            }
+            disabled={stale || !!cloud.body}
             onClick={() => {
               if (confirm(t("archiveWarn")))
                 void call("project_state", {

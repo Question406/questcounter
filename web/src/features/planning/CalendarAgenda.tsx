@@ -1,5 +1,7 @@
 import { Plus } from "lucide-react";
 
+import type { ProjectInfo } from "@/domain/projects";
+import { ProjectName } from "@/features/projects/ProjectMark";
 import { useLocale, t, dueDate } from "@/locales/strings";
 import { IconAction } from "@/shared/pages/DataPage";
 import { capture } from "@/state/launcher";
@@ -19,7 +21,7 @@ export function CalendarAgenda({
 }: {
   day: string;
   events: CalendarEvent[];
-  projects: ReadonlyMap<number, string>;
+  projects: ReadonlyMap<number, ProjectInfo>;
 }) {
   const locale = useLocale();
   return (
@@ -49,7 +51,9 @@ export function CalendarAgenda({
             <strong className="truncate" data-status={e.status}>
               {e.title}
             </strong>
-            <small className="truncate">{projects.get(e.projectId)}</small>
+            <small className="truncate">
+              <ProjectName project={projects.get(e.projectId)} />
+            </small>
           </button>
         );
       })}

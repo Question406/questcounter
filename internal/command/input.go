@@ -93,6 +93,9 @@ type Input struct {
 
 	Rule    *schedule.Spec
 	Enabled bool
+
+	Icon  *string `json:",omitempty"`
+	Color *string `json:",omitempty"`
 }
 
 // BoardFilter stores a named set of project board filters.

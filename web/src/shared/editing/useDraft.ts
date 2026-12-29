@@ -22,6 +22,7 @@ export function useDraft<T extends object>(
   values: T,
   apply: (data: T) => void,
   base = 0,
+  legacyDefaults?: Partial<T>,
 ) {
   const source = JSON.stringify(initial),
     local = JSON.stringify(values);
@@ -127,6 +128,8 @@ export function useDraft<T extends object>(
     try {
       const saved = JSON.parse(remote.content);
       if (!saved.values || typeof saved.values !== "object") throw Error();
+      // Older drafts may predate fields added to this editor.
+      if (legacyDefaults) saved.values = { ...legacyDefaults, ...saved.values };
       for (const [k, field] of Object.entries(initial)) {
         const value = saved.values[k];
         if (

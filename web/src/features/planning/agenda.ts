@@ -2,7 +2,7 @@ import type { Project } from "@/domain/projects";
 import type { AgendaTask } from "@/domain/tasks";
 
 type Source = {
-  projects: Pick<Project, "id" | "name">[];
+  projects: Pick<Project, "id" | "name" | "icon" | "color">[];
   agenda: AgendaTask[];
 };
 
@@ -11,8 +11,8 @@ export function dailyAgenda(
   day: string,
   filter: string,
 ) {
-  const names = new Map(projects.map(({ id, name }) => [id, name]));
-  const byProject = (id: number) => names.get(id) ?? "";
+  const byId = new Map(projects.map((p) => [p.id, p]));
+  const byProject = (id: number) => byId.get(id);
   const needle = filter.trim().toLowerCase();
   const planned: AgendaTask[] = [];
   const overdue: AgendaTask[] = [];
@@ -31,7 +31,13 @@ export function dailyAgenda(
     else if (task.planDate > day) forecast.push(task);
     if (
       !needle ||
-      (task.title + " #" + task.id + " " + byProject(task.projectId))
+      (
+        task.title +
+        " #" +
+        task.id +
+        " " +
+        (byProject(task.projectId)?.name ?? "")
+      )
         .toLowerCase()
         .includes(needle)
     )

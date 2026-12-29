@@ -1,0 +1,40 @@
+.mark {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--project-color) 16%, var(--bg));
+  color: color-mix(in srgb, var(--project-color) 60%, var(--fg));
+  /* Keep the chosen hue visible even with very light and dark custom colors. */
+  color: oklch(from var(--project-color) min(l, 0.55) c h);
+}
+.dark .mark {
+  color: oklch(from var(--project-color) max(l, 0.74) c h);
+}
+.mark svg {
+  width: 18px;
+  height: 18px;
+  color: inherit;
+}
+.navlink .mark,
+.mark.compactMark {
+  background: none;
+  width: 17px;
+  height: 17px;
+  vertical-align: middle;
+}
+.mark.compactMark {
+  width: 14px;
+  height: 14px;
+  min-width: 14px;
+  margin-right: 4px;
+  vertical-align: -2px;
+}
+.mark.compactMark svg {
+  width: 14px;
+  height: 14px;
+  color: inherit;
+  vertical-align: baseline;
+}
