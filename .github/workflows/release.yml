@@ -214,7 +214,13 @@ jobs:
           if [[ -z "$id" ]]; then
             gh release create "$TAG" --draft --verify-tag \
               --title "QuestCounter ${TAG#v}" --notes-file RELEASE.md
-            id=$(release_id)
+            # The releases list may briefly lag behind draft creation.
+            for delay in 1 2 4 8 16; do
+              id=$(release_id)
+              if [[ -n "$id" ]]; then break; fi
+              sleep "$delay"
+            done
+            if [[ -z "$id" ]]; then id=$(release_id); fi
           fi
           [[ "$id" =~ ^[0-9]+$ ]]
           release="$api/releases/$id"
