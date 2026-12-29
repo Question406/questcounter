@@ -13,6 +13,7 @@ export type Task = {
   status: Status;
   plannedOwner: string;
   planDate: string;
+  planEnd?: string;
   dayPinned: number;
   dayOrder: number;
   itemCount: number;
@@ -87,6 +88,7 @@ export type AgendaTask = Pick<
   | "due"
   | "version"
   | "planDate"
+  | "planEnd"
   | "dayPinned"
   | "dayOrder"
   | "itemCount"

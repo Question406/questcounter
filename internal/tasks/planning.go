@@ -2,6 +2,7 @@ package tasks
 
 import (
 	"slices"
+	"time"
 
 	"github.com/Question406/questcounter/internal/command"
 	"github.com/Question406/questcounter/internal/reminders"
@@ -13,18 +14,43 @@ const checkCounts = `(SELECT count(*) FROM check_item WHERE task_id=t.id) AS ite
  (SELECT count(*) FROM check_item WHERE task_id=t.id AND checked=1) AS item_done`
 
 func (q Board) clearPlan(id int64) {
-	q.Run("UPDATE task SET plan_date='',day_pinned=0,day_order=0 WHERE id=?", id)
+	q.Run("UPDATE task SET plan_date='',plan_end='',day_pinned=0,day_order=0 WHERE id=?", id)
+}
+
+// planEnd preserves the number of civil days when moving a plan without
+// specifying an end. Dates are independent of both time zones and deadlines.
+func planEnd(t storage.Row, start string, explicit *string) string {
+	if explicit != nil {
+		end := validation.Date(*explicit)
+		validation.Require(end == "" || (start != "" && end >= start), 422, "date")
+		if end == start {
+			return ""
+		}
+		return end
+	}
+	if start == "" || t.Str("planEnd") == "" {
+		return ""
+	}
+	from, err := time.Parse(time.DateOnly, t.Str("planDate"))
+	to, err2 := time.Parse(time.DateOnly, t.Str("planEnd"))
+	next, err3 := time.Parse(time.DateOnly, start)
+	validation.Require(err == nil && err2 == nil && err3 == nil && to.After(from), 422, "date")
+	return validation.Date(next.AddDate(0, 0, int((to.Unix()-from.Unix())/86400)).Format(time.DateOnly))
 }
 
 // Daily order spans projects. Board position and automatic claim priority are independent.
 func (q Board) plan(t storage.Row, a command.Input) {
 	day := validation.Date(a.PlanDate)
+	end := planEnd(t, day, a.PlanEnd)
 	id := t.Num("id")
 	validation.Require(a.BeforeID == nil || a.AfterID == nil, 422, "conflict")
 	if day == "" {
 		validation.Require(a.BeforeID == nil && a.AfterID == nil, 422, "conflict")
 		q.clearPlan(id) // Removing a day plan leaves alerts intact.
 		return
+	}
+	if end != t.Str("planEnd") {
+		q.Run("UPDATE task SET plan_end=? WHERE id=?", end, id)
 	}
 	pin := t.Num("dayPinned") == 1 && t.Str("planDate") == day
 	if a.Pinned != nil {

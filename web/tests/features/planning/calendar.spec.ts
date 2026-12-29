@@ -29,31 +29,35 @@ test.describe("Calendar navigation", () => {
       ],
     });
     await page.goto(url + "/?view=calendar&day=2034-04-04");
+    await expect(button(page, "Week")).toHaveAttribute("aria-pressed", "true");
+    await button(page, "Month").click();
     await button(page, "Projects").click();
     await page
-      .getByRole("option", { name: "Artifact review", exact: true })
+      .getByRole("menuitemcheckbox", { name: "Artifact review", exact: true })
       .click();
-    await expect(page.locator(".calChip")).toHaveCount(5);
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".calMonth .calCard")).toHaveCount(5);
     await shot(page, "calendar");
     await button(page, "Week").click();
-    await expect(page.locator(".calAgenda")).toHaveCount(7);
+    await expect(page.locator(".calWeek .calDate")).toHaveCount(7);
     await button(page, "Day").click();
-    await expect(page.locator(".calAgenda>button")).toHaveCount(2);
-    await page.locator(".calAgenda>button").first().click();
+    await expect(page.locator(".calAgenda .calBody")).toHaveCount(2);
+    await page.locator(".calAgenda .calBody").first().click();
+    await button(page, "View task").click();
     await expect(page.locator(".details")).toBeVisible();
     await page.keyboard.press("Escape");
-    await expect(page.locator(".calAgenda>button")).toHaveCount(2);
+    await expect(page.locator(".calAgenda .calBody")).toHaveCount(2);
     await page.setViewportSize({ width: 320, height: 740 });
     await button(page, "Month").click();
     await expect(page.locator(".calDots i")).toHaveCount(5);
     await enterValue(page, "Jump to date", "2034-04-12");
     await expect(page.locator(".calAgenda")).toContainText("Submit revision");
-    await page.locator(".calAgenda .labIcon").click();
+    await page.locator(".calAgenda .calSection button").click();
     await expect(page.getByRole("dialog")).toContainText("Artifact review");
     await page.keyboard.press("Escape");
     expect(
       await page
-        .locator(".labScroll")
+        .locator(".calScroll")
         .evaluate((n) => n.scrollWidth <= n.clientWidth + 1),
     ).toBeTruthy();
   });

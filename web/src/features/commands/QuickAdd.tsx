@@ -38,6 +38,8 @@ export default function QuickAdd({
   const [now, reset] = useState(() => new Date());
   const [chosen, select] = useState<number>();
   const [edited, rename] = useState<string>();
+  const [planEnd, endOn] = useState("");
+  const [due, dueOn] = useState("");
   const [date, choose] = useState<string>();
   const [alarm, toggle] = useState<boolean>();
   const [time, setTime] = useState<string>();
@@ -47,9 +49,15 @@ export default function QuickAdd({
   const parsed = manual
     ? { title: raw.trim(), projectId: 0, day: "", time: "", invalid: false }
     : parseCapture(raw, projects, now);
+  const filterIds = (sessionStorage.getItem("calendar-project") || "")
+    .split(",")
+    .map(Number)
+    .filter((id) => projects.some((p) => p.id === id));
   const scope =
     view === "calendar"
-      ? Number(sessionStorage.getItem("calendar-project"))
+      ? filterIds.length === 1
+        ? filterIds[0]
+        : 0
       : projectId;
   const owner =
     chosen ??
@@ -74,6 +82,8 @@ export default function QuickAdd({
       chosen: undefined as number | undefined,
       edited: undefined as string | undefined,
       date: undefined as string | undefined,
+      planEnd: "",
+      due: "",
       alarm: undefined as boolean | undefined,
       time: undefined as string | undefined,
       manual: false,
@@ -83,6 +93,8 @@ export default function QuickAdd({
       chosen,
       edited,
       date: raw && view === "calendar" ? day : date,
+      planEnd,
+      due,
       alarm,
       time,
       manual,
@@ -92,10 +104,14 @@ export default function QuickAdd({
       select(v.chosen);
       rename(v.edited);
       choose(v.date);
+      endOn(v.planEnd);
+      dueOn(v.due);
       toggle(v.alarm);
       setTime(v.time);
       force(v.manual);
     },
+    0,
+    { planEnd: "", due: "" },
   );
   const disabled =
     pending ||
@@ -103,6 +119,7 @@ export default function QuickAdd({
     !title.trim() ||
     title.length > 200 ||
     parsed.invalid ||
+    (!!planEnd && (!day || planEnd < day)) ||
     (notify && (!day || past));
   const close = () => capture(undefined);
   function update(value: string) {
@@ -112,6 +129,8 @@ export default function QuickAdd({
     force(false);
     if (!value) {
       choose(undefined);
+      endOn("");
+      dueOn("");
       setTime(undefined);
       toggle(undefined);
       select(undefined);
@@ -127,6 +146,8 @@ export default function QuickAdd({
       projectId: owner,
       title: title.trim(),
       planDate: day,
+      ...(planEnd ? { planEnd } : {}),
+      ...(due ? { due } : {}),
       ...(notify ? { firstAt, timezone: zone } : {}),
     });
     cloud.done();
@@ -237,8 +258,27 @@ export default function QuickAdd({
               onChange={(d) => {
                 choose(d);
                 if (!d) toggle(false);
+                if (!d || d > planEnd) endOn("");
               }}
             />
+            {(view === "calendar" || !!planEnd || !!due) && (
+              <>
+                {(day || planEnd) && (
+                  <DateField
+                    property
+                    name="calEnd"
+                    value={planEnd || day}
+                    onChange={endOn}
+                  />
+                )}
+                <DateField property name="due" value={due} onChange={dueOn} />
+                {planEnd && (!day || planEnd < day) && (
+                  <p role="alert" className="captureWarning">
+                    {t("calBadRange")}
+                  </p>
+                )}
+              </>
+            )}
             <Toggle
               icon={<Bell />}
               label="captureAlarm"

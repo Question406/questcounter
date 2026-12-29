@@ -1,0 +1,347 @@
+.calCard {
+  --tone: color-mix(in srgb, var(--ink) 20%, var(--bg));
+  --text: oklch(from var(--ink) min(l, 0.36) min(c, 0.105) h);
+  --label: oklch(from var(--ink) min(l, 0.46) min(c, 0.13) h);
+  --check: oklch(from var(--ink) min(l, 0.68) c h);
+  position: relative;
+  min-width: 0;
+  background: var(--tone);
+  color: var(--text);
+  border-radius: 10px;
+  user-select: none;
+}
+.dark .calCard {
+  --tone: color-mix(in srgb, var(--ink) 24%, var(--bg));
+  --text: oklch(from var(--ink) max(l, 0.92) min(c, 0.06) h);
+  --label: oklch(from var(--ink) max(l, 0.82) min(c, 0.096) h);
+  --check: oklch(from var(--ink) max(l, 0.76) c h);
+}
+.calCard:hover,
+.calCard:focus-within {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 65%, var(--edge));
+}
+.calBody {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 9px;
+  width: 100%;
+  height: 100%;
+  min-height: 84px;
+  text-align: left;
+  padding: 12px 10px;
+  line-height: 1.38;
+  border-radius: inherit;
+  overflow: hidden;
+}
+.calBody[data-movable="true"] {
+  cursor: grab;
+}
+.calBody[data-movable="true"]:active {
+  cursor: grabbing;
+}
+.calText {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+.calText b,
+.calGhost b {
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  word-break: break-word;
+}
+.calText b {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.calBody .calText > svg {
+  width: 15px;
+  height: 15px;
+  color: var(--check);
+  margin-top: 2px;
+}
+.calCard[data-status="DONE"] .calText b {
+  text-decoration: line-through;
+  opacity: 0.77;
+}
+.calSource,
+.calKind,
+.calDue,
+.calBody .calWarning,
+.calBody small {
+  font-size: 12px;
+  color: var(--label);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  max-width: 100%;
+}
+.calBody .calSource .mark {
+  color: inherit;
+  margin-right: 5px;
+}
+.calBody .calSource svg {
+  width: 13px;
+  height: 13px;
+}
+.calBody small {
+  flex: none;
+}
+.calBody .calWarning,
+.calBody .calDue,
+.calKind {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.calBody .calWarning {
+  color: var(--danger);
+}
+.calBody .calDue {
+  color: var(--soft);
+}
+.calBody .calWarning svg,
+.calBody .calDue svg,
+.calKind svg {
+  width: 13px;
+  height: 13px;
+}
+.calCard.cal-pool {
+  background: var(--bg);
+  box-shadow: 0 1px 4px #25321c05;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  margin: 0 0 9px;
+  color: var(--fg);
+}
+.calCard.cal-pool:hover {
+  border-color: var(--ink);
+}
+.cal-pool .calBody {
+  min-height: 74px;
+  justify-content: center;
+  gap: 7px;
+  padding: 12px 26px 12px 30px;
+}
+.cal-pool .calText b {
+  font-size: 13.5px;
+  font-weight: 570;
+}
+.calGrip,
+.calPlus {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--quiet);
+}
+.calGrip {
+  left: 7px;
+  opacity: 0.65;
+}
+.calPlus {
+  right: 11px;
+}
+.cal-pool .calSource {
+  max-width: calc(100% - 2px);
+}
+.cal-span,
+.cal-compact {
+  margin: 0 6px;
+}
+.cal-span .calBody,
+.cal-compact .calBody {
+  min-height: 0;
+  align-items: center;
+  flex-direction: row;
+  justify-content: start;
+  gap: 11px;
+}
+.cal-span .calBody {
+  padding: 11px 15px;
+  min-height: 46px;
+}
+.cal-span .calText {
+  width: auto;
+  flex: 0 1 auto;
+  align-items: center;
+}
+.cal-span .calText b,
+.cal-compact .calText b {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cal-span .calSource {
+  border-left: 1px solid color-mix(in srgb, currentColor 27%, transparent);
+  padding-left: 11px;
+  min-width: 28px;
+  flex: 0 2 auto;
+}
+.cal-span small {
+  margin-left: auto;
+  font-weight: 590;
+}
+.cal-compact {
+  border-radius: 5px;
+  min-height: 24px;
+}
+.cal-compact .calBody {
+  padding: 2px 6px;
+}
+.cal-compact .calText {
+  align-items: center;
+  gap: 4px;
+}
+.cal-compact .calText b {
+  font-size: 12px;
+  font-weight: 550;
+}
+.cal-compact .calText .mark {
+  margin: 0;
+}
+.cal-compact .calBody .calText > svg {
+  margin: 0;
+  color: var(--signal);
+  width: 12px;
+  height: 12px;
+}
+.calTrack .cal-compact {
+  min-height: 32px;
+  border-radius: 7px;
+  margin: 0 4px;
+}
+.calResize {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  top: 4px;
+  right: 0;
+  height: calc(100% - 8px);
+  width: 10px;
+  cursor: ew-resize;
+  opacity: 0;
+}
+.calResize:after {
+  content: "";
+  width: 3px;
+  height: min(18px, 75%);
+  border-radius: 4px;
+  background: var(--label);
+}
+.calCard:hover .calResize,
+.calResize:focus-visible {
+  opacity: 0.7;
+}
+.calCard.calNotice {
+  --signal: var(--amber);
+  background: color-mix(in srgb, #fac456 15%, var(--bg));
+  color: var(--fg);
+}
+.calNotice[data-kind="due"] {
+  --signal: var(--danger);
+  background: color-mix(in srgb, #ff8562 13%, var(--bg));
+}
+.calNotice[data-kind="reviewDate"] {
+  --signal: var(--label);
+  background: var(--tone);
+}
+.calNotice .calKind,
+.calNotice.cal-compact .calText b {
+  color: var(--signal);
+  font-weight: 570;
+}
+.calNotice .calBody {
+  gap: 7px;
+}
+.calNotice .calText b {
+  font-weight: 550;
+}
+.calCard.cal-list {
+  margin-bottom: 9px;
+}
+.cal-list .calBody {
+  min-height: 66px;
+  padding: 11px 14px 11px 37px;
+  gap: 4px;
+  justify-content: center;
+}
+.cal-list .calText > svg {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  margin-top: 0;
+}
+.cal-list .calText b {
+  font-size: 14px;
+}
+.cal-list.calNotice .calBody {
+  padding-left: 14px;
+}
+.cal-list .calSource {
+  font-size: 13px;
+}
+.cal-list .calBody small {
+  position: absolute;
+  right: 13px;
+  bottom: 12px;
+  font-size: 11px;
+}
+.cal-list .calBody:has(small) .calSource {
+  max-width: 56%;
+}
+@media (max-width: 1260px) {
+  .cal-daily .calBody {
+    padding: 9px 7px;
+  }
+  .cal-daily .calText {
+    gap: 4px;
+  }
+  .cal-daily .calText b {
+    font-size: 13px;
+  }
+  .cal-daily .calSource {
+    font-size: 11px;
+  }
+  .cal-span .calBody {
+    gap: 6px;
+    padding-inline: 10px;
+  }
+  .cal-pool .calBody {
+    padding-inline: 24px;
+  }
+  .calPlus {
+    right: 7px;
+  }
+  .calGrip {
+    left: 4px;
+  }
+  .cal-pool .calText b {
+    font-size: 13px;
+  }
+}
+@media (max-width: 1000px) {
+  .cal-daily .calText > svg {
+    display: none;
+  }
+  .cal-daily .calBody .calKind {
+    font-size: 11px;
+    gap: 2px;
+  }
+}
+@media (max-width: 500px) {
+  .cal-list .calBody:has(small) .calSource {
+    max-width: 47%;
+  }
+  .cal-list .calBody small {
+    max-width: 43%;
+  }
+}

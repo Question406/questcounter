@@ -34,3 +34,39 @@ func TestCalendarZoneAndRecurrence(t *testing.T) {
 		t.Fatal("unbounded calendar query")
 	}
 }
+
+func TestRangePlans(t *testing.T) {
+	db := testkit.Fresh(t)
+	testkit.Call(t, db, "create_project", command.Input{Name: "Lab"})
+	a := command.Input{ProjectID: 1, Title: "Collect", PlanDate: "2032-02-28", PlanEnd: new("2032-03-01"), Due: new("2032-03-09")}
+	testkit.Call(t, db, "quick_add", a)
+	_, err := storage.Transact(t.Context(), db, func(q storage.Tx) any {
+		board := tasks.Board{Tx: q}
+		events := board.Calendar("2032-03-01", "2032-03-03", time.UTC)
+		testkit.Want(t, len(events), 1)
+		testkit.Want(t, events[0].Str("day"), "2032-03-01")
+		testkit.Want(t, events[0].Str("planDate"), "2032-02-28")
+		testkit.Want(t, events[0].Str("planEnd"), "2032-03-01")
+		testkit.Want(t, len(board.Calendar("2032-03-02", "2032-03-03", time.UTC)), 0)
+		testkit.Want(t, len(board.Calendar("2032-02-27", "2032-02-28", time.UTC)), 0)
+		return nil
+	})
+	testkit.Must(t, err)
+	move := command.Input{TaskID: 1, ExpectedVersion: new(int64(1)), PlanDate: "2032-12-31"}
+	testkit.Call(t, db, "plan_task", move)
+	testkit.Count(t, db, "SELECT count(*) FROM task WHERE plan_end='2033-01-02' AND due='2032-03-09'", 1)
+	testkit.Rejects(t, db, "plan_task", move, "conflict")
+	move.ExpectedVersion = new(int64(2))
+	move.PlanEnd = new("2032-12-30")
+	testkit.Rejects(t, db, "plan_task", move, "date")
+	move.PlanEnd = new("2033-01-10")
+	ticket := testkit.Tracked(t, db, "plan_task", move)
+	testkit.Count(t, db, "SELECT count(*) FROM task WHERE plan_end='2033-01-10'", 1)
+	testkit.Reverse(t, db, ticket, "browser", "")
+	testkit.Count(t, db, "SELECT count(*) FROM task WHERE plan_end='2033-01-02'", 1)
+	testkit.Call(t, db, "plan_task", command.Input{TaskID: 1, ExpectedVersion: new(int64(4))})
+	testkit.Count(t, db, "SELECT count(*) FROM task WHERE plan_date='' AND plan_end='' AND due='2032-03-09'", 1)
+	a.PlanDate = ""
+	testkit.Rejects(t, db, "quick_add", a, "date")
+	testkit.Count(t, db, "SELECT count(*) FROM task", 1)
+}

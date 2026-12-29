@@ -15,7 +15,13 @@ const Weekly = lazy(() => import("@/features/reports/Weekly"));
 const HealthPage = lazy(() => import("@/features/reports/HealthPage"));
 const Daily = lazy(() => import("@/features/planning/Daily"));
 
-export function Pages({ create }: { create: () => void }) {
+export function Pages({
+  create,
+  openMenu,
+}: {
+  create: () => void;
+  openMenu: () => void;
+}) {
   const data = useApp((s) => s.data);
   const error = useApp((s) => s.error);
   const projectId = useApp((s) => s.projectId);
@@ -42,7 +48,7 @@ export function Pages({ create }: { create: () => void }) {
     case "calendar":
       return (
         <Suspense fallback={null}>
-          <CalendarPage />
+          {data.agenda && <CalendarPage data={data} openMenu={openMenu} />}
         </Suspense>
       );
     case "weekly":

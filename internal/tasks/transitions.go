@@ -104,7 +104,7 @@ func (q Board) move(pid int64, t storage.Row, op string, a command.Input) storag
 	q.Run("UPDATE task SET status=?,assignee=?,claim_hash=?,claimed_at=?,current_block_event_id=?,updated_at=?,version=version+1 WHERE id=?", to, owner, secret, claimed, block, storage.Now(), id)
 	if to == "DONE" || from == "DONE" {
 		if to == "DONE" {
-			q.clearPlan(id)
+			// Keep the scheduled dates as calendar history. The daily queue excludes completed tasks.
 			reminders.StopAlerts(q.Tx, id, 0)
 		}
 		reminders.SyncDue(q.Tx, id, to == "DONE", a.RestoreRules)

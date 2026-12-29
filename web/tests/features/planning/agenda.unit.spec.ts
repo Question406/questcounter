@@ -60,3 +60,14 @@ test("the chooser matches unplanned work by project or ID and prioritizes active
   expect(matches("#2")).toEqual([2]);
   expect(matches("draft")).toEqual([3, 1, 2]);
 });
+
+test("a plan covering today appears once and moves to the earlier group only after its end", () => {
+  const agenda = [task(1, { planDate: "2027-02-10", planEnd: day })];
+  const today = dailyAgenda({ projects, agenda }, day, "");
+  expect(today.planned).toEqual(agenda);
+  expect(today.earlier).toHaveLength(0);
+  expect(today.visible).toHaveLength(0);
+  expect(dailyAgenda({ projects, agenda }, "2027-02-16", "").earlier).toEqual(
+    agenda,
+  );
+});

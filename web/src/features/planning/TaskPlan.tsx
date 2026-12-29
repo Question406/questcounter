@@ -33,6 +33,16 @@ export default function TaskPlan({
             value={task.planDate}
             onChange={(v) => void plan(task, v)}
           />
+          {task.planDate && (
+            <DateField
+              property
+              name="calEnd"
+              value={task.planEnd || task.planDate}
+              onChange={(planEnd) =>
+                void plan(task, task.planDate, { planEnd })
+              }
+            />
+          )}
         </div>
       )}
       <Checklist

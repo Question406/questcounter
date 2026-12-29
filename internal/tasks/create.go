@@ -42,9 +42,9 @@ func (q Board) createTasks(pid int64, tasks []command.Task) []int64 {
 // Use one transaction and one receipt for capture, scheduling and delivery.
 func (q Board) quickAdd(pid int64, a command.Input) storage.Row {
 	title := validation.Text(a.Title, 200)
-	id := q.createTasks(pid, []command.Task{{Title: title}})[0]
-	if a.PlanDate != "" {
-		q.plan(storage.Row{"id": id}, command.Input{PlanDate: a.PlanDate})
+	id := q.createTasks(pid, []command.Task{{Title: title, Due: value(a.Due)}})[0]
+	if a.PlanDate != "" || a.PlanEnd != nil {
+		q.plan(storage.Row{"id": id}, command.Input{PlanDate: a.PlanDate, PlanEnd: a.PlanEnd})
 	}
 	out := storage.Row{"id": id, "version": int64(1)}
 	if a.FirstAt != "" {

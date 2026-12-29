@@ -56,10 +56,11 @@ test("project appearance previews, persists and resets independently", async ({
     tasks: [{ title: "评估", due: "2034-04-04" }],
   });
   await page.goto("/?view=calendar&day=2034-04-04");
-  await expect(page.locator(".calChip .mark")).toHaveAttribute(
+  await expect(page.locator(".calAlerts .mark")).toHaveAttribute(
     "data-icon",
     "dna",
   );
+  await button(page, "日").click();
   await expect(page.locator(".calAgenda .mark")).toHaveAttribute(
     "style",
     /#45aa85/,

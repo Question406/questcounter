@@ -1,0 +1,386 @@
+.calGrid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  position: relative;
+}
+.calWeek {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+.calDates,
+.calLane,
+.calWeekdays {
+  margin: 0 var(--pad-cal);
+}
+.calDates,
+.calWeekdays,
+.calTrackHeader {
+  background: var(--bg);
+  position: sticky;
+  top: 0;
+  z-index: 4;
+}
+.calDates {
+  height: 82px;
+  flex: none;
+}
+.calDate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: var(--soft);
+  font-size: 12px;
+}
+.calDate b,
+.calCell b {
+  display: grid;
+  place-items: center;
+  color: var(--fg);
+  font-size: 21px;
+  font-weight: 580;
+  width: 37px;
+  height: 37px;
+  border-radius: 100%;
+  line-height: 1;
+}
+.calDate[aria-current],
+.calDate[aria-pressed="true"] {
+  font-weight: 600;
+  color: var(--accent);
+}
+.calDate[aria-current] b,
+.calCell[aria-current] b {
+  color: var(--bg);
+  background: var(--accent);
+}
+.calDate[aria-pressed="true"]:not([aria-current]) b {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.calDate:not(:first-child),
+.calBackdrop > div:not(:first-child) {
+  border-left: 1px solid var(--edge);
+}
+.calDate:nth-child(n + 6),
+.calBackdrop > div:nth-child(n + 6) {
+  background: var(--weekend);
+}
+.calDate[aria-pressed="true"],
+.calBackdrop > div[data-selected="true"] {
+  background: var(--tint);
+}
+.calDate:hover,
+.calCell:hover {
+  background: var(--hover);
+}
+.calSection {
+  border-top: 1px solid var(--edge);
+  min-height: 39px;
+  padding: 3px calc(var(--pad-cal) + 8px);
+}
+.calSection h2 {
+  font-size: 13px;
+  font-weight: 620;
+}
+.calSection h2 span {
+  color: var(--quiet);
+  background: transparent;
+  padding: 0;
+  min-width: 0;
+}
+.calSection svg {
+  color: var(--soft);
+}
+.calSection .calShowDone {
+  height: 27px;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 450;
+  padding-inline: 5px;
+}
+.calSection .calShowDone svg {
+  width: 14px;
+}
+.calBand {
+  display: flex;
+  flex-direction: column;
+}
+.calDaily {
+  flex: 1 0 auto;
+}
+.calLane {
+  align-content: start;
+  row-gap: 7px;
+  padding: 6px 0 15px;
+  flex: 1;
+}
+.calBlank {
+  grid-column: 1/-1;
+  position: relative;
+  pointer-events: none;
+  padding: 19px 0 12px;
+}
+.calGrid.calBackdrop {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.calColumn {
+  min-width: 0;
+  position: relative;
+  padding: 1px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.calDaily .calLane {
+  min-height: 227px;
+  align-content: stretch;
+}
+.calAlerts .calLane {
+  min-height: 157px;
+  padding-bottom: 32px;
+}
+.calEmptyAdd {
+  height: 31px;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  color: var(--quiet);
+  border-radius: 8px;
+  opacity: 0.66;
+}
+.calEmptyAdd:only-child {
+  border: 1px dashed color-mix(in srgb, var(--edge) 65%, var(--quiet));
+  height: 84px;
+  opacity: 1;
+}
+.calEmptyAdd:hover {
+  background: var(--hover);
+  color: var(--accent);
+  opacity: 1;
+}
+.calEmptyAdd svg {
+  width: 18px;
+  height: 18px;
+}
+.calAgenda {
+  max-width: 835px;
+  margin: auto;
+  padding: 22px 24px 58px;
+}
+.calAgenda > h2 {
+  font-weight: 620;
+  font-size: 18px;
+}
+.calAgenda .calSection {
+  border: none;
+  padding: 12px 0 10px;
+}
+.calAgenda .calSection h2 {
+  font-size: 15px;
+}
+.calAgenda .calSection h2 span {
+  background: var(--wash);
+  padding: 1px 6px;
+}
+.calAgenda section + section {
+  margin-top: 13px;
+}
+.calMonth {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  padding: 0 var(--pad-cal) 15px;
+  gap: 5px;
+}
+.calWeekdays {
+  align-items: center;
+  text-align: center;
+  margin: 0;
+  min-height: 37px;
+  font-size: 12px;
+  color: var(--soft);
+}
+.calMonthRow {
+  min-height: 137px;
+  flex: 1;
+}
+.calCell {
+  background: var(--rail);
+  margin: 0 2px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-align: left;
+  padding: 5px 6px;
+  border-radius: 8px;
+}
+.calCell[data-other="true"] {
+  background: var(--weekend);
+  color: var(--quiet);
+}
+.calCell[data-other="true"] b:not([aria-current] b) {
+  color: inherit;
+}
+.calCell[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--accent) 13%, var(--bg));
+}
+.calCell b {
+  width: 25px;
+  height: 25px;
+  font-size: 14px;
+  font-weight: 610;
+}
+.calMore {
+  font-size: 11px;
+  color: var(--soft);
+  padding: 0 2px;
+  line-height: 17px;
+}
+.calGrid.calMonthCards {
+  position: absolute;
+  inset: 32px 0 auto;
+  grid-auto-rows: 24px;
+  gap: 3px 0;
+  pointer-events: none;
+}
+.calMonthCards .calCard {
+  pointer-events: auto;
+}
+.calDots {
+  display: flex;
+  gap: 2px;
+  justify-content: center;
+  height: 6px;
+}
+.calDots i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+}
+.calTimeline {
+  padding: 0 var(--pad-cal);
+  min-width: 885px;
+}
+.calTrack {
+  display: grid;
+  grid-template-columns: clamp(145px, 12vw, 190px) minmax(0, 1fr);
+  border-bottom: 1px solid var(--edge);
+  min-height: 84px;
+}
+.calTrack .calLane,
+.calTrack .calDates {
+  margin: 0;
+}
+.calTrack .calLane {
+  padding-block: 10px;
+  gap: 6px 0;
+}
+.calTrackName,
+.calTrackHeader > b {
+  font-size: 13px;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  text-align: left;
+  padding: 8px;
+  gap: 5px;
+  overflow-wrap: anywhere;
+  font-weight: 580;
+}
+.calTrackName:hover {
+  background: var(--wash);
+}
+.calTrack .calDate {
+  background: var(--bg);
+  border: 0;
+}
+.calTrack .calTrackName {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: var(--bg);
+}
+.calTrackHeader > b {
+  position: sticky;
+  left: 0;
+  background: var(--bg);
+  z-index: 6;
+}
+.calTrack .calBackdrop {
+  border-left: 1px solid var(--edge);
+}
+@media (max-width: 1260px) {
+  .calColumn {
+    padding-inline: 4px;
+  }
+  .calDates {
+    height: 69px;
+  }
+  .calDate b {
+    font-size: 19px;
+    width: 33px;
+    height: 33px;
+  }
+}
+@media (max-width: 820px) {
+  .calScroll .calDates {
+    height: 77px;
+    margin: 0;
+  }
+  .calDate.calDate {
+    border: 0;
+    background: var(--bg);
+  }
+  .calDate b {
+    font-size: 18px;
+    width: 31px;
+    height: 31px;
+  }
+  .calAgenda {
+    padding: 4px 15px 55px;
+  }
+  .calDates + .calAgenda > h2 {
+    display: none;
+  }
+  .calAgenda .calSection {
+    padding-top: 9px;
+  }
+  .calAgenda .calSection h2 {
+    font-size: 15px;
+  }
+  .calMonth {
+    min-height: auto;
+    gap: 3px;
+    padding: 0 5px 12px;
+  }
+  .calMonthRow {
+    min-height: 51px;
+  }
+  .calWeekdays {
+    min-height: 31px;
+    font-size: 11px;
+  }
+  .calCell {
+    align-items: center;
+    padding: 5px 1px;
+    margin: 0 1px;
+  }
+  .calMonth + .calAgenda {
+    border-top: 1px solid var(--edge);
+    padding-top: 12px;
+  }
+  .calMonth + .calAgenda > h2 {
+    font-size: 14px;
+  }
+  .calTrack {
+    grid-template-columns: 120px minmax(0, 1fr);
+  }
+  .calTimeline {
+    padding-left: 0;
+  }
+}

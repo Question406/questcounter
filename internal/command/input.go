@@ -31,6 +31,7 @@ type Input struct {
 	ExperimentID int64          `json:",omitempty"`
 	Experiment   *Experiment    `json:",omitempty"`
 	ResourceID   int64          `json:",omitempty"`
+	PlanEnd      *string        `json:",omitempty"`
 	PlanDate     string         `json:",omitempty"`
 	Pinned       *bool          `json:",omitempty"`
 	ItemID       int64          `json:",omitempty"`

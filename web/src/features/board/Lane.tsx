@@ -58,6 +58,7 @@ export function Face({ task }: { task: Task }) {
           {task.planDate && (
             <small>
               {t("planOn")} · {dueDate(task.planDate)}
+              {task.planEnd && " – " + dueDate(task.planEnd)}
             </small>
           )}
         </div>

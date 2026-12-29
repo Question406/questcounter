@@ -21,7 +21,11 @@ export function dailyAgenda(
   const visible: AgendaTask[] = [];
   for (const task of agenda) {
     if (task.status === "DONE") continue;
-    if (task.planDate === day) {
+    if (
+      task.planDate &&
+      task.planDate <= day &&
+      (task.planEnd || task.planDate) >= day
+    ) {
       planned.push(task);
       continue;
     }
@@ -45,7 +49,10 @@ export function dailyAgenda(
   }
   planned.sort(
     (a, b) =>
-      b.dayPinned - a.dayPinned || a.dayOrder - b.dayOrder || a.id - b.id,
+      Number(a.planDate !== day) - Number(b.planDate !== day) ||
+      b.dayPinned - a.dayPinned ||
+      a.dayOrder - b.dayOrder ||
+      a.id - b.id,
   );
   visible.sort(
     (a, b) =>

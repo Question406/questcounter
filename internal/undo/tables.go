@@ -4,7 +4,7 @@ package undo
 // evidence, outbound sends and publication are never rewound. The journal
 // lives on the server's single SQLite connection and expires on restart.
 var fieldsByTable = map[string]string{
-	"task":              "id project_id title description category sort_order position assignee due status planned_owner cancelled plan_date day_pinned day_order version updated_at",
+	"task":              "id project_id title description category sort_order position assignee due status planned_owner cancelled plan_date plan_end day_pinned day_order version updated_at",
 	"check_item":        "id task_id title checked",
 	"task_dependency":   "id task_id depends_on_task_id created_at",
 	"project":           "id name normalized_name description status version icon color",

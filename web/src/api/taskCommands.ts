@@ -14,6 +14,7 @@ type Evidence = {
 };
 type Revision = { id: number; version: number };
 export type PlanOrder = {
+  planEnd?: string;
   beforeId?: number;
   afterId?: number;
   pinned?: boolean;
@@ -42,6 +43,8 @@ export type TaskCommands = {
     projectId: number;
     title: string;
     planDate: string;
+    planEnd?: string;
+    due?: string;
     firstAt?: string;
     timezone?: string;
   };

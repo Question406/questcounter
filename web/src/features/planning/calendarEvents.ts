@@ -10,6 +10,8 @@ export const kinds = {
 } as const;
 export type CalendarEvent = {
   projectId: number;
+  planDate?: string;
+  planEnd?: string;
   taskId?: number;
   ruleId?: number;
   title: string;

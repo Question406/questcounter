@@ -46,13 +46,15 @@ export function DayRow({
   below?: AgendaTask;
 }) {
   const picked = task.planDate === day;
+  const continuing =
+    task.planDate < day && !!task.planEnd && task.planEnd >= day;
   const busy = useApp((s) => s.pending);
   const [target, hover] = useState(false);
   const pinned = !!task.dayPinned;
   const today = localDate().slice(0, 10);
   function move(up: boolean) {
     const anchor = up ? above : below;
-    if (!anchor) return;
+    if (anchor?.planDate !== day) return;
     void plan(task, day, up ? { beforeId: anchor.id } : { afterId: anchor.id });
   }
   return (
@@ -161,11 +163,17 @@ export function DayRow({
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem disabled={!above} onSelect={() => move(true)}>
+              <DropdownMenuItem
+                disabled={above?.planDate !== day}
+                onSelect={() => move(true)}
+              >
                 <ArrowUp />
                 {t("dayUp")}
               </DropdownMenuItem>
-              <DropdownMenuItem disabled={!below} onSelect={() => move(false)}>
+              <DropdownMenuItem
+                disabled={below?.planDate !== day}
+                onSelect={() => move(false)}
+              >
                 <ArrowDown />
                 {t("dayDown")}
               </DropdownMenuItem>
@@ -176,6 +184,10 @@ export function DayRow({
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
+      ) : continuing ? (
+        <small>
+          {t("calMulti")} · {dueDate(task.planEnd!)}
+        </small>
       ) : (
         <ActionIcon
           label={day === today ? "planToday" : "addPlan"}

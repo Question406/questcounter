@@ -20,9 +20,20 @@ func (q Board) Calendar(start, end string, zone *time.Location) []storage.Row {
 	events := []storage.Row{}
 	for _, t := range q.Agenda() {
 		for _, k := range []string{"planDate", "due", "reviewDate"} {
-			if d := t.Str(k); d >= start && d < end {
-				events = append(events, storage.Row{"day": d, "kind": k, "taskId": t["id"], "projectId": t["projectId"], "title": t["title"], "status": t["status"]})
+			d := t.Str(k)
+			through := d
+			if k == "planDate" {
+				through = max(d, t.Str("planEnd"))
 			}
+			if d == "" || through < start || d >= end {
+				continue
+			}
+			event := storage.Row{"day": max(d, start), "kind": k, "taskId": t["id"], "projectId": t["projectId"], "title": t["title"], "status": t["status"]}
+			if through > d {
+				event["planDate"] = d
+				event["planEnd"] = through
+			}
+			events = append(events, event)
 		}
 	}
 	add := func(r storage.Row, ts int64) {

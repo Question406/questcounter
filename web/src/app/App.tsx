@@ -7,6 +7,8 @@ import { useLauncher } from "@/state/launcher";
 import { useApp } from "@/state/store";
 import { Sheet, SheetContent, SheetTitle } from "@/ui/sheet";
 
+import { Inbox } from "@/features/inbox/Inbox";
+import { Appearance } from "./Appearance";
 import { Header } from "./Header";
 import { Login } from "./Login";
 import { personalPages, Navigation } from "./Navigation";
@@ -37,6 +39,7 @@ export function App() {
         t(personalPages.find(([key]) => key === view)?.[1] ?? "overview")) +
       " · QuestCounter";
   }, [prefs.dark, lang, data?.board?.name, view]);
+  const calendar = view === "calendar";
   const nav = (
     <Navigation create={() => create(true)} hide={() => open(false)} />
   );
@@ -52,7 +55,7 @@ export function App() {
         <Login />
       ) : (
         <div className="app">
-          {!hide && <aside>{nav}</aside>}
+          {!hide && !calendar && <aside>{nav}</aside>}
           <Sheet open={mobile} onOpenChange={open}>
             <SheetContent
               side="left"
@@ -61,11 +64,22 @@ export function App() {
             >
               <SheetTitle className="sr-only">{t("menu")}</SheetTitle>
               {nav}
+              {calendar && (
+                <div className="row calendarPreferences">
+                  <Inbox />
+                  <Appearance />
+                </div>
+              )}
             </SheetContent>
           </Sheet>
           <main>
-            <Header open={() => open(true)} collapse={() => collapse(!hide)} />
-            <Pages create={() => create(true)} />
+            {!calendar && (
+              <Header
+                open={() => open(true)}
+                collapse={() => collapse(!hide)}
+              />
+            )}
+            <Pages create={() => create(true)} openMenu={() => open(true)} />
           </main>
           {data && menu && (
             <Suspense fallback={null}>
