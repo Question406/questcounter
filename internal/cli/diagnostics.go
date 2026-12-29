@@ -42,7 +42,7 @@ func (cfg config) doctor() error {
 	if cfg.token != "" {
 		req.Header.Set("Authorization", "Bearer "+cfg.token)
 	}
-	c := http.Client{Timeout: 5 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	c := cfg.boardClient(5 * time.Second)
 	resp, err := c.Do(req)
 	if err != nil {
 		return errors.New("board unreachable. Check the address, tunnel and service")

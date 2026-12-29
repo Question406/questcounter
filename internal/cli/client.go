@@ -2,10 +2,12 @@ package cli
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -43,7 +45,12 @@ func (cfg config) client(a []string) error {
 	var body []byte
 	var err error
 	var op string
-	claims := newClaims(cfg.dir, base)
+	// A direct socket and an HTTP endpoint may serve different boards.
+	claimScope := base
+	if cfg.unixClient() {
+		claimScope = "unix"
+	}
+	claims := newClaims(cfg.dir, claimScope)
 	switch a[0] {
 	case "overview":
 		path = "/api/projects"
@@ -81,7 +88,7 @@ func (cfg config) client(a []string) error {
 	if cfg.token != "" {
 		req.Header.Set("Authorization", "Bearer "+cfg.token)
 	}
-	c := http.Client{Timeout: 12 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	c := cfg.boardClient(12 * time.Second)
 	resp, err := c.Do(req)
 	if err != nil {
 		return err
@@ -95,6 +102,9 @@ func (cfg config) client(a []string) error {
 		return fmt.Errorf("%s %s", resp.Status, data)
 	}
 	if a[0] == "overview" {
+		if cfg.unixClient() {
+			base = "" // Use relative links when no browser URL is configured.
+		}
 		return printOverview(base, data)
 	}
 	if op != "" {
@@ -105,4 +115,14 @@ func (cfg config) client(a []string) error {
 		return err
 	}
 	return printJSON(out)
+}
+
+func (cfg config) boardClient(timeout time.Duration) *http.Client {
+	c := &http.Client{Timeout: timeout, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	if cfg.unixClient() {
+		c.Transport = &http.Transport{DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
+			return (&net.Dialer{}).DialContext(ctx, "unix", cfg.httpSocket())
+		}, DisableKeepAlives: true}
+	}
+	return c
 }

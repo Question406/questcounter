@@ -29,7 +29,7 @@ Run `board --config /path/to/board.json serve` or set `TRACKER_CONFIG` to an exp
 | JSON | Environment | Command option or usage |
 | --- | --- | --- |
 | `data` | `TRACKER_DATA` | `-data` on local service and storage commands |
-| `address` | `TRACKER_ADDR` | `-addr` for the listener. Defaults to the local port file or loopback port 18728. |
+| `address` | `TRACKER_ADDR` | `-addr` accepts `unix` or an IP and port. Defaults to the local port file or loopback port 18728. |
 | `url` | `TRACKER_URL` | Client destination, overrides the address for HTTP clients |
 | `paused` | `TRACKER_PAUSED` | `-paused` disables reminders and scheduled backups |
 | `defaultAssignee` | `TRACKER_DEFAULT_ASSIGNEE` | `-default-assignee` |
@@ -41,6 +41,36 @@ Run `board --config /path/to/board.json serve` or set `TRACKER_CONFIG` to an exp
 | `backupDir` | `TRACKER_BACKUP_DIR` | `-backup-dir /path/to/backups` |
 | `adminAddress` | `TRACKER_ADMIN_ADDR` | `-admin-addr 127.0.0.1:18730` |
 | `pprof` | `TRACKER_PPROF` | `-pprof` on the admin listener |
+
+## Unix socket access
+
+On Linux and macOS, set `"address": "unix"`, use `TRACKER_ADDR=unix`, or pass `-addr unix` to `serve` or `start`. The HTTP listener uses `http.sock` (mode `0600`) in the selected data directory. The separate `control.sock` handles shutdown. The optional admin listener keeps its own address.
+
+The service account must own the directory. Use mode `0700` and a short local path to stay within the OS socket path limit. A symlink as the data directory or at `http.sock` is rejected. Startup checks for an active socket before reclaiming a stale one.
+
+On the server, start the service with a private directory. The following commands assume the default data directory and no client URL override.
+
+```sh
+./board serve -addr unix
+```
+
+In a second shell on the same host, select the same directory and transport for CLI requests. For a board without a token, curl can also read readiness directly.
+
+```sh
+TRACKER_ADDR=unix ./board doctor
+TRACKER_ADDR=unix ./board status
+curl --unix-socket "$HOME/.questcounter/http.sock" http://localhost/api/health/ready
+```
+
+For browser access, forward a loopback port from your workstation to the absolute socket path using SSH. Replace the account path and host with your own. The SSH server must allow stream-local forwarding.
+
+```sh
+ssh -NT -o ExitOnForwardFailure=yes -L 127.0.0.1:18728:/home/user/.questcounter/http.sock your-server
+```
+
+Open [the forwarded board](http://127.0.0.1:18728/) on the workstation. Use `TRACKER_URL=http://127.0.0.1:18728 ./board overview` there. The SSH account needs access to the socket. On a shared workstation, protect the forwarded port with a board token. Host and origin checks still apply. Set `TRACKER_TOKEN` on both sides when authentication is enabled.
+
+An explicit `TRACKER_URL` or JSON `url` takes priority over socket mode for client commands. Direct socket clients store task credentials separately from HTTP clients. Keep using the same client and URL to finish previously claimed tasks.
 
 ## Verified snapshots
 

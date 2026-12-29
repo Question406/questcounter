@@ -52,7 +52,7 @@ func help(name string) error {
 	if name == "serve" || name == "start" {
 		fs := flag.NewFlagSet(name, flag.ContinueOnError)
 		fs.SetOutput(os.Stdout)
-		fs.String("addr", "", "IP:port")
+		fs.String("addr", "", addressHelp)
 		fs.String("data", "", "persistent directory")
 		new(config).serviceFlags(fs)
 		fs.PrintDefaults()

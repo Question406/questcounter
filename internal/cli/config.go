@@ -65,9 +65,15 @@ type config struct {
 	backupKeep             int
 }
 
+func (cfg config) unixClient() bool { return cfg.addr == "unix" && cfg.url == "" }
+
 func (cfg config) baseURL() string {
 	if cfg.url != "" {
 		return strings.TrimRight(cfg.url, "/")
+	}
+	// HTTP still needs a Host header when the transport dials a socket.
+	if cfg.addr == "unix" {
+		return "http://localhost"
 	}
 	return "http://" + cfg.addr
 }

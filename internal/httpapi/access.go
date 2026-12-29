@@ -35,7 +35,13 @@ func Protect(token string, next http.Handler) http.Handler {
 		if token == "" {
 			host, _, _ := net.SplitHostPort(r.Host)
 			remote, _, _ := net.SplitHostPort(r.RemoteAddr)
-			if !Loopback(host) || !Loopback(remote) {
+			// Only trust the server's actual listener. A direct socket client
+			// can send a loopback Host without a port.
+			_, unix := r.Context().Value(http.LocalAddrContextKey).(*net.UnixAddr)
+			if unix && host == "" {
+				host = r.Host
+			}
+			if !Loopback(host) || (!unix && !Loopback(remote)) {
 				Respond(w, 403, map[string]string{"error": "host"})
 				return
 			}

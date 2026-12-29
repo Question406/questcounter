@@ -77,6 +77,11 @@ func Run(a []string, site fs.FS) error {
 				return err
 			}
 		}
+		if cfg.unixClient() {
+			if err := cfg.checkSocketDir(); err != nil {
+				return err
+			}
+		}
 		if cmd == "doctor" {
 			return cfg.doctor()
 		}
@@ -86,7 +91,7 @@ func Run(a []string, site fs.FS) error {
 		return errors.New("unknown command. Run board help")
 	}
 	flags := flag.NewFlagSet(cmd, flag.ContinueOnError)
-	flags.StringVar(&cfg.addr, "addr", cfg.addr, "IP:port")
+	flags.StringVar(&cfg.addr, "addr", cfg.addr, addressHelp)
 	flags.StringVar(&cfg.dir, "data", cfg.dir, "persistent directory")
 	if cmd == "serve" || cmd == "start" {
 		cfg.serviceFlags(flags)
@@ -121,6 +126,11 @@ func Run(a []string, site fs.FS) error {
 	}
 	if err := os.MkdirAll(cfg.dir, 0700); err != nil {
 		return err
+	}
+	if (cmd == "serve" || cmd == "start") && cfg.addr == "unix" {
+		if err := cfg.checkSocketDir(); err != nil {
+			return err
+		}
 	}
 	dbpath := cfg.databasePath()
 	if (cmd == "backup" || cmd == "restore" || cmd == "import") && flags.NArg() != 1 {

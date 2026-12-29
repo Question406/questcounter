@@ -22,14 +22,7 @@ import (
 )
 
 func (cfg config) serve(db *sql.DB, assignee, sharedOwner string) error {
-	host, _, err := net.SplitHostPort(cfg.addr)
-	if err != nil {
-		return err
-	}
-	if (!httpapi.Loopback(host) || cfg.token != "") && len(cfg.token) < 24 {
-		return errors.New("set TRACKER_TOKEN (at least 24 characters)")
-	}
-	ln, err := net.Listen("tcp", cfg.addr)
+	ln, err := cfg.listenBoard()
 	if err != nil {
 		return err
 	}

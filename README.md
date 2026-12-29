@@ -231,7 +231,7 @@ Pass `--config <file>` before the subcommand. Pass command flags after the subco
 | Setting | Behavior |
 | --- | --- |
 | `TRACKER_DATA` or `-data` | New installations use `~/.questcounter`. Choose a private directory on local storage with file locking, Unix sockets and SQLite WAL support. |
-| `TRACKER_ADDR` or `-addr` | Default `127.0.0.1:18728`. Provide the address and port together. A file named `port` in the data directory can override the default loopback port. |
+| `TRACKER_ADDR` or `-addr` | Default `127.0.0.1:18728`. Use an IP and port or `unix` for a private HTTP socket. A file named `port` in the data directory can override the default loopback port. |
 | `TRACKER_URL` | Client-only HTTP(S) base URL. Defaults to the address derived from `TRACKER_ADDR`. The CLI accepts HTTPS or loopback HTTP. |
 | `TRACKER_TOKEN` | Private access token of at least 24 characters. Required on non-loopback addresses. Supply it separately to the server and each CLI. |
 | `TRACKER_DEFAULT_ASSIGNEE` | Optional server-wide display name, up to 60 characters on one line. Restart the service to apply it. Leave unset to keep new tasks unassigned by default. |
@@ -248,7 +248,9 @@ The database is `tracker.sqlite`, with WAL and SHM files during operation. The d
 
 ## Remote access
 
-Run `./board serve` on the server with its default loopback address. On each client, forward a local port over SSH.
+On a shared server, `./board serve -addr unix` listens on `http.sock` in the private data directory without opening a TCP port for the board. Use `TRACKER_ADDR=unix ./board doctor` on the server. See [Unix socket access and SSH forwarding](docs/operations.md#unix-socket-access) for directory permissions and browser setup.
+
+For TCP, run `./board serve` on the server with its default loopback address. On each client, forward a local port over SSH.
 
 ```sh
 ssh -NT -o ExitOnForwardFailure=yes -L 127.0.0.1:18728:127.0.0.1:18728 your-server
